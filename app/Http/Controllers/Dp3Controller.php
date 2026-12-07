@@ -52,11 +52,13 @@ class Dp3Controller extends Controller
             }))
             ->when($search !== '', function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";
-                $builder->where(function (QueryBuilder $scope) use ($like): void {
+                $builder->where(function (Builder $scope) use ($like): void {
                     $scope->where('pegawai.nama', 'like', $like)
                         ->orWhere('dp3.id_peg', 'like', $like);
                 });
             });
+
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'dp3');
 
         $items = $query
             ->select('dp3.*', 'pegawai.nama as nama_pegawai')
@@ -68,6 +70,7 @@ class Dp3Controller extends Controller
 
         return Inertia::render('Dp3/Index', [
             'items' => $items,
+            'additionalFilters' => $additionalFilters,
             'filters' => ['uid' => $employeeId, 'search' => $search, 'hasil_penilaian' => $result],
             'results' => self::RESULTS,
             'canManage' => $this->canManage($request),

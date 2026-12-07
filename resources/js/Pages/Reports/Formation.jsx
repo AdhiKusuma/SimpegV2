@@ -31,11 +31,9 @@ export default function Formation({ rows, totals, offices, filters }) {
                 <form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid min-w-0 gap-4 lg:items-end">
                     <MobileFilterGroup id="formation-mobile-filters" activeCount={Number(Boolean(filters.kode_cabang))}>
                         <SearchableCombobox id="formation-office" name="kode_cabang" label="Kantor cabang" value={filters.kode_cabang} options={officeOptions} optionValue={(office) => office.kode} optionLabel={(office) => office.nama} placeholder="Cari kantor cabang" emptyMessage="Kantor tidak ditemukan." disabled={offices.length === 1} className="min-w-0" />
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
-                    <div className="simpeg-formation-filter__actions simpeg-mobile-filter-actions--top grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:shrink-0">
-                        <button type="submit" className="simpeg-primary simpeg-desktop-filter-apply simpeg-formation-filter__action inline-flex w-full items-center justify-center rounded-xl px-6 text-sm font-bold transition focus:outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)] lg:w-auto">Terapkan</button>
-                    </div>
+
                 </form>
             </section>
 

@@ -20,6 +20,9 @@ class NotificationController extends Controller
 
         $notifications = TbNotifikasi::query()
             ->where('id_user', $userId)
+            ->tap(function ($query) use ($request, &$additionalFilters): void {
+                $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'notifications');
+            })
             ->orderByDesc('waktu_notif')
             ->paginate(20)
             ->withQueryString()
@@ -29,6 +32,7 @@ class NotificationController extends Controller
 
         return Inertia::render('Notifications/Index', [
             'notifications' => $notifications,
+            'additionalFilters' => $additionalFilters,
         ]);
     }
 

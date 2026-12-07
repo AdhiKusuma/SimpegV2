@@ -1,11 +1,20 @@
 import { ChevronDown, Download, FileImage, FileSpreadsheet, FileText, Printer } from 'lucide-react';
 import { useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { exportPageAsSvg, printPageAsPdf } from './pageExport';
 
 const DEFAULT_ICON = FileSpreadsheet;
 
 export default function ExportDropdown({ items = [], className = '', label = 'Export', title = 'Pilih format export', disabled = false }) {
+    const { additionalFilters = [] } = usePage().props;
+    items = items.map((item) => {
+        if (!item?.href || additionalFilters.length === 0) return item;
+        const [path, query = ''] = item.href.split('?');
+        const params = new URLSearchParams(query);
+        additionalFilters.forEach(({ name, value }) => { if (String(value ?? '') !== '') params.set(name, value); });
+        return { ...item, href: `${path}?${params}` };
+    });
     const [open, setOpen] = useState(false);
     const hasPdfExport = items.some((item) => item?.format === 'pdf' || /pdf/i.test(item?.label || ''));
     const availableItems = [

@@ -197,11 +197,11 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
                         emptyMessage="Kantor tidak ditemukan."
                         disabled={scopeLocked || officeOptions.length === 0}
                     />
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
                     <input type="hidden" name="view" value={filters.view} />
                     <input type="hidden" name="stage" value={activeStage.value} />
-                    <button type="submit" className="simpeg-primary simpeg-desktop-filter-apply inline-flex h-11 items-center justify-center rounded-xl px-5 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)] sm:col-span-2 xl:col-span-1">Terapkan</button>
+
                 </form>
                 {scopeLabel && <p className="simpeg-muted mt-3 flex items-center gap-2 text-xs"><LockKeyhole aria-hidden="true" className="h-3.5 w-3.5" />{scopeLabel}</p>}
             </section>

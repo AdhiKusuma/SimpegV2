@@ -130,9 +130,9 @@ export default function UsersIndex({ users, filters, roleSummaries = [], canMana
                             <input id="user-search" name="search" defaultValue={filters.search} placeholder="Username, nama, ID pegawai" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm" />
                         </div>
                         <SelectCombobox id="user-role" name="role" label="Role" value={filters.role} options={roleSummaries.map((summary) => ({ value: summary.code, label: formatRoleName(summary) }))} emptyLabel="Semua role" />
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
-                    <button type="submit" className="simpeg-desktop-filter-apply h-11 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white">Terapkan</button>
+
                 </form>
 
                 <div className="overflow-x-auto">

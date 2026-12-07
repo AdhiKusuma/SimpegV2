@@ -7,8 +7,6 @@ import {
     ChevronRight,
     FileBarChart2,
     GraduationCap,
-    Info,
-    LockKeyhole,
     ShieldAlert,
     X,
     UsersRound,
@@ -16,7 +14,6 @@ import {
 import LegacyPageShell from '../../Components/LegacyPageShell';
 import SelectCombobox from '../../Components/SelectCombobox';
 import { Button } from '../../Components/ui/button';
-import { Badge } from '../../Components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../Components/ui/card';
 import { NumberTicker } from '../../Components/ui/number-ticker';
 
@@ -53,11 +50,11 @@ function StatCard({ stat }) {
                     <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                             <p className="simpeg-dashboard-stat-label simpeg-muted min-w-0 break-words text-sm">{stat.label}</p>
-                            <Info className="simpeg-dashboard-stat-info h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                            <ArrowUpRight className="simpeg-muted h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
                         </div>
                         <p className="simpeg-dashboard-stat-value simpeg-text mt-1"><NumberTicker value={stat.value} /></p>
                         <div className="mt-2 flex min-h-5 items-center">
-                            <Badge variant={meta.badge}>{meta.kicker}</Badge>
+                            <span className="simpeg-muted text-xs">{meta.kicker}</span>
                         </div>
                     </div>
                 </div>
@@ -71,9 +68,8 @@ function TenureSummaryCard({ tenure, maximumTenure, onSelectTenure }) {
         <Card className="simpeg-dashboard-tenure-card lg:col-span-12" aria-labelledby="tenure-title">
             <CardHeader className="simpeg-dashboard-card-header flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                    <p className="simpeg-muted text-sm font-medium">Distribusi masa kerja</p>
-                    <CardTitle as="h2" id="tenure-title" className="mt-1 text-xl">Statistik masa kerja</CardTitle>
-                    <CardDescription className="mt-1">Pegawai aktif berdasarkan selisih penuh tahun dari TMT kerja.</CardDescription>
+                    <CardTitle as="h2" id="tenure-title" className="text-xl">Statistik masa kerja</CardTitle>
+                    <CardDescription className="mt-1">Distribusi pegawai aktif berdasarkan masa kerja.</CardDescription>
                 </div>
                 <Link href="/laporan/nominatif" className="simpeg-utility inline-flex min-h-11 items-center gap-2 self-start rounded-xl border px-3 text-sm font-medium transition hover:border-[var(--simpeg-primary-border)] hover:bg-[var(--simpeg-primary-soft)] focus:outline-none focus:ring-2 focus:ring-[var(--simpeg-primary-border)]">
                     Lihat laporan
@@ -90,7 +86,7 @@ function TenureSummaryCard({ tenure, maximumTenure, onSelectTenure }) {
                             <button
                                 key={item.key || item.label}
                                 type="button"
-                                className="simpeg-card-soft group w-full rounded-2xl border p-4 text-left transition-colors hover:border-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--simpeg-primary)] focus-visible:ring-offset-2"
+                                className="simpeg-tenure-item group w-full rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--simpeg-primary)] focus-visible:ring-offset-2"
                                 aria-label={`Lihat ${value} pegawai dengan masa kerja ${item.label}`}
                                 onClick={() => onSelectTenure(item)}
                             >
@@ -101,8 +97,8 @@ function TenureSummaryCard({ tenure, maximumTenure, onSelectTenure }) {
                                         <ArrowUpRight className="h-4 w-4 text-slate-400 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-700 dark:group-hover:text-slate-100" aria-hidden="true" />
                                     </span>
                                 </div>
-                                <div className="simpeg-track mt-5 h-2.5 overflow-hidden rounded-full" aria-hidden="true">
-                                    <div className="simpeg-progress-fill h-full rounded-full" style={{ width: `${width}%` }} />
+                                <div className="simpeg-tenure-track mt-4 overflow-hidden rounded-full" aria-hidden="true">
+                                    <div className="simpeg-tenure-fill h-full rounded-full" style={{ width: `${width}%` }} />
                                 </div>
                                 <span className="simpeg-muted mt-3 block text-xs">Lihat daftar pegawai</span>
                             </button>
@@ -141,7 +137,6 @@ export default function Dashboard({ stats = [], tenure = [], year, unit, offices
     const { auth, flash } = usePage().props;
     const user = auth?.user ?? {};
     const displayName = user.nama_user || 'Pengguna SIMPEG';
-    const welcomeName = String(displayName).split(',')[0].trim().toLocaleLowerCase('id-ID') || displayName;
     const [showWelcome, setShowWelcome] = useState(Boolean(flash?.welcome));
     const [selectedTenure, setSelectedTenure] = useState(null);
     const [tenurePage, setTenurePage] = useState(1);
@@ -244,79 +239,51 @@ export default function Dashboard({ stats = [], tenure = [], year, unit, offices
                     <p className="simpeg-text mt-1 truncate text-base font-medium" title={displayName}>{displayName}</p>
                 </div>
             )}
-            <div className="simpeg-dashboard-shell space-y-6">
-                <section className="simpeg-dashboard-hero" aria-labelledby="dashboard-title">
-                    <img
-                        className="simpeg-dashboard-hero__building"
-                        src="/images/dashboard-building-modern.png"
-                        alt="Ilustrasi gedung BKK Jawa Tengah"
-                    />
-                    <div className="simpeg-dashboard-hero__copy min-w-0">
-                        <p className="simpeg-dashboard-eyebrow">{dashboardLabel}</p>
-                        <h1 id="dashboard-title" className="simpeg-dashboard-hero__title">
-                            <span className="simpeg-dashboard-hero__greeting">Selamat datang,</span>{' '}
-                            <span className="simpeg-dashboard-hero__name">{welcomeName}</span>
-                        </h1>
-                        <p className="simpeg-dashboard-hero__description">Kelola data kepegawaian, administrasi, dan kinerja pegawai secara terintegrasi.</p>
-                        <div className="simpeg-dashboard-hero__actions">
-                            <Button asChild variant="default" className="simpeg-dashboard-action simpeg-dashboard-action--primary whitespace-nowrap">
-                                <Link href="/pegawai" data-dashboard-action="primary">
-                                    <UsersRound className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                                    <span className="simpeg-dashboard-action__label">Kelola pegawai</span>
-                                </Link>
-                            </Button>
-                            <Button asChild variant="outline" className="simpeg-dashboard-action whitespace-nowrap">
-                                <Link href="/laporan/nominatif" data-dashboard-action="secondary">
-                                    <FileBarChart2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                                    <span className="simpeg-dashboard-action__label">Lihat laporan</span>
-                                </Link>
-                            </Button>
-                            <div className="simpeg-dashboard-hero__controls">
-                                <SelectCombobox
-                                    id="dashboard-region"
-                                    label={dashboardLocked ? 'Wilayah aktif' : 'Wilayah'}
-                                    value={selectedUnit}
-                                    options={offices}
-                                    optionValue={(office) => office.kode}
-                                    optionLabel={(office) => office.nama}
-                                    emptyLabel={dashboardLocked ? undefined : 'Konsolidasi'}
-                                    placeholder={dashboardLocked ? 'Wilayah belum ditentukan' : 'Konsolidasi'}
-                                    emptyMessage="Wilayah tidak ditemukan."
-                                    onChange={canSelectOffice ? handleOfficeChange : undefined}
-                                    disabled={!canSelectOffice}
-                                    description={dashboardLocked ? 'Terkunci sesuai kantor pada akun kepala.' : undefined}
-                                    className="simpeg-dashboard-region w-full sm:min-w-64"
-                                />
-                            </div>
-                        </div>
+            <div className="simpeg-dashboard-shell simpeg-dashboard-compact">
+                <header className="simpeg-dashboard-toolbar" aria-labelledby="dashboard-title">
+                    <div className="simpeg-dashboard-heading">
+                        <h1 id="dashboard-title" className="simpeg-text">{dashboardLabel}</h1>
+                        <p className="simpeg-muted">Ringkasan kepegawaian dan aktivitas organisasi.</p>
                     </div>
-                </section>
+                    <div className="simpeg-dashboard-toolbar-actions">
+                        <Button asChild variant="outline" className="simpeg-dashboard-toolbar-button"><Link href="/pegawai"><UsersRound className="h-4 w-4" aria-hidden="true" />Data pegawai</Link></Button>
+                        <Button asChild variant="outline" className="simpeg-dashboard-toolbar-button"><Link href="/laporan/nominatif"><FileBarChart2 className="h-4 w-4" aria-hidden="true" />Laporan</Link></Button>
+                    </div>
+                    <div className="simpeg-dashboard-toolbar-filters">
+                        <SelectCombobox
+                            id="dashboard-scope"
+                            label={dashboardLocked ? 'Wilayah akun' : 'Wilayah'}
+                            value={selectedUnit}
+                            options={offices}
+                            optionValue={(office) => office.kode}
+                            optionLabel={(office) => office.nama}
+                            emptyLabel={dashboardLocked ? undefined : 'Konsolidasi'}
+                            placeholder={dashboardLocked ? 'Wilayah belum ditentukan' : 'Konsolidasi'}
+                            emptyMessage="Wilayah tidak ditemukan."
+                            onChange={canSelectOffice ? handleOfficeChange : undefined}
+                            disabled={!canSelectOffice}
+                            className="simpeg-dashboard-region"
+                        />
+                        <SelectCombobox
+                            id="dashboard-summary-year"
+                            label="Tahun ringkasan"
+                            value={selectedYear}
+                            options={dashboardYearOptions}
+                            optionValue={(option) => option.value}
+                            optionLabel={(option) => option.label}
+                            placeholder="Pilih tahun"
+                            emptyMessage="Tahun tidak ditemukan."
+                            onChange={handleSummaryYearChange}
+                        />
+                    </div>
+                </header>
 
-                <section aria-labelledby="dashboard-summary-title">
-                    <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <p className="simpeg-dashboard-eyebrow">Ringkasan</p>
-                            <h2 id="dashboard-summary-title" className="simpeg-text text-lg font-semibold">Ringkasan dashboard</h2>
-                            <p className="simpeg-muted mt-1 text-sm">Filter tahun ini berlaku untuk kartu Non Aktif, Pelanggaran, dan Diklat.</p>
-                        </div>
-                        <div className="w-full sm:w-48">
-                            <SelectCombobox
-                                id="dashboard-summary-year"
-                                label="Tahun ringkasan"
-                                value={selectedYear}
-                                options={dashboardYearOptions}
-                                optionValue={(option) => option.value}
-                                optionLabel={(option) => option.label}
-                                placeholder="Pilih tahun"
-                                emptyMessage="Tahun tidak ditemukan."
-                                onChange={handleSummaryYearChange}
-                                className="w-full"
-                            />
-                        </div>
-                    </div>
-                    <div className="simpeg-dashboard-stats grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan dashboard">
+                <section className="simpeg-dashboard-summary" aria-labelledby="dashboard-summary-title">
+                    <h2 id="dashboard-summary-title" className="sr-only">Ringkasan dashboard</h2>
+                    <div className="simpeg-dashboard-stats grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Ringkasan dashboard">
                         {stats.map((stat) => <div key={stat.key} className="min-w-0"><StatCard stat={stat} /></div>)}
                     </div>
+                    <p className="simpeg-dashboard-summary-note simpeg-muted">Tahun {selectedYear} berlaku untuk Non Aktif, Pelanggaran, dan Diklat.</p>
                 </section>
 
                 <DeferredDashboardCharts

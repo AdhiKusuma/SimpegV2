@@ -30,6 +30,9 @@
 @import './dashboard-availability-surface.css';
 @import './dashboard-readability.css';
 @import './page-size-select.css';
+@import './responsive-contract.css';
+@import './list-layout.css';
+@import './dashboard-compact.css';
 
 @source '../js/**/*.jsx';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

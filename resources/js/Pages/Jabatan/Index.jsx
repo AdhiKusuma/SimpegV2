@@ -41,9 +41,9 @@ export default function JabatanIndex({ items, units, positions, filters, canMana
                         </div>
                         <SearchableCombobox id="jabatan-unit" name="unit" label="Unit kerja" value={filters.unit} options={units} optionValue={(unit) => unit.kode} optionLabel={(unit) => unit.nama || unit.kode} placeholder="Cari unit kerja" maxOptions={units.length} />
                         <SearchableCombobox id="jabatan-position" name="jabatan" label="Nama jabatan" value={filters.jabatan} options={positions} optionValue={(position) => position.jabatan} optionLabel={(position) => position.jabatan} optionDescription={(position) => `Kode ${position.kode_jabatan}`} placeholder="Cari jabatan" />
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
-                    <button type="submit" className="simpeg-desktop-filter-apply h-11 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-600/20">Terapkan</button>
+
                 </form>
 
                 <div className="overflow-x-auto">

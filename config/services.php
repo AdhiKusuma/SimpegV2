@@ -42,7 +42,9 @@ return [
         'timeout' => (int) env('SSO_TIMEOUT', 10),
         'connect_timeout' => (int) env('SSO_CONNECT_TIMEOUT', 5),
         'verify' => filter_var(env('SSO_VERIFY', true), FILTER_VALIDATE_BOOL),
-        'ca_bundle' => env('SSO_CA_BUNDLE', base_path('resources/certificates/lets-encrypt-yr1.pem')),
+        // Use the operating system CA store by default. A custom bundle can
+        // still be supplied explicitly through SSO_CA_BUNDLE when required.
+        'ca_bundle' => env('SSO_CA_BUNDLE', ''),
     ],
 
 ];

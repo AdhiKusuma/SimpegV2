@@ -34,6 +34,9 @@ class OfficeController extends Controller
                         ->orWhere('o.status_kantor', 'like', $like);
                 });
             })
+            ->tap(function (Builder $query) use ($request, &$additionalFilters): void {
+                $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'offices');
+            })
             ->select('o.*')
             ->selectSub(
                 TbJabatan::query()
@@ -49,6 +52,7 @@ class OfficeController extends Controller
 
         return Inertia::render('Offices/Index', [
             'offices' => $offices,
+            'additionalFilters' => $additionalFilters,
             'filters' => ['search' => $search],
             'role' => $role,
         ]);

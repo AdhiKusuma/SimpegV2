@@ -53,6 +53,9 @@ class UserManagementController extends Controller
                     $scope->where('id_user', 'like', $like)->orWhere('nama_user', 'like', $like)->orWhere('id_pegawai', 'like', $like)->orWhere('jabatan', 'like', $like);
                 });
             })
+            ->tap(function (Builder $query) use ($request, &$additionalFilters): void {
+                $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'users');
+            })
             ->orderBy('nama_user')
             ->paginate(min(max($request->integer('per_page', 10), 1), 50))
             ->withQueryString()
@@ -67,6 +70,7 @@ class UserManagementController extends Controller
 
         return Inertia::render('Users/Index', [
             'users' => $users,
+            'additionalFilters' => $additionalFilters,
             'filters' => ['role' => $role, 'search' => $search],
             'roleSummaries' => $roleSummaries,
             'canManage' => app(RbacService::class)->can($request, 'users.manage'),

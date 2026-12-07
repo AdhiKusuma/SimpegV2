@@ -1,0 +1,555 @@
+/*
+ * Final responsive contract for the authenticated SIMPEG shell.
+ *
+ * This layer is presentation-only. It keeps the existing routes, data flow,
+ * permissions, and page components intact while making the shared shell work
+ * consistently on tablets, phones, short screens, and narrow browser windows.
+ */
+
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.simpeg-app-canvas,
+.simpeg-shell-frame,
+.simpeg-shell-content {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.simpeg-shell-content > main,
+.simpeg-shell-content > footer,
+.simpeg-shell-content main > *,
+.simpeg-shell-content main :is(section, article, form, .flex, .grid) {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.simpeg-shell-content main :is(input, select, textarea, button, [role='combobox']) {
+    max-width: 100%;
+}
+
+.simpeg-shell-content main :is(img, video, canvas, iframe) {
+    max-width: 100%;
+}
+
+/* Keep wide data complete, but constrain the overflow to the nearest table
+ * viewport instead of letting it widen the entire page. */
+.simpeg-shell-content main :is(
+    .overflow-x-auto,
+    .overflow-auto,
+    [class*='table-scroll'],
+    [class*='table-wrap'],
+    [class*='table-wrapper']
+) {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.simpeg-shell-content main :is(pre, code) {
+    max-width: 100%;
+}
+
+.simpeg-shell-content main pre {
+    overflow-x: auto;
+}
+
+.simpeg-section-tabs {
+    max-width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 1023px) {
+    html,
+    body {
+        min-width: 320px;
+    }
+
+    .simpeg-app-canvas {
+        zoom: 1 !important;
+        width: 100% !important;
+        min-height: 100dvh !important;
+        max-width: 100% !important;
+        overflow-x: clip !important;
+    }
+
+    .simpeg-app-canvas > .simpeg-shell-frame,
+    .simpeg-shell-content {
+        width: 100% !important;
+        min-height: 100dvh !important;
+        max-width: 100% !important;
+    }
+
+    .simpeg-app-canvas .simpeg-sidebar {
+        width: min(18rem, calc(100vw - 1rem)) !important;
+        max-width: calc(100vw - 1rem) !important;
+        height: 100dvh !important;
+    }
+
+    .simpeg-sidebar-inner {
+        padding: 1rem !important;
+        padding-bottom: max(0.75rem, env(safe-area-inset-bottom)) !important;
+    }
+
+    .simpeg-sidebar-nav-scroll {
+        margin-top: 1.25rem !important;
+    }
+
+    /* The compact header keeps the page context in the sidebar on tablets so
+     * search and account controls never compete for the same row. */
+    .simpeg-header-context {
+        display: none !important;
+    }
+
+    .simpeg-shell-content > .simpeg-header > div {
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 4rem !important;
+        max-width: 100% !important;
+        gap: 0.5rem !important;
+        padding-inline: 1rem !important;
+    }
+
+    .simpeg-header .simpeg-session-label {
+        display: none !important;
+    }
+
+    .simpeg-header .simpeg-search-trigger {
+        min-width: 0 !important;
+    }
+
+    .simpeg-shell-content > main {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 1.25rem 1rem 2rem !important;
+    }
+
+    .simpeg-shell-footer {
+        padding-inline: 1rem !important;
+    }
+
+    .simpeg-section-tabs {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .simpeg-section-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .simpeg-section-tabs > * {
+        flex: 0 0 auto;
+    }
+}
+
+/* On narrow browser windows, a fixed element with both vertical insets is
+ * more reliable than a viewport-height declaration. The latter can resolve
+ * against the visual viewport (especially with browser zoom or mobile
+ * emulation), which leaves the sidebar looking as if it stops halfway down
+ * the page. Keep the existing inset-y-0 behaviour and let it stretch. */
+@media (max-width: 1023px) {
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar {
+        inset-block: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+    }
+}
+
+/* Desktop navigation is a viewport rail. Keeping it fixed avoids the
+ * sticky item's height being recalculated from the zoomed, long dashboard
+ * frame while the page scrolls. The navigation list itself remains the only
+ * scrollable area inside the rail. */
+@media (min-width: 1024px) {
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar {
+        position: fixed !important;
+        inset: 0 auto 0 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        align-self: auto !important;
+    }
+
+    .simpeg-app-canvas .simpeg-shell-content {
+        margin-left: 18rem !important;
+    }
+
+    .simpeg-app-canvas:has(#primary-navigation.simpeg-sidebar-collapsed:not(.simpeg-sidebar-hover-expanded)) .simpeg-shell-content {
+        margin-left: 4.5rem !important;
+    }
+}
+
+/* Short screens are common on laptops in split-screen mode and phones in
+ * landscape. Tighten only the navigation rhythm; page content remains intact. */
+@media (max-width: 1023px) and (max-height: 760px) {
+    .simpeg-sidebar-inner {
+        padding-top: 0.75rem !important;
+        padding-bottom: max(0.5rem, env(safe-area-inset-bottom)) !important;
+    }
+
+    .simpeg-sidebar-nav-scroll {
+        margin-top: 0.75rem !important;
+    }
+
+    .simpeg-sidebar-nav {
+        gap: 0.25rem !important;
+    }
+
+    .simpeg-sidebar-nav-link,
+    .simpeg-sidebar-group-trigger,
+    .simpeg-sidebar-logout {
+        min-height: 2.55rem !important;
+        padding-block: 0.5rem !important;
+    }
+
+    .simpeg-sidebar-profile {
+        margin-bottom: 0.5rem !important;
+        padding: 0.5rem !important;
+    }
+}
+
+@media (max-width: 767px) {
+    .simpeg-app-canvas > .simpeg-shell-frame,
+    .simpeg-shell-content,
+    .simpeg-shell-content > main {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    .simpeg-app-canvas .simpeg-sidebar {
+        width: min(18rem, calc(100vw - 1rem)) !important;
+        max-width: calc(100vw - 1rem) !important;
+    }
+
+    .simpeg-shell-content > .simpeg-header > div {
+        min-height: 3.75rem !important;
+        gap: 0.375rem !important;
+        padding-inline: 0.75rem !important;
+    }
+
+    .simpeg-header .simpeg-session-indicator {
+        min-width: 0 !important;
+        max-width: 5rem !important;
+        overflow: hidden;
+    }
+
+    .simpeg-header > div > .ml-auto {
+        gap: 0.25rem !important;
+    }
+
+    .simpeg-shell-content > main {
+        padding: 1rem 0.75rem 1.5rem !important;
+    }
+
+    .simpeg-shell-footer {
+        align-items: flex-start !important;
+        flex-direction: column !important;
+        padding: 1rem 0.75rem max(1rem, env(safe-area-inset-bottom)) !important;
+    }
+
+    .simpeg-shell-content main :is(h1, h2, h3) {
+        overflow-wrap: anywhere;
+    }
+
+    .simpeg-shell-content main :is(.simpeg-card, .simpeg-card-soft, .simpeg-form-card, .simpeg-import-card, .simpeg-filter-toolbar) {
+        border-radius: 1rem;
+    }
+
+    .simpeg-shell-content main :is(.simpeg-card, .simpeg-card-soft, .simpeg-form-card) {
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 480px) {
+    .simpeg-header .simpeg-session-indicator {
+        display: none !important;
+    }
+
+    .simpeg-header > div > .simpeg-utility,
+    .simpeg-header .simpeg-theme-toggle,
+    .simpeg-header .simpeg-profile-trigger,
+    .simpeg-header [data-notification-popover] > .simpeg-utility {
+        width: 2.5rem !important;
+        min-width: 2.5rem !important;
+        height: 2.5rem !important;
+        min-height: 2.5rem !important;
+    }
+
+    .simpeg-header .simpeg-search-trigger {
+        flex-basis: 2.5rem !important;
+        width: 2.5rem !important;
+        min-width: 2.5rem !important;
+        max-width: 2.5rem !important;
+        height: 2.5rem !important;
+        min-height: 2.5rem !important;
+    }
+
+    .simpeg-shell-content main :is(button, a)[class*='whitespace-nowrap'] {
+        white-space: normal !important;
+        text-align: center;
+    }
+}
+
+/* Mobile card/grid contract. A few dashboard cards still carry desktop-era
+ * flex rules from older theme layers. Keep every grid item shrinkable and
+ * give chart headers a predictable two-column structure on narrow Safari
+ * viewports: icon on the left, title/actions in a bounded content column. */
+.simpeg-shell-content main .grid > *,
+.simpeg-shell-content main .flex > * {
+    min-width: 0;
+    max-width: 100%;
+}
+
+@media (max-width: 767px) {
+    .simpeg-shell-content main :is(.simpeg-card, .simpeg-card-soft, [data-slot='card']) {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .simpeg-shell-content main :is(.grid, .flex) {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-shell .simpeg-dashboard-chart-card {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-chart-card .simpeg-dashboard-card-header {
+        display: grid !important;
+        grid-template-columns: auto minmax(0, 1fr) !important;
+        align-items: start !important;
+        min-width: 0 !important;
+    }
+
+    .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-chart-card .simpeg-dashboard-card-header > div {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-chart-card .simpeg-dashboard-card-header > div > div:first-child {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto !important;
+        align-items: start !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-chart-card .simpeg-dashboard-card-header [data-slot='card-title'] {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        overflow-wrap: normal !important;
+        word-break: normal !important;
+        white-space: normal !important;
+    }
+
+    /* visual-polish.css previously set this to 100%, which made the title's
+     * grid track collapse to almost zero beside the Filter button. */
+    .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-chart-header-actions {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        justify-content: flex-end !important;
+    }
+
+    .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-chart-card .simpeg-dashboard-card-header [data-slot='card-description'] {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-wrap: anywhere !important;
+    }
+
+    .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-chart-card .simpeg-dashboard-card-content {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        overflow: hidden !important;
+    }
+
+    .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-chart-card svg,
+    .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-chart-card canvas {
+        max-width: 100% !important;
+    }
+}
+
+@media (max-width: 380px) {
+    /* On very narrow phones, put actions below the title rather than forcing
+     * either the title or the controls into an unreadable narrow column. */
+    .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-chart-card .simpeg-dashboard-card-header > div > div:first-child {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-chart-header-actions {
+        grid-column: 1 !important;
+        justify-content: flex-start !important;
+    }
+}
+
+/* The dashboard intentionally keeps its data surface paper-light even when
+ * the navigation/theme chrome is dark. The desktop pension table already
+ * follows that palette, but its mobile replacement is a .simpeg-card-soft
+ * article and used to retain the old navy surface with dark text. Keep both
+ * renderings visually identical and readable. */
+html.dark body .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-shell .simpeg-dashboard-chart-card .simpeg-card-soft {
+    --simpeg-surface: #ffffff !important;
+    --surface: #ffffff !important;
+    --simpeg-card: #ffffff !important;
+    --simpeg-card-soft: #e8f0fd !important;
+    --simpeg-text: #0b1f4b !important;
+    --text: #0b1f4b !important;
+    --simpeg-muted: #55668a !important;
+    --text-muted: #55668a !important;
+    --simpeg-border: #d6e2f5 !important;
+    --border: #d6e2f5 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    border-color: #d6e2f5 !important;
+    color: #0b1f4b !important;
+}
+
+html.dark body .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-shell .simpeg-dashboard-chart-card .simpeg-card-soft :is(
+    .simpeg-text,
+    .simpeg-muted,
+    strong,
+    span,
+    [data-slot='card-title'],
+    [data-slot='card-description']
+) {
+    color: #0b1f4b !important;
+    -webkit-text-fill-color: #0b1f4b !important;
+}
+
+html.dark body .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-dashboard-shell .simpeg-dashboard-chart-card .simpeg-card-soft :is(
+    .simpeg-muted,
+    span.text-xs
+) {
+    color: #55668a !important;
+    -webkit-text-fill-color: #55668a !important;
+}
+
+/* -------------------------------------------------------------------------
+ * Mobile navigation drawer
+ *
+ * Keep this contract last because the shared shell and visual-polish layers
+ * both contain older sidebar rules. The drawer should leave a deliberate
+ * strip of page visible behind it, while its backdrop remains readable in
+ * both themes. This also gives Safari a stable viewport and safe-area-aware
+ * padding when the browser bars expand or collapse.
+ * ------------------------------------------------------------------------- */
+.simpeg-mobile-nav-overlay {
+    background: rgb(7 18 43 / 0.48) !important;
+    backdrop-filter: blur(3px) saturate(0.9) !important;
+    -webkit-backdrop-filter: blur(3px) saturate(0.9) !important;
+    overscroll-behavior: contain;
+    touch-action: manipulation;
+}
+
+html.dark .simpeg-mobile-nav-overlay {
+    background: rgb(2 8 23 / 0.6) !important;
+}
+
+@media (max-width: 767px) {
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar {
+        width: min(18rem, calc(100vw - 2.75rem)) !important;
+        max-width: calc(100vw - 2.75rem) !important;
+        height: 100dvh !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        border-right: 0 !important;
+        border-radius: 0 1.1rem 1.1rem 0 !important;
+        box-shadow: 12px 0 32px rgb(3 15 39 / 0.28) !important;
+    }
+
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar .simpeg-sidebar-inner {
+        min-height: 0 !important;
+        padding-top: max(1rem, env(safe-area-inset-top)) !important;
+        padding-right: 0.9rem !important;
+        padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
+        padding-left: 0.9rem !important;
+    }
+
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar .simpeg-sidebar-brand {
+        min-height: 4.9rem !important;
+        padding-right: 3.1rem !important;
+    }
+
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar .simpeg-sidebar-brand-link--logo-only {
+        width: min(15rem, calc(100% - 0.75rem)) !important;
+        max-width: min(15rem, calc(100% - 0.75rem)) !important;
+        flex-basis: min(15rem, calc(100% - 0.75rem)) !important;
+    }
+
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar .simpeg-sidebar-logo {
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 310 / 126;
+        min-height: 0 !important;
+    }
+
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar .simpeg-sidebar-logo-image {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: contain !important;
+    }
+
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar .simpeg-sidebar-brand > .simpeg-utility {
+        top: 0.1rem !important;
+        right: 0 !important;
+        width: 2.75rem !important;
+        min-width: 2.75rem !important;
+        height: 2.75rem !important;
+        min-height: 2.75rem !important;
+        border-color: rgb(255 255 255 / 0.24) !important;
+        background: rgb(255 255 255 / 0.86) !important;
+        color: #0b1f4b !important;
+        box-shadow: 0 10px 20px rgb(3 15 39 / 0.18) !important;
+    }
+
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar .simpeg-sidebar-history-nav {
+        margin-top: 0.65rem !important;
+        margin-bottom: 0.85rem !important;
+    }
+
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar .simpeg-sidebar-nav-scroll {
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        margin-top: 0.25rem !important;
+        padding-right: 0.1rem !important;
+        scrollbar-gutter: stable;
+    }
+
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar .simpeg-sidebar-section-label {
+        margin-bottom: 0.55rem !important;
+        letter-spacing: 0.08em !important;
+    }
+
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar .simpeg-sidebar-nav {
+        gap: 0.25rem !important;
+    }
+
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar :is(
+        .simpeg-sidebar-nav-link,
+        .simpeg-sidebar-group-trigger,
+        .simpeg-sidebar-logout
+    ) {
+        min-height: 3rem !important;
+        border-radius: 0.8rem !important;
+        padding-block: 0.7rem !important;
+    }
+
+    .simpeg-app-canvas #primary-navigation.simpeg-sidebar .simpeg-sidebar-profile {
+        margin-bottom: 0.65rem !important;
+        border-radius: 1rem !important;
+        padding: 0.65rem !important;
+    }
+}

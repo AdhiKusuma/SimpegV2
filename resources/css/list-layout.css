@@ -1,0 +1,280 @@
+/* Shared list layout: field grid and action row have separate responsibilities. */
+/* Legacy button colors use important utilities. Keep this contract in the same
+ * layer so the shared neutral palette wins in the actual CSS cascade. */
+@layer utilities {
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-filter-toolbar.simpeg-filter-toolbar--mobile-panel.simpeg-unified-filter-form {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 0.75rem !important;
+    width: 100% !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-filter-toolbar.simpeg-filter-toolbar--mobile-panel.simpeg-unified-filter-form > .simpeg-mobile-filter-toggle.simpeg-filter-dropdown-trigger.simpeg-unified-filter-trigger {
+    position: static !important;
+    order: 0 !important;
+    margin: 0 !important;
+    width: auto !important;
+    min-height: 2.75rem !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    justify-self: end !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form > :is(.simpeg-desktop-filter-apply, .simpeg-mobile-filter-actions--after-search, .simpeg-mobile-filter-actions--top, .simpeg-mobile-filter-actions--full, .simpeg-mobile-filter-actions) {
+    display: none !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-filter-toolbar.simpeg-filter-toolbar--mobile-panel.simpeg-unified-filter-form > .simpeg-mobile-filter-fields.simpeg-filter-dropdown-panel.simpeg-unified-filter-panel.is-open {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1rem !important;
+    position: static !important;
+    inset: auto !important;
+    order: 1 !important;
+    flex: 1 0 100% !important;
+    align-self: stretch !important;
+    align-items: stretch !important;
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: clamp(0.875rem, 2vw, 1.25rem) !important;
+    border-radius: 1rem !important;
+    box-shadow: none !important;
+    background: #f8fafc !important;
+    background-color: #f8fafc !important;
+    border: 1px solid #dfe5ed !important;
+    color: #173459 !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-filter-toolbar.simpeg-unified-filter-form > .simpeg-unified-filter-trigger {
+    background: #fff !important;
+    color: #173459 !important;
+    -webkit-text-fill-color: #173459 !important;
+    border: 1px solid #d7e0eb !important;
+    box-shadow: none !important;
+}
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-filter-toolbar.simpeg-unified-filter-form > .simpeg-unified-filter-trigger:is(:hover, [aria-expanded='true']) {
+    background: #f1f5f9 !important;
+    border-color: #9aafca !important;
+}
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid label {
+    color: #52627a !important;
+    -webkit-text-fill-color: #52627a !important;
+    font-size: 0.6875rem !important;
+    line-height: 1rem !important;
+    letter-spacing: 0.035em !important;
+    margin-bottom: 0.5rem !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-unified-filter-panel > .simpeg-filter-fields-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1rem !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    grid-area: auto !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    grid-area: auto !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid > :is(:only-child, :has(input[type='search']), :has(input:not([type]):not([role='combobox'])), .simpeg-mobile-filter-search) {
+    grid-column: 1 / -1 !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid > .simpeg-filter-date-start {
+    grid-column: 1 !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid :is(input:not([type='hidden']), select, [role='combobox']) {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 2.75rem !important;
+    height: 2.75rem !important;
+    font-size: 0.875rem !important;
+    background: #fff !important;
+    background-color: #fff !important;
+    border: 1px solid #d7e0eb !important;
+    color: #173459 !important;
+    -webkit-text-fill-color: #173459 !important;
+    border-radius: 0.625rem !important;
+    box-shadow: none !important;
+}
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid [role='combobox'] :is(span, svg) {
+    color: #173459 !important;
+    -webkit-text-fill-color: #173459 !important;
+    background: transparent !important;
+}
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid input::placeholder {
+    color: #718198 !important;
+    -webkit-text-fill-color: #718198 !important;
+    opacity: 1;
+}
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid :is(input, [role='combobox']):focus-visible {
+    outline: 2px solid #7ba6e1 !important;
+    outline-offset: 2px !important;
+}
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid button[aria-label^='Buka daftar'] {
+    background: #f1f5f9 !important;
+    color: #52627a !important;
+    -webkit-text-fill-color: #52627a !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid button[aria-label^='Hapus pilihan'] {
+    background: transparent !important;
+    color: #52627a !important;
+    -webkit-text-fill-color: #52627a !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-unified-filter-panel > .simpeg-filter-actions-row {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    gap: 0.625rem !important;
+    grid-area: auto !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0.875rem 0 0 !important;
+    border-top: 1px solid #e2e8f0;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-actions-row > button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: static !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
+    min-width: 7.5rem !important;
+    min-height: 2.75rem !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0.625rem 1rem !important;
+    border-radius: 0.75rem !important;
+    font-size: 0.875rem !important;
+    line-height: 1.4 !important;
+    white-space: normal !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-actions-row > .simpeg-filter-reset {
+    background: #fff !important;
+    color: #173459 !important;
+    -webkit-text-fill-color: #173459 !important;
+    border: 1px solid #d7e0eb !important;
+    box-shadow: none !important;
+}
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-actions-row > .simpeg-filter-submit {
+    background: #155eef !important;
+    color: #fff !important;
+    -webkit-text-fill-color: #fff !important;
+    border: 1px solid #155eef !important;
+    box-shadow: none !important;
+}
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-actions-row > .simpeg-filter-reset:hover { background: #f1f5f9 !important; }
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-actions-row > .simpeg-filter-submit:hover { background: #124bcb !important; }
+}
+
+/* Portaled menus deliberately live outside scroll containers and app zoom. */
+.simpeg-page-size__control .simpeg-page-size-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--simpeg-border, #d6e2f5);
+    border-radius: 0.75rem;
+    background: var(--simpeg-input, #fff);
+    color: var(--simpeg-text, #0b1f4b);
+    cursor: pointer;
+}
+
+html body .simpeg-floating-menu[data-slot='dropdown-menu-content'] {
+    box-sizing: border-box !important;
+    background: var(--simpeg-card, #fff) !important;
+    color: var(--simpeg-text, #0b1f4b) !important;
+    border: 1px solid var(--simpeg-border, #d6e2f5) !important;
+    border-radius: 0.875rem !important;
+    padding: 0.375rem !important;
+    box-shadow: 0 12px 36px rgb(15 23 42 / 0.18) !important;
+    overscroll-behavior: contain;
+}
+
+html body .simpeg-floating-menu :is([role='menuitem'], .simpeg-export-menu-title) {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.75rem !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 2.75rem !important;
+    margin: 0 !important;
+    padding: 0.625rem 0.75rem !important;
+    color: inherit !important;
+    -webkit-text-fill-color: currentColor !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    text-align: left !important;
+    font-size: 0.875rem !important;
+    line-height: 1.4 !important;
+    text-decoration: none;
+}
+
+html body .simpeg-floating-menu [role='menuitem'] svg { flex: 0 0 1rem; width: 1rem; height: 1rem; }
+html body .simpeg-floating-menu [role='menuitem']:is(:hover, :focus-visible) { background: var(--simpeg-card-soft, #e8f0fd) !important; outline: none; }
+html body .simpeg-floating-menu [role='menuitem'].text-red-700 { color: #b91c1c !important; }
+
+@media (max-width: 639px) {
+    @layer utilities {
+    html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-unified-filter-panel > .simpeg-filter-fields-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-actions-row > button {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+    }
+    }
+    .simpeg-shell-content main > div.flex.flex-wrap.items-end.justify-between > div:last-child:not(:first-child) {
+        width: 100%;
+        gap: 0.5rem;
+    }
+    .simpeg-shell-content main > div.flex.flex-wrap.items-end.justify-between > div:last-child:not(:first-child) > :is(a, button, .simpeg-export-dropdown) {
+        flex: 1 1 auto;
+        text-align: center;
+    }
+    .simpeg-section-tabs { overflow-x: auto; flex-wrap: nowrap !important; scrollbar-width: thin; }
+    .simpeg-section-tabs > * { flex-shrink: 0; white-space: nowrap; }
+    .simpeg-shell-content main [role='dialog'] { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+    .simpeg-shell-content main :is(th, td) { padding: 0.75rem !important; }
+    .simpeg-shell-content main .overflow-x-auto > table:has(thead th:nth-child(6)) { min-width: 48rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .simpeg-shell-content :is(button, a), .simpeg-floating-menu { transition: none !important; }
+}
+
+@media (pointer: coarse) {
+    .simpeg-shell-content main .simpeg-icon-action,
+    .simpeg-shell-content main button[aria-haspopup='menu'] {
+        min-width: 2.75rem !important;
+        min-height: 2.75rem !important;
+    }
+}

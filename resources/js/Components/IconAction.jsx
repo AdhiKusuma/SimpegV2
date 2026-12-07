@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 
-const baseClass = 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition focus:outline-none focus:ring-4';
+const baseClass = 'simpeg-icon-action inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition focus:outline-none focus:ring-4';
 const editClass = 'simpeg-utility hover:bg-slate-100 focus:ring-[var(--simpeg-focus-ring)] dark:hover:bg-slate-800';
 const viewClass = 'simpeg-utility hover:bg-blue-50 focus:ring-blue-600/20 dark:hover:bg-blue-950/30';
 const deleteClass = 'border-red-200 text-red-700 hover:bg-red-50 focus:ring-red-600/20 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40';

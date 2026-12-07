@@ -65,6 +65,8 @@ class DiklatController extends Controller
                 });
             });
 
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'diklat');
+
         $items = $query
             ->select('d.*', 'p.nama as nama_pegawai', 'k.nama_kantor', 'm.pengembangan_sdm as master_diklat_name', 'm.pihak_pelaksana as master_penyelenggara', 'm.tgl_pengembangan_sdm as master_date')
             ->orderByDesc('d.date_reg')
@@ -91,6 +93,7 @@ class DiklatController extends Controller
             'years' => $this->years($unit),
             'trainingTypes' => $this->trainingTypes($unit),
             'offices' => $this->offices($unit),
+            'additionalFilters' => $additionalFilters,
             'filters' => [
                 'tahun' => $year,
                 'diklat' => $training,

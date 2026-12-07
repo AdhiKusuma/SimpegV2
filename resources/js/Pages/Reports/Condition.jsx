@@ -36,11 +36,9 @@ export default function Condition({ ranges, counts, categories, subtotals, offic
                             <label htmlFor="condition-year" className="simpeg-muted mb-2 block text-xs font-bold uppercase tracking-wide">Tahun hukuman</label>
                             <input id="condition-year" name="tahun" type="number" min="2000" max="2100" defaultValue={year} className="simpeg-input h-12 w-full rounded-xl border px-4 text-sm outline-none transition focus:ring-4 focus:ring-[var(--simpeg-focus-ring)]" />
                         </div>
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
-                    <div className="simpeg-mobile-filter-actions--top simpeg-condition-filter__actions grid min-w-0 gap-2 sm:grid-cols-3">
-                        <button type="submit" className="simpeg-primary simpeg-desktop-filter-apply simpeg-condition-filter__action simpeg-condition-filter__apply inline-flex h-12 items-center justify-center rounded-xl px-4 text-sm font-bold transition focus:outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)]">Terapkan</button>
-                    </div>
+
                 </form>
             </section>
 

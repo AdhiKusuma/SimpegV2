@@ -1,3 +1,4 @@
+import ListFilterBox from '../../Components/ListFilterBox';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import IconAction from '../../Components/IconAction';
 import { useState } from 'react';
@@ -42,6 +43,7 @@ export default function EselonIndex({ items, record, canManage }) {
                 <p className="mt-2 max-w-2xl text-slate-500">Kelola referensi eselon pegawai.</p>
             </div>
 
+            <ListFilterBox id="eselon-index-filters" />
             {flash?.success && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">{flash.success}</div>}
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">

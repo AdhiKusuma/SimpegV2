@@ -17,8 +17,12 @@ class GolonganController extends Controller
     {
         $this->ensureStaffAccess($request);
 
+        $query = TbMastergol::query();
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'golongan');
+
         return Inertia::render('Golongan/Index', [
-            'items' => TbMastergol::query()->orderByDesc('nama_mastergol')->get(['id_mastergol', 'nama_mastergol']),
+            'items' => $query->orderByDesc('nama_mastergol')->get(['id_mastergol', 'nama_mastergol']),
+            'additionalFilters' => $additionalFilters,
             'record' => null,
             'canManage' => $this->canManage($request),
         ]);

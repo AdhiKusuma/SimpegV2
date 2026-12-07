@@ -235,7 +235,7 @@ export default function AuditLogIndex({ logs, filters, modules, actions }) {
                                 <input id="audit-to-date" type="date" value={form.to_date || ''} onChange={(event) => updateField('to_date', event.target.value)} />
                             </div>
                             <div className="simpeg-audit-filter-actions">
-                                <button type="submit" className="simpeg-audit-apply simpeg-mobile-filter-apply">Terapkan</button>
+
                             </div>
                         </MobileFilterGroup>
                     </form>

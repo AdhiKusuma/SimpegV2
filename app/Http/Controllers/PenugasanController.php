@@ -38,10 +38,12 @@ class PenugasanController extends Controller
             }))
             ->when($search !== '', function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";
-                $builder->where(function (QueryBuilder $scope) use ($like): void {
+                $builder->where(function (Builder $scope) use ($like): void {
                     $scope->where('pegawai.nama', 'like', $like)->orWhere('penugasan.id_peg', 'like', $like)->orWhere('penugasan.tujuan', 'like', $like)->orWhere('penugasan.alasan', 'like', $like);
                 });
             });
+
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'penugasan');
 
         $items = $query->select('penugasan.*', 'pegawai.nama as nama_pegawai')->orderByDesc('penugasan.tahun')->orderByDesc('penugasan.id_penugasan')->paginate(min(max($request->integer('per_page', 10), 1), 50))->withQueryString()->through(fn (TbPenugasan $item): array => [
             'id_penugasan' => $item->id_penugasan,
@@ -57,6 +59,7 @@ class PenugasanController extends Controller
             'items' => $items,
             'years' => TbPenugasan::query()->whereNotNull('tahun')->where('tahun', '<>', '')->distinct()->orderByDesc('tahun')->pluck('tahun')->values(),
             'offices' => TbKantor::query()->whereIn('level', ['KC', 'KP'])->when($unit !== '', fn (Builder $builder) => $builder->where('kode_kantor_detail', $unit))->orderBy('nama_kantor')->get(['kode_kantor_detail', 'nama_kantor'])->map(fn (TbKantor $office): array => ['kode' => $office->kode_kantor_detail, 'nama' => $office->nama_kantor])->all(),
+            'additionalFilters' => $additionalFilters,
             'filters' => ['search' => $search, 'tahun' => $year, 'kantor' => $office],
             'canManage' => $this->canManage($request),
         ]);

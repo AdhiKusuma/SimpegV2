@@ -970,6 +970,8 @@ class PayrollMasterController extends Controller
             ->orderByDesc('submitted_at');
         $this->applyRequestScope($query, $scope);
 
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'approvals');
+
         $approvals = $query->paginate(20)->withQueryString()->through(function (PayrollChangeRequest $change): array {
             $requesterName = DB::table('tb_user')->where('id_user', $change->requested_by)->value('nama_user') ?: $change->requested_by;
             $employeeIds = $change->entries()->limit(3)->pluck('employee_id')->all();
@@ -991,6 +993,7 @@ class PayrollMasterController extends Controller
 
         return Inertia::render('Payroll/Approvals', [
             'approvals' => $approvals,
+            'additionalFilters' => $additionalFilters,
             'scopeLabel' => $scope['label'],
             'flash' => ['success' => $request->session()->get('success'), 'error' => $request->session()->get('error')],
         ]);

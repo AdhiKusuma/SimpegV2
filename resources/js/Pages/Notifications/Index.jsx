@@ -1,3 +1,4 @@
+import ListFilterBox from '../../Components/ListFilterBox';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import PageJumpControls from '../../Components/PageJumpControls';
 import { Trash2 } from 'lucide-react';
@@ -41,6 +42,7 @@ export default function NotificationIndex({ notifications }) {
                 </button>}
             </div>
 
+            <ListFilterBox id="notifications-index-filters" />
             {flash.success && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">{flash.success}</div>}
 
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Daftar notifikasi">

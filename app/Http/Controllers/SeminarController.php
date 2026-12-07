@@ -38,10 +38,12 @@ class SeminarController extends Controller
             }))
             ->when($search !== '', function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";
-                $builder->where(function (QueryBuilder $scope) use ($like): void {
+                $builder->where(function (Builder $scope) use ($like): void {
                     $scope->where('pegawai.nama', 'like', $like)->orWhere('seminar.id_peg', 'like', $like)->orWhere('seminar.seminar', 'like', $like)->orWhere('seminar.tempat', 'like', $like)->orWhere('seminar.penyelenggara', 'like', $like)->orWhere('seminar.no_piagam', 'like', $like);
                 });
             });
+
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'seminar');
 
         $items = $query->select('seminar.*', 'pegawai.nama as nama_pegawai')->orderByDesc('seminar.tgl_mulai')->orderByDesc('seminar.id_seminar')->paginate(min(max($request->integer('per_page', 10), 1), 50))->withQueryString()->through(fn (TbSeminar $item): array => [
             'id_seminar' => $item->id_seminar,
@@ -60,6 +62,7 @@ class SeminarController extends Controller
             'items' => $items,
             'years' => TbSeminar::query()->whereNotNull('tgl_mulai')->selectRaw('YEAR(tgl_mulai) as tahun')->distinct()->orderByDesc('tahun')->pluck('tahun')->values(),
             'offices' => TbKantor::query()->whereIn('level', ['KC', 'KP'])->when($unit !== '', fn (Builder $builder) => $builder->where('kode_kantor_detail', $unit))->orderBy('nama_kantor')->get(['kode_kantor_detail', 'nama_kantor'])->map(fn (TbKantor $office): array => ['kode' => $office->kode_kantor_detail, 'nama' => $office->nama_kantor])->all(),
+            'additionalFilters' => $additionalFilters,
             'filters' => ['search' => $search, 'tahun' => $year, 'kantor' => $office],
             'canManage' => $this->canManage($request),
         ]);

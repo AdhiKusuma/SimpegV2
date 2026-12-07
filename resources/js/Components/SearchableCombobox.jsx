@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Search } from 'lucide-react';
+import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
 export default function SearchableCombobox({
@@ -20,7 +20,7 @@ export default function SearchableCombobox({
     description,
     className = '',
     searchable = true,
-    maxOptions = 50,
+    maxOptions = Infinity,
 }) {
     const [internalValue, setInternalValue] = useState(String(value ?? ''));
     const [query, setQuery] = useState('');
@@ -36,6 +36,14 @@ export default function SearchableCombobox({
         const text = `${optionLabel(option)} ${optionValue(option)} ${optionDescription ? optionDescription(option) : ''}`.toLowerCase();
         return text.includes(query.trim().toLowerCase());
     }).slice(0, maxOptions), [options, optionLabel, optionValue, query, maxOptions]);
+
+    useEffect(() => {
+        if (!isControlled) setInternalValue(String(value ?? ''));
+    }, [value, isControlled]);
+
+    useEffect(() => {
+        setActiveIndex(0);
+    }, [query, options]);
 
     useEffect(() => {
         if (!isOpen || !anchorRef.current) {
@@ -124,9 +132,9 @@ export default function SearchableCombobox({
             setActiveIndex((index) => Math.max(index - 1, 0));
         }
 
-        if (event.key === 'Enter' && isOpen && filteredOptions[activeIndex]) {
+        if (event.key === 'Enter' && isOpen) {
             event.preventDefault();
-            chooseOption(filteredOptions[activeIndex]);
+            if (filteredOptions[activeIndex]) chooseOption(filteredOptions[activeIndex]);
         }
 
         if (event.key === 'Escape') {
@@ -160,7 +168,7 @@ export default function SearchableCombobox({
                         onKeyDown={handleKeyDown}
                         onBlur={() => window.setTimeout(() => setIsOpen(false), 150)}
                         placeholder={placeholder}
-                        className={`simpeg-input h-11 w-full rounded-xl border pl-10 pr-10 text-sm font-normal outline-none transition focus:border-[#F5CE59] focus:ring-4 focus:ring-[#F5CE59]/20 disabled:cursor-not-allowed disabled:opacity-60 ${error ? 'simpeg-input-error border-red-500 focus:border-red-600 focus:ring-red-600/20' : ''}`}
+                        className={`simpeg-input h-11 w-full rounded-xl border pl-10 pr-20 text-sm font-normal outline-none transition focus:border-[#F5CE59] focus:ring-4 focus:ring-[#F5CE59]/20 disabled:cursor-not-allowed disabled:opacity-60 ${error ? 'simpeg-input-error border-red-500 focus:border-red-600 focus:ring-red-600/20' : ''}`}
                     />
                     <button type="button" aria-label={`Buka daftar ${label || 'pilihan'}`} disabled={disabled} onMouseDown={(event) => event.preventDefault()} onClick={() => (isOpen ? setIsOpen(false) : openList())} className="simpeg-utility absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg border-0 shadow-none focus:outline-none focus:ring-2 focus:ring-[#F5CE59]/30 disabled:cursor-not-allowed disabled:opacity-50">
                         <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
@@ -204,6 +212,7 @@ export default function SearchableCombobox({
                     document.body,
                 )}
             </div>
+            {!required && !disabled && selectedValue !== '' && searchable && <button type="button" aria-label={`Hapus pilihan ${label || 'filter'}`} onClick={() => { setSelectedValue(''); setQuery(''); setIsOpen(false); }} className="simpeg-utility mt-1 inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs"><X className="h-3 w-3" aria-hidden="true" />Hapus pilihan</button>}
             {name && <input type="hidden" name={name} value={selectedValue} disabled={disabled} />}
             {description && <p className="mt-1 text-xs text-slate-500">{description}</p>}
             {error && <p id={`${id}-error`} className="simpeg-field-error mt-1 text-xs font-semibold" role="alert">{error}</p>}

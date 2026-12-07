@@ -87,11 +87,14 @@ class FamilyController extends Controller
                 $like = "%{$search}%";
                 $builder->where('f.nama', 'like', $like)
                     ->orWhere('f.nik', 'like', $like)
+                    ->orWhere('f.id_peg', 'like', $like)
                     ->orWhere('f.status_hub', 'like', $like)
                     ->orWhere('f.pekerjaan', 'like', $like)
                     ->orWhere('p.nama', 'like', $like);
             });
         }
+
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'family');
 
         $items = $query
             ->orderBy($definition['order'], $definition['order'] === 'f.tgl_lhr' ? 'asc' : 'desc')
@@ -112,6 +115,7 @@ class FamilyController extends Controller
                 'id_peg' => $employee->id_peg,
                 'nama' => $employee->nama,
             ] : null,
+            'additionalFilters' => $additionalFilters,
             'filters' => [
                 'uid' => $uid,
                 'search' => $search,

@@ -59,11 +59,9 @@ export default function AuthorizationIndex({ pending, filters }) {
                             <label htmlFor="approval-end" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Sampai</label>
                             <input id="approval-end" name="tgl_akhir" type="date" defaultValue={filters.tgl_akhir || ''} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" />
                         </div>
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
-                    <div className="simpeg-mobile-filter-actions--top flex gap-2">
-                        <button type="submit" className="simpeg-desktop-filter-apply inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-600/20">Terapkan</button>
-                    </div>
+
                 </form>
             </section>
 

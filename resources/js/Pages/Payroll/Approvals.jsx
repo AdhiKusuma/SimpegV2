@@ -1,3 +1,4 @@
+import ListFilterBox from '../../Components/ListFilterBox';
 import { Head, Link } from '@inertiajs/react';
 import { Banknote, ChevronRight, Clock3 } from 'lucide-react';
 import LegacyPageShell from '../../Components/LegacyPageShell';
@@ -23,6 +24,7 @@ export default function Approvals({ approvals, scopeLabel, flash = {} }) {
                 <p className="simpeg-muted mt-2">Tinjau pengajuan payroll dari kantor yang berada dalam cakupan Anda.</p>
                 {scopeLabel && <p className="simpeg-muted mt-2 text-sm">Cakupan: {scopeLabel}</p>}
             </div>
+            <ListFilterBox id="payroll-approvals-filters" />
             {flash.success && <div role="status" className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{flash.success}</div>}
             {flash.error && <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">{flash.error}</div>}
             <section className="simpeg-card overflow-hidden rounded-2xl border shadow-sm">

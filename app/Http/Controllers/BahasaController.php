@@ -22,6 +22,9 @@ class BahasaController extends Controller
         $role = strtolower((string) $request->session()->get('hak_akses'));
         $unit = $role === 'kepala' ? (string) $request->session()->get('kode_kantor') : '';
         $search = $request->string('search')->trim()->value();
+        $type = $request->string('jenis')->trim()->value();
+        $language = $request->string('bahasa')->trim()->value();
+        $ability = $request->string('kemampuan')->trim()->value();
 
         $query = TbBahasa::query()
             ->from('tb_bahasa as bahasa')
@@ -31,10 +34,17 @@ class BahasaController extends Controller
             }))
             ->when($search !== '', function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";
-                $builder->where(function (QueryBuilder $scope) use ($like): void {
+                $builder->where(function (Builder $scope) use ($like): void {
                     $scope->where('pegawai.nama', 'like', $like)->orWhere('bahasa.id_peg', 'like', $like)->orWhere('bahasa.jns_bhs', 'like', $like)->orWhere('bahasa.bahasa', 'like', $like)->orWhere('bahasa.kemampuan', 'like', $like);
                 });
             });
+
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'bahasa');
+
+        $choices = clone $query;
+        $query->when($type !== '', fn (Builder $builder) => $builder->where('bahasa.jns_bhs', $type))
+            ->when($language !== '', fn (Builder $builder) => $builder->where('bahasa.bahasa', $language))
+            ->when($ability !== '', fn (Builder $builder) => $builder->where('bahasa.kemampuan', $ability));
 
         $items = $query->select('bahasa.*', 'pegawai.nama as nama_pegawai')->orderBy('pegawai.nama')->orderBy('bahasa.bahasa')->paginate(min(max($request->integer('per_page', 10), 1), 50))->withQueryString()->through(fn (TbBahasa $item): array => [
             'id_bhs' => $item->id_bhs,
@@ -45,7 +55,14 @@ class BahasaController extends Controller
             'kemampuan' => $item->kemampuan,
         ]);
 
-        return Inertia::render('Bahasa/Index', ['items' => $items, 'filters' => ['search' => $search], 'canManage' => $this->canManage($request)]);
+        return Inertia::render('Bahasa/Index', [
+            'items' => $items,
+            'types' => (clone $choices)->whereNotNull('bahasa.jns_bhs')->distinct()->orderBy('bahasa.jns_bhs')->pluck('bahasa.jns_bhs'),
+            'languages' => (clone $choices)->whereNotNull('bahasa.bahasa')->distinct()->orderBy('bahasa.bahasa')->pluck('bahasa.bahasa'),
+            'additionalFilters' => $additionalFilters,
+            'filters' => ['search' => $search, 'jenis' => $type, 'bahasa' => $language, 'kemampuan' => $ability],
+            'canManage' => $this->canManage($request),
+        ]);
     }
 
     public function create(Request $request): Response

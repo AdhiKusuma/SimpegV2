@@ -1,9 +1,56 @@
 import { SlidersHorizontal } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import SearchableCombobox from './SearchableCombobox';
+import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+// Pages supply fields in both flat and grouped layouts. Keep labelled fields
+// intact, unwrap layout-only containers, and render actions in one shared row.
+function filterFields(children) {
+    return Children.toArray(children).flatMap((child) => {
+        if (!isValidElement(child)) return [child];
+        if (child.type === 'button' && child.props.type === 'submit') return [];
+        if (child.type === 'div') {
+            const content = Children.toArray(child.props.children);
+            const isField = content.some((item) => isValidElement(item) && ['label', 'input', 'select', 'textarea'].includes(item.type));
+            if (!isField) return filterFields(child.props.children);
+        }
+        return [child];
+    });
+}
 
 export default function MobileFilterGroup({ id, activeCount = 0, children, toggleClassName = '', fieldsClassName = '' }) {
-    const [open, setOpen] = useState(false);
+    const { additionalFilters = [], errors = {} } = usePage().props;
+    const appliedValues = JSON.stringify(additionalFilters.map(({ name, value }) => [name, value]));
+    const [draftValues, setDraftValues] = useState(() => Object.fromEntries(JSON.parse(appliedValues)));
+    useEffect(() => { setDraftValues(Object.fromEntries(JSON.parse(appliedValues))); }, [appliedValues]);
+
+    function changeAdditionalFilter(name, value) {
+        setDraftValues((current) => ({ ...current, [name]: value,
+            ...(name === 'kantor' ? { divisi: '', filter_jabatan: '' } : {}),
+            ...(name === 'divisi' ? { filter_jabatan: '' } : {}),
+        }));
+    }
+
+    function optionsFor(field) {
+        return field.options.filter((option) => !field.dependencies?.length || !option.scopes || option.scopes.some((scope) => field.dependencies.every((name) => !draftValues[name] || String(scope[name]) === String(draftValues[name]))));
+    }
+    activeCount += additionalFilters.filter((field) => String(field.value ?? '') !== '').length;
+    const [open, setOpen] = useState(activeCount > 0);
     const toggleRef = useRef(null);
+
+    function resetFilters() {
+        const form = toggleRef.current?.closest('form');
+        const url = new URL(window.location.href);
+        const contextKeys = new Set(['tab', 'view', 'stage', 'per_page', 'uid']);
+        const params = {};
+        for (const [key, value] of url.searchParams) {
+            if (key !== 'page') params[key] = contextKeys.has(key) ? value : '';
+        }
+        for (const [key, value] of new FormData(form)) {
+            if (key !== 'page') params[key] = contextKeys.has(key) ? value : '';
+        }
+        router.get(url.pathname, params, { preserveState: false, preserveScroll: true });
+    }
 
     useLayoutEffect(() => {
         const toggle = toggleRef.current;
@@ -31,6 +78,9 @@ export default function MobileFilterGroup({ id, activeCount = 0, children, toggl
 
         flatten(shell, {
             'box-sizing': 'border-box',
+            width: '100%',
+            'max-width': '100%',
+            'min-width': '0',
             height: 'auto',
             'min-height': '0',
             margin: '0 0 1.25rem',
@@ -44,6 +94,12 @@ export default function MobileFilterGroup({ id, activeCount = 0, children, toggl
         });
 
         flatten(form, {
+            display: 'grid',
+            'grid-template-columns': 'minmax(0, 1fr)',
+            'box-sizing': 'border-box',
+            width: '100%',
+            'max-width': '100%',
+            'min-width': '0',
             height: 'auto',
             'min-height': '0',
             margin: '0 0 1rem',
@@ -53,6 +109,15 @@ export default function MobileFilterGroup({ id, activeCount = 0, children, toggl
             background: 'transparent',
             'background-color': 'transparent',
             'box-shadow': 'none',
+        });
+
+        // Legacy selectors put the trigger in column 2. That creates an
+        // implicit grid track even when the form declares only one column;
+        // the panel's 1 / -1 span then stops before that extra track.
+        flatten(toggle, {
+            'grid-column': '1 / -1',
+            'grid-row': '1',
+            'justify-self': 'end',
         });
     }, []);
 
@@ -83,7 +148,20 @@ export default function MobileFilterGroup({ id, activeCount = 0, children, toggl
                 )}
             </button>
             <div id={id} className={`simpeg-mobile-filter-fields simpeg-filter-dropdown-panel simpeg-unified-filter-panel ${open ? 'is-open' : ''} ${fieldsClassName}`.trim()}>
-                {children}
+                <div className="simpeg-filter-fields-grid">
+                    {filterFields(children)}
+                    {additionalFilters.map((field) => field.type !== 'select' ? <div key={field.name} className={field.name === 'tanggal_dari' ? 'simpeg-filter-date-start' : undefined}>
+                        <label htmlFor={`${id}-${field.name}`} className="simpeg-muted mb-2 block text-xs font-bold uppercase tracking-wide">{field.label}</label>
+                        <input id={`${id}-${field.name}`} name={field.name} type={field.type === 'date' ? 'date' : 'search'} defaultValue={field.value} placeholder={field.type === 'text' ? field.label : undefined} aria-invalid={Boolean(errors[field.name])} aria-describedby={errors[field.name] ? `${id}-${field.name}-error` : undefined} className="simpeg-input h-11 w-full rounded-xl border px-3 text-sm" />
+                        {errors[field.name] && <p id={`${id}-${field.name}-error`} role="alert" className="mt-1 text-xs font-semibold text-red-600">{errors[field.name]}</p>}
+                    </div> : <SearchableCombobox key={field.name} id={`${id}-${field.name}`} name={field.name} label={field.label} value={draftValues[field.name] ?? field.value} onChange={(value) => changeAdditionalFilter(field.name, value)}
+                        options={[{ value: '', label: `Semua ${field.label.toLowerCase()}` }, ...(field.value && !field.options.some((option) => String(option.value) === String(field.value)) ? [{ value: field.value, label: field.value }] : []), ...optionsFor(field)]}
+                        placeholder={`Cari ${field.label.toLowerCase()}`} emptyMessage="Pilihan tidak ditemukan." error={errors[field.name]} />)}
+                </div>
+                <div className="simpeg-filter-actions-row">
+                    <button type="button" onClick={resetFilters} className="simpeg-utility simpeg-filter-reset">Reset filter</button>
+                    <button type="submit" className="simpeg-primary simpeg-filter-submit">Terapkan</button>
+                </div>
             </div>
         </>
     );

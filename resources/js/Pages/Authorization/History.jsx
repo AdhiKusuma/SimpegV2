@@ -37,7 +37,7 @@ export default function AuthorizationHistory({ requests, filters }) {
                 <form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-3">
                     <MobileFilterGroup id="submission-mobile-filters" activeCount={Number(Boolean(filters.status && filters.status !== 'Semua'))}>
                         <div className="w-full sm:max-w-xs"><SelectCombobox id="submission-status" name="status" label="Status pengajuan" value={filters.status} options={statusOptions} /></div>
-                        <div className="flex flex-wrap items-end gap-2"><button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button></div>
+                        <div className="flex flex-wrap items-end gap-2"></div>
                     </MobileFilterGroup>
                 </form>
             </section>

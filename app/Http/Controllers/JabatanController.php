@@ -63,6 +63,8 @@ class JabatanController extends Controller
                     ->orWhere('j.id_peg', 'like', $like);
             }));
 
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'jabatan');
+
         $items = $query
             ->select([
                 'j.id_jab',
@@ -123,6 +125,7 @@ class JabatanController extends Controller
             'items' => $items,
             'units' => $units,
             'positions' => $positions,
+            'additionalFilters' => $additionalFilters,
             'filters' => [
                 'search' => $search,
                 'unit' => $filterUnit,

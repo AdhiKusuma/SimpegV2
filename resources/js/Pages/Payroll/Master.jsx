@@ -162,9 +162,9 @@ export default function Master({ masters, masterCount = 0, filters = {}, canEdit
                             <span className="sr-only">Cari pegawai</span>
                             <input name="search" defaultValue={filters.search || ''} placeholder="Cari nama atau ID pegawai" className="simpeg-text min-w-0 flex-1 bg-transparent text-sm outline-none" />
                         </label>
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold">Terapkan</button>
+
                     </MobileFilterGroup>
-                    <button type="submit" className="simpeg-primary simpeg-desktop-filter-apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold">Terapkan</button>
+
                 </form>
             </section>
 

@@ -56,12 +56,14 @@ class PengangkatanController extends Controller
             ->when($year !== '', fn (Builder $builder) => $builder->whereYear('angkat.tgl_mutasi', $year))
             ->when($search !== '', function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";
-                $builder->where(function (QueryBuilder $scope) use ($like): void {
+                $builder->where(function (Builder $scope) use ($like): void {
                     $scope->where('pegawai.nama', 'like', $like)
                         ->orWhere('angkat.id_peg', 'like', $like)
                         ->orWhere('angkat.id_peg_baru', 'like', $like);
                 });
             });
+
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'pengangkatan');
 
         $items = $query
             ->select('angkat.*', 'pegawai.nama as nama_pegawai')
@@ -74,6 +76,7 @@ class PengangkatanController extends Controller
         return Inertia::render('Pengangkatan/Index', [
             'items' => $items,
             'years' => TbAngkat::query()->whereNotNull('tgl_mutasi')->selectRaw('YEAR(tgl_mutasi) as tahun')->distinct()->orderByDesc('tahun')->pluck('tahun')->values(),
+            'additionalFilters' => $additionalFilters,
             'filters' => ['search' => $search, 'tahun' => $year],
             'canManage' => $this->canManage($request),
         ]);

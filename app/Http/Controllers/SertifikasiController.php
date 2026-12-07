@@ -33,18 +33,18 @@ class SertifikasiController extends Controller
                 $join->on('p.id_peg', '=', 'j.id_peg')->where('j.status_jab', 'Aktif');
             })
             ->leftJoin('tb_kantor as k', 'j.unit_kerja', '=', 'k.kode_kantor_detail')
-            ->when($year !== '', fn (Builder $builder) => $builder->where(function (Builder $scope) use ($year): void {
-                $scope->whereYear('s.tgl_sertifikat', (int) $year)->orWhereNull('s.tgl_sertifikat');
-            }))
+            ->when($year !== '', fn (Builder $builder) => $builder->whereYear('s.tgl_sertifikat', (int) $year))
             ->when($type !== '', fn (Builder $builder) => $builder->where('s.sertifikasi', $type))
             ->when($office !== '', fn (Builder $builder) => $builder->where('j.unit_kerja', $office))
             ->when($unit !== '', fn (Builder $builder) => $builder->where('j.unit_kerja', $unit))
             ->when($search !== '', function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";
                 $builder->where(function (Builder $scope) use ($like): void {
-                    $scope->where('p.nama', 'like', $like)->orWhere('s.sertifikasi', 'like', $like)->orWhere('s.penyelenggara', 'like', $like)->orWhere('s.sertifikat', 'like', $like);
+                    $scope->where('p.nama', 'like', $like)->orWhere('s.id_peg', 'like', $like)->orWhere('s.sertifikasi', 'like', $like)->orWhere('s.penyelenggara', 'like', $like)->orWhere('s.sertifikat', 'like', $like);
                 });
             });
+
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'sertifikasi');
 
         $items = $query->select('s.*', 'p.nama as nama_pegawai', 'j.jabatan', 'k.kode_cabang', 'k.nama_kantor')->orderByDesc('s.tgl_sertifikat')->orderByDesc('s.id_sertif')->paginate(min(max($request->integer('per_page', 10), 1), 50))->withQueryString()->through(fn (TbSertifikasi $item): array => $this->present($item));
 
@@ -53,6 +53,7 @@ class SertifikasiController extends Controller
             'years' => $this->years($unit),
             'types' => $this->types($unit),
             'offices' => $this->offices($unit),
+            'additionalFilters' => $additionalFilters,
             'filters' => ['tahun' => $year, 'sertifikasi' => $type, 'kantor' => $office, 'search' => $search],
             'canManage' => $this->canManage($request),
         ]);

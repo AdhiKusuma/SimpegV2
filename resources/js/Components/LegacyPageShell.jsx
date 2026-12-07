@@ -172,9 +172,13 @@ const sectionTabGroups = [
                 label: 'Payroll',
                 permission: 'payroll.view',
                 activePaths: ['/payroll'],
-                excludePaths: ['/payroll/edit', '/payroll/approvals', '/payroll/publications'],
+                activeWhen: (url) => {
+                    const path = String(url || '').split('?')[0].replace(/\/$/, '') || '/';
+
+                    return path === '/payroll' || path === '/payroll/edit/create';
+                },
             },
-            { href: '/payroll/edit', label: 'Edit Payroll', permission: 'payroll.view' },
+            { href: '/payroll/edit', label: 'Edit Payroll', permission: 'payroll.view', excludePaths: ['/payroll/edit/create'] },
             { href: '/payroll/approvals', label: 'Approval Payroll', permission: 'payroll.approval.manage' },
             { href: '/payroll/publications', label: 'Publikasi Slip', permission: 'payroll.view' },
         ],
@@ -653,7 +657,7 @@ export default function LegacyPageShell({ title, children }) {
             <div className={`simpeg-app-canvas min-h-dvh ${isDarkTheme ? 'simpeg-theme-dark' : ''} ${url === '/dashboard' || url.startsWith('/dashboard?') ? 'simpeg-route-dashboard' : ''} ${searchOpen ? 'simpeg-search-active' : ''}`}>
                 <div className="simpeg-shell-frame flex min-h-dvh w-full overflow-x-clip">
                     {sidebar}
-                    {mobileNavOpen && <button type="button" className="fixed inset-0 z-40 bg-[#131822]/60 backdrop-blur-sm lg:hidden" onClick={() => setMobileNavOpen(false)} aria-label="Tutup menu" />}
+                    {mobileNavOpen && <button type="button" className="simpeg-mobile-nav-overlay fixed inset-0 z-40 lg:hidden" onClick={() => setMobileNavOpen(false)} aria-label="Tutup menu" />}
 
                     <div className="simpeg-shell-content min-w-0 flex-1">
                     <header className={`simpeg-header sticky top-0 z-30 border-b backdrop-blur-xl ${notificationsOpen || profileOpen ? 'simpeg-header-popover-open' : ''}`}>

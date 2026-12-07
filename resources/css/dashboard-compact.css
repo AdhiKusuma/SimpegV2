@@ -1,0 +1,285 @@
+/* Compact dashboard, scoped so list pages and full-size chart previews retain
+ * their existing layout and interaction contracts. */
+html body .simpeg-app-canvas .simpeg-dashboard-shell.simpeg-dashboard-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-top: 0.75rem;
+}
+
+.simpeg-dashboard-compact .simpeg-dashboard-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--simpeg-border);
+}
+.simpeg-dashboard-heading h1 { margin: 0; font-size: 1.65rem; font-weight: 750; line-height: 1.2; }
+.simpeg-dashboard-heading p { margin: 0.35rem 0 0; font-size: 0.875rem; }
+.simpeg-dashboard-toolbar-actions { display: flex; align-items: end; align-self: end; gap: 0.5rem; }
+.simpeg-dashboard-toolbar-filters { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 20rem) minmax(8rem, 10rem); gap: 0.75rem; }
+.simpeg-dashboard-toolbar-filters > * { min-width: 0; }
+.simpeg-dashboard-summary-note { margin: 0.5rem 0 0; font-size: 0.75rem; line-height: 1.5; }
+
+/* Header actions and selects share one baseline and a stable light surface.
+ * Explicit ink/fill pairs prevent theme and generic button rules mixing. */
+html body .simpeg-app-canvas .simpeg-dashboard-compact .simpeg-dashboard-toolbar .simpeg-dashboard-toolbar-button {
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 2.75rem !important;
+    min-height: 2.75rem !important;
+    margin: 0 !important;
+    padding: 0.625rem 1rem !important;
+    border: 1px solid #c6d5eb !important;
+    border-radius: 0.75rem !important;
+    background: #ffffff !important;
+    color: #173459 !important;
+    -webkit-text-fill-color: #173459 !important;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04) !important;
+    opacity: 1 !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+    transform: none !important;
+}
+html body .simpeg-app-canvas .simpeg-dashboard-compact .simpeg-dashboard-toolbar .simpeg-dashboard-toolbar-button:is(:hover, :focus-visible) {
+    border-color: #7fa8e3 !important;
+    background: #eaf2ff !important;
+    color: #164f9a !important;
+    -webkit-text-fill-color: #164f9a !important;
+}
+html body .simpeg-app-canvas .simpeg-dashboard-compact .simpeg-dashboard-toolbar .simpeg-dashboard-toolbar-button :is(svg, span) {
+    color: inherit !important;
+    -webkit-text-fill-color: currentColor !important;
+    background: transparent !important;
+}
+html body .simpeg-app-canvas .simpeg-dashboard-compact .simpeg-dashboard-toolbar-filters [role='combobox'] {
+    box-sizing: border-box !important;
+    height: 2.75rem !important;
+    min-height: 2.75rem !important;
+    border: 1px solid #c6d5eb !important;
+    border-radius: 0.75rem !important;
+    background: #ffffff !important;
+    color: #173459 !important;
+    -webkit-text-fill-color: #173459 !important;
+}
+html body .simpeg-app-canvas .simpeg-dashboard-compact .simpeg-dashboard-toolbar-filters [role='combobox'] :is(span, svg) {
+    color: #173459 !important;
+    -webkit-text-fill-color: #173459 !important;
+    background: transparent !important;
+}
+html body .simpeg-app-canvas .simpeg-dashboard-compact .simpeg-dashboard-toolbar-filters label {
+    margin: 0 0 0.375rem !important;
+    color: #52627f !important;
+    -webkit-text-fill-color: #52627f !important;
+    font-size: 0.6875rem !important;
+    line-height: 1rem !important;
+}
+
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-stat {
+    min-height: 0 !important;
+    height: 100% !important;
+    border-radius: 0.875rem !important;
+    box-shadow: none !important;
+    transform: none !important;
+    translate: none !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-stat:is(:hover, :focus-within) {
+    transform: none !important;
+    translate: none !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-stat .simpeg-dashboard-stat-label {
+    color: #52627f !important;
+    -webkit-text-fill-color: #52627f !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-stat-link {
+    display: block !important;
+    padding: 0.875rem 1rem !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-stat-icon {
+    width: 2.25rem !important;
+    height: 2.25rem !important;
+    min-width: 2.25rem !important;
+    border-radius: 0.625rem !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-stat-value {
+    margin-top: 0.25rem !important;
+    font-size: 1.8rem !important;
+    line-height: 1.1 !important;
+    font-weight: 750 !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-stats {
+    gap: 0.75rem !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-overview-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 1rem !important;
+    min-width: 0;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-overview-grid > .simpeg-dashboard-chart-card {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-column: auto !important;
+    height: 21rem !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+    border-radius: 0.875rem !important;
+    box-shadow: none !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-overview-grid .simpeg-dashboard-card-header {
+    flex: 0 0 auto !important;
+    padding: 1rem 1rem 0.75rem !important;
+    gap: 0.625rem !important;
+    min-height: 0 !important;
+    border-bottom: 0 !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-overview-grid [data-slot='card-title'] {
+    font-size: 0.95rem !important;
+    line-height: 1.4 !important;
+    font-weight: 700 !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-overview-grid [data-slot='card-description'] {
+    font-size: 0.75rem !important;
+    line-height: 1.5 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-overview-grid .simpeg-dashboard-chart-icon {
+    width: 1.875rem !important;
+    min-width: 1.875rem !important;
+    height: 1.875rem !important;
+    border-radius: 0.5rem !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-overview-grid .simpeg-dashboard-card-content {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    padding: 0 1rem 1rem !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-overview-grid > .simpeg-dashboard-chart-card :is(.simpeg-status-chart-canvas, .simpeg-employee-trend-plot-wrap, .simpeg-violation-trend-plot-wrap) {
+    height: 12rem !important;
+    min-height: 12rem !important;
+    max-height: 12rem !important;
+    flex: 0 0 12rem !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-overview-grid > .simpeg-dashboard-chart-card :is(.simpeg-dashboard-position-scroll, .simpeg-dashboard-bars--compact) {
+    flex: 1 1 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-overview-grid > .simpeg-dashboard-chart-card .simpeg-dashboard-bar-row {
+    grid-template-columns: minmax(3rem, 4.5rem) minmax(0, 1fr) auto !important;
+    gap: 0.625rem !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-gender-card .simpeg-dashboard-card-content > .grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0.5rem !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-gender-card .simpeg-dashboard-card-content svg {
+    max-height: 7rem !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-gender-card .simpeg-dashboard-chart-legend .block {
+    display: inline !important;
+    margin-left: 0.375rem;
+    font-size: 0.7rem !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-chart-legend {
+    padding: 0.375rem 0.625rem !important;
+    border: 0 !important;
+    border-radius: 0.5rem !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-tenure-card .simpeg-dashboard-card-header { padding: 1rem !important; }
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-tenure-grid { margin-top: 0 !important; gap: 0.75rem !important; }
+
+/* Tenure uses quiet neutral tiles; blue conveys the proportion, not a fill
+ * across the entire control. Keep the same palette in both shell themes. */
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-tenure-card {
+    background: #fff !important;
+    border-color: #e1e7ef !important;
+    box-shadow: none !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-tenure-grid > .simpeg-tenure-item {
+    background: #fff !important;
+    border: 1px solid #e1e7ef !important;
+    border-radius: 0.75rem !important;
+    padding: 1rem !important;
+    box-shadow: none !important;
+    color: #173459 !important;
+    transform: none !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-tenure-grid > .simpeg-tenure-item:is(:hover, :focus-visible) {
+    background: #f8fafc !important;
+    border-color: #9db4ce !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-tenure-item .simpeg-muted {
+    color: #5c6b80 !important;
+    -webkit-text-fill-color: #5c6b80 !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-tenure-item .simpeg-text {
+    color: #173459 !important;
+    -webkit-text-fill-color: #173459 !important;
+    font-size: 1.5rem !important;
+    font-weight: 650 !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-tenure-track {
+    height: 0.25rem !important;
+    background: #e9eef4 !important;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-tenure-fill {
+    background: #6487b7 !important;
+    box-shadow: none !important;
+}
+
+/* Expanded charts retain their 720 × 260 geometry. The preview must not
+ * inherit the compact card's fixed 12rem plot height. */
+html body .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-chart-preview-dialog .simpeg-chart-preview-dialog__content :is(.simpeg-employee-trend-plot-wrap, .simpeg-violation-trend-plot-wrap) {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 720 / 260;
+}
+html body .simpeg-app-canvas:has(.simpeg-dashboard-shell) .simpeg-chart-preview-dialog .simpeg-chart-preview-dialog__content :is(.simpeg-employee-trend-plot, .simpeg-violation-trend-plot) {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 720 / 260;
+}
+
+@media (min-width: 768px) {
+    html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 1024px) {
+    html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-stats { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    .simpeg-dashboard-compact .simpeg-dashboard-toolbar { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .simpeg-dashboard-toolbar-filters { grid-column: auto; grid-template-columns: minmax(11rem, 16rem) 9rem; }
+}
+@media (min-width: 1280px) {
+    html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-overview-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 639px) {
+    .simpeg-dashboard-toolbar-actions { flex-wrap: wrap; justify-content: flex-end; }
+    .simpeg-dashboard-toolbar-actions a { min-height: 2.5rem; padding: 0.5rem 0.625rem; font-size: 0.75rem; }
+    .simpeg-dashboard-toolbar-filters { grid-template-columns: minmax(0, 1fr) 8rem; }
+    .simpeg-dashboard-heading h1 { font-size: 1.35rem; }
+    .simpeg-dashboard-heading p { display: none; }
+    html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-stat-link { padding: 0.75rem !important; }
+    html body .simpeg-app-canvas:has(.simpeg-dashboard-compact) .simpeg-dashboard-compact .simpeg-dashboard-stat-icon { display: none !important; }
+}

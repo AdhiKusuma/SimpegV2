@@ -17,8 +17,12 @@ class EselonController extends Controller
     {
         $this->ensureStaffAccess($request);
 
+        $query = TbMasteresl::query();
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'eselon');
+
         return Inertia::render('Eselon/Index', [
-            'items' => TbMasteresl::query()->orderByDesc('nama_masteresl')->get(['id_masteresl', 'nama_masteresl']),
+            'items' => $query->orderByDesc('nama_masteresl')->get(['id_masteresl', 'nama_masteresl']),
+            'additionalFilters' => $additionalFilters,
             'record' => null,
             'canManage' => $this->canManage($request),
         ]);

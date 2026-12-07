@@ -2708,6 +2708,82 @@ html.dark body .simpeg-login-page[data-login-appearance='split'] .simpeg-login-t
     box-shadow: none !important;
 }
 
+/* The minimalist login intentionally uses a paper-like form card. Older
+ * dark-theme rules also set that card's background with !important, while
+ * the minimalist layout removes its padding. Keep the card geometry and its
+ * inner content together so a refresh or auth redirect cannot render fields
+ * flush against the card edge. */
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-shell {
+    box-sizing: border-box !important;
+    width: min(100%, 42rem) !important;
+    max-width: 42rem !important;
+    min-width: 0 !important;
+    margin-inline: auto !important;
+}
+
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-stage {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding-inline: clamp(1rem, 4vw, 2rem) !important;
+}
+
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-form {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 42rem !important;
+    min-width: 0 !important;
+    margin-inline: auto !important;
+    padding: clamp(1.5rem, 4vw, 2.5rem) !important;
+    border: 1px solid #d6e2f5 !important;
+    border-radius: 1.25rem !important;
+    background: #ffffff !important;
+    color: #0b1f4b !important;
+    box-shadow: 0 1.5rem 3.5rem rgb(0 0 0 / 0.2) !important;
+}
+
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-form,
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-form-footer,
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-form .simpeg-login-form-heading {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+}
+
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-form .simpeg-login-form-heading h2,
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-form .simpeg-login-form-heading > p:last-child,
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-form .simpeg-login-label,
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-form .simpeg-login-field-heading,
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-form .simpeg-login-remember,
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-form .simpeg-login-form-footer {
+    color: #0b1f4b !important;
+    -webkit-text-fill-color: #0b1f4b !important;
+}
+
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-form .simpeg-login-form-heading > p:last-child,
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-form .simpeg-login-focus-help,
+html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-form .simpeg-login-form-footer {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+    html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-stage {
+        padding-inline: 0 !important;
+    }
+
+    html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-form {
+        border-radius: 1rem !important;
+        padding: 1.25rem !important;
+    }
+
+    html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-field-heading {
+        align-items: flex-start !important;
+        flex-wrap: wrap !important;
+        gap: 0.35rem 0.75rem !important;
+    }
+}
+
 /* Global employee search: keep every typed character readable on the dark
  * floating dialog. The generic `.simpeg-text` utility can otherwise win for
  * the first completed word when the user types a space. */

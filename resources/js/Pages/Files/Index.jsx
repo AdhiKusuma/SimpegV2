@@ -50,13 +50,13 @@ export default function FilesIndex({ slips, periods = [], filters = {}, isAdmini
             <section className="simpeg-filter-shell mb-5" aria-label="Filter slip gaji">
                 <form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-3">
                     <MobileFilterGroup id="files-mobile-filters" activeCount={Number(Boolean(form.data.tahun)) + Number(Boolean(form.data.bulan)) + Number(Boolean(isAdministrative && form.data.employee_id))}>
-                        <SelectCombobox id="files-year" label="Tahun" value={form.data.tahun} options={yearOptions} emptyLabel="Semua tahun" placeholder="Pilih tahun" onChange={(value) => form.setData('tahun', value)} />
-                        <SelectCombobox id="files-month" label="Bulan" value={form.data.bulan} options={monthOptions} emptyLabel="Semua bulan" placeholder="Pilih bulan" onChange={(value) => form.setData('bulan', value)} />
+                        <SelectCombobox id="files-year" name="tahun" label="Tahun" value={form.data.tahun} options={yearOptions} emptyLabel="Semua tahun" placeholder="Pilih tahun" onChange={(value) => form.setData('tahun', value)} />
+                        <SelectCombobox id="files-month" name="bulan" label="Bulan" value={form.data.bulan} options={monthOptions} emptyLabel="Semua bulan" placeholder="Pilih bulan" onChange={(value) => form.setData('bulan', value)} />
                         {isAdministrative && <label className="block text-sm font-semibold">
                             <span className="simpeg-muted mb-2 block text-xs uppercase tracking-wide">Nama / ID pegawai</span>
-                            <input value={form.data.employee_id} onChange={(event) => form.setData('employee_id', event.target.value)} className="simpeg-input h-11 w-full rounded-xl border px-3 text-sm outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)]" placeholder="Cari nama atau ID pegawai" maxLength={150} />
+                            <input name="employee_id" value={form.data.employee_id} onChange={(event) => form.setData('employee_id', event.target.value)} className="simpeg-input h-11 w-full rounded-xl border px-3 text-sm outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)]" placeholder="Cari nama atau ID pegawai" maxLength={150} />
                         </label>}
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
                 </form>
             </section>

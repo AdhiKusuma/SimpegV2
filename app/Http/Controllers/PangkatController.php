@@ -39,16 +39,18 @@ class PangkatController extends Controller
             }))
             ->when($golongan !== '', fn (Builder $builder) => $builder->where('pangkat.gol', $golongan))
             ->when($status === 'Aktif', fn (Builder $builder) => $builder->where('pangkat.status_pan', 'Aktif'))
-            ->when($status === 'nonaktif', fn (Builder $builder) => $builder->where(function (QueryBuilder $scope): void {
+            ->when($status === 'nonaktif', fn (Builder $builder) => $builder->where(function (Builder $scope): void {
                 $scope->whereNull('pangkat.status_pan')->orWhere('pangkat.status_pan', '');
             }))
             ->when($search !== '', function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";
-                $builder->where(function (QueryBuilder $scope) use ($like): void {
+                $builder->where(function (Builder $scope) use ($like): void {
                     $scope->where('pegawai.nama', 'like', $like)
                         ->orWhere('pangkat.id_peg', 'like', $like);
                 });
             });
+
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'pangkat');
 
         $items = $query
             ->select('pangkat.*', 'pegawai.nama as nama_pegawai')
@@ -62,6 +64,7 @@ class PangkatController extends Controller
         return Inertia::render('Pangkat/Index', [
             'items' => $items,
             'golongan' => TbMastergol::query()->orderByDesc('nama_mastergol')->pluck('nama_mastergol')->values(),
+            'additionalFilters' => $additionalFilters,
             'filters' => ['search' => $search, 'gol' => $golongan, 'status' => $status],
             'canManage' => $this->canManage($request),
         ]);

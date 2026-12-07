@@ -1,3 +1,4 @@
+import ListFilterBox from '../../Components/ListFilterBox';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import IconAction from '../../Components/IconAction';
 import { useState } from 'react';
@@ -28,6 +29,7 @@ export default function GolonganIndex({ items, record, canManage }) {
         <LegacyPageShell title="Master Golongan">
             <Head title="Master Golongan" />
             <div className="mb-6"><Link href="/pangkat" className="text-sm font-bold text-blue-600 hover:text-blue-700">← Kembali ke Riwayat Pangkat</Link><p className="mb-2 mt-4 text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">Master Referensi</p><h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Master golongan</h1><p className="mt-2 max-w-2xl text-slate-500">Pilihan golongan yang digunakan pada form riwayat pangkat.</p></div>
+            <ListFilterBox id="golongan-index-filters" />
             {flash?.success && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">{flash.success}</div>}
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
                 <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-100 p-5"><h2 className="text-lg font-extrabold text-slate-900">Daftar golongan</h2></div><div className="overflow-x-auto"><table className="min-w-full text-left"><thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-4">Kode</th><th className="px-5 py-4">Nama golongan</th>{canManage && <th className="px-5 py-4 text-right">Aksi</th>}</tr></thead><tbody className="divide-y divide-slate-100">{items.length === 0 ? <tr><td colSpan={canManage ? 3 : 2} className="px-5 py-12 text-center text-sm text-slate-500">Belum ada master golongan.</td></tr> : items.map((item) => <tr key={item.id_mastergol} className="transition hover:bg-slate-50"><td className="px-5 py-4 font-mono text-sm text-slate-500">{item.id_mastergol}</td><td className="px-5 py-4 font-bold text-slate-800">{item.nama_mastergol}</td>{canManage && <td className="whitespace-nowrap px-5 py-4 text-right"><IconAction href={`/golongan/${item.id_mastergol}/edit`} label="Edit" className="mr-2" /><IconAction variant="delete" onClick={() => { setDeleteTarget(item); deleteForm.setData('reason', ''); }} label="Hapus" /></td>}</tr>)}</tbody></table></div></section>

@@ -40,10 +40,12 @@ class CutiController extends Controller
             }))
             ->when($search !== '', function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";
-                $builder->where(function (QueryBuilder $scope) use ($like): void {
+                $builder->where(function (Builder $scope) use ($like): void {
                     $scope->where('pegawai.nama', 'like', $like)->orWhere('cuti.id_peg', 'like', $like)->orWhere('cuti.jns_cuti', 'like', $like)->orWhere('cuti.no_suratcuti', 'like', $like)->orWhere('cuti.ket', 'like', $like);
                 });
             });
+
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'cuti');
 
         $items = $query->select('cuti.*', 'pegawai.nama as nama_pegawai')->orderByDesc('cuti.tgl_mulai')->orderByDesc('cuti.id_cuti')->paginate(min(max($request->integer('per_page', 10), 1), 50))->withQueryString()->through(fn (TbCuti $item): array => [
             'id_cuti' => $item->id_cuti,
@@ -62,6 +64,7 @@ class CutiController extends Controller
             'years' => TbCuti::query()->whereNotNull('tgl_mulai')->selectRaw('YEAR(tgl_mulai) as tahun')->distinct()->orderByDesc('tahun')->pluck('tahun')->values(),
             'leaveTypes' => TbCuti::query()->whereNotNull('jns_cuti')->where('jns_cuti', '<>', '')->distinct()->orderBy('jns_cuti')->pluck('jns_cuti')->values(),
             'offices' => TbKantor::query()->whereIn('level', ['KC', 'KP'])->when($unit !== '', fn (Builder $builder) => $builder->where('kode_kantor_detail', $unit))->orderBy('nama_kantor')->get(['kode_kantor_detail', 'nama_kantor'])->map(fn (TbKantor $office): array => ['kode' => $office->kode_kantor_detail, 'nama' => $office->nama_kantor])->all(),
+            'additionalFilters' => $additionalFilters,
             'filters' => ['search' => $search, 'tahun' => $year, 'jenis_cuti' => $leaveType, 'kantor' => $office],
             'canManage' => $this->canManage($request),
         ]);

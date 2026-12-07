@@ -51,11 +51,9 @@ export default function PengangkatanIndex({ items, years, filters, canManage }) 
                             <input id="appointment-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" className="simpeg-input h-12 w-full rounded-xl border px-4 text-sm outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" />
                         </div>
                         <SelectCombobox id="appointment-year" name="tahun" label="Tahun SK" value={filters.tahun} options={years} emptyLabel="Semua tahun" />
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
-                    <div className="simpeg-mobile-filter-actions--after-search flex gap-2">
-                        <button type="submit" className="simpeg-desktop-filter-apply h-12 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-600/20">Terapkan</button>
-                    </div>
+
                 </form>
 
                 <div className="overflow-x-auto">

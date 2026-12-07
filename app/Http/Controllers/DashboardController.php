@@ -83,7 +83,7 @@ class DashboardController extends Controller
             ->selectRaw('TIMESTAMPDIFF(YEAR, tmt_kerja, CURDATE()) as masa_kerja')
             ->orderBy('nama')
             ->orderBy('id_peg')
-            ->paginate(20)
+            ->paginate(10)
             ->through(fn (TbPegawai $employee): array => [
                 'id_peg' => (string) $employee->id_peg,
                 'nama' => trim((string) $employee->nama),

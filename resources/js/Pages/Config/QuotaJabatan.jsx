@@ -880,9 +880,7 @@ export default function QuotaJabatan({ branchOptions = [], branchPositionOptions
                                 emptyMessage="Jabatan tidak ditemukan."
                             />
                             <div className="simpeg-quota-filter-actions">
-                                <button type="submit" className="simpeg-primary simpeg-quota-filter-apply simpeg-mobile-filter-apply">
-                                    Terapkan
-                                </button>
+
                             </div>
                         </MobileFilterGroup>
                     </form>

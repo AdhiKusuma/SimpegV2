@@ -43,9 +43,9 @@ export default function PangkatIndex({ items, golongan, filters, canManage }) {
                         <div className="simpeg-mobile-filter-search"><label htmlFor="rank-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Cari pegawai</label><input id="rank-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" /></div>
                         <SelectCombobox id="rank-gol" name="gol" label="Golongan" value={filters.gol} options={golongan} emptyLabel="Semua" />
                         <SelectCombobox id="rank-status" name="status" label="Status" value={filters.status} options={[{ value: 'Aktif', label: 'Aktif' }, { value: 'nonaktif', label: 'Tidak aktif' }]} emptyLabel="Semua" />
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
-                    <div className="simpeg-mobile-filter-actions--after-search flex gap-2"><button type="submit" className="simpeg-desktop-filter-apply h-11 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-600/20">Terapkan</button></div>
+
                 </form>
                 <div className="overflow-x-auto">
                     <table className="min-w-[980px] text-left">

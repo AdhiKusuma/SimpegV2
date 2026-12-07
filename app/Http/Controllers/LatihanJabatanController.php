@@ -23,6 +23,7 @@ class LatihanJabatanController extends Controller
         $unit = $role === 'kepala' ? (string) $request->session()->get('kode_kantor') : '';
         $employeeId = $request->string('uid')->trim()->value();
         $search = $request->string('search')->trim()->value();
+        $year = $request->string('tahun')->trim()->value();
 
         $query = TbLatJabatan::query()
             ->from('tb_lat_jabatan as latihan')
@@ -37,13 +38,18 @@ class LatihanJabatanController extends Controller
             }))
             ->when($search !== '', function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";
-                $builder->where(function (QueryBuilder $scope) use ($like): void {
+                $builder->where(function (Builder $scope) use ($like): void {
                     $scope->where('pegawai.nama', 'like', $like)
                         ->orWhere('latihan.id_peg', 'like', $like)
                         ->orWhere('latihan.nama_pelatih', 'like', $like)
                         ->orWhere('latihan.tahun_lat', 'like', $like);
                 });
             });
+
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'latihan');
+
+        $years = (clone $query)->whereNotNull('latihan.tahun_lat')->distinct()->orderByDesc('latihan.tahun_lat')->pluck('latihan.tahun_lat');
+        $query->when($year !== '', fn (Builder $builder) => $builder->where('latihan.tahun_lat', $year));
 
         $items = $query
             ->select('latihan.*', 'pegawai.nama as nama_pegawai')
@@ -62,7 +68,9 @@ class LatihanJabatanController extends Controller
 
         return Inertia::render('LatihanJabatan/Index', [
             'items' => $items,
-            'filters' => ['uid' => $employeeId, 'search' => $search],
+            'years' => $years,
+            'additionalFilters' => $additionalFilters,
+            'filters' => ['uid' => $employeeId, 'search' => $search, 'tahun' => $year],
             'canManage' => $this->canManage($request),
         ]);
     }

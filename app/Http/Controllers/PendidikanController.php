@@ -55,6 +55,8 @@ class PendidikanController extends Controller
                 });
             });
 
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'pendidikan');
+
         $items = $query
             ->select('edu.*', 'p.nama as nama_pegawai', 'k.nama_kantor')
             ->orderByDesc('edu.th_lulus')
@@ -81,6 +83,7 @@ class PendidikanController extends Controller
             'items' => $items,
             'years' => $this->years($unit),
             'offices' => $this->offices($unit),
+            'additionalFilters' => $additionalFilters,
             'filters' => ['uid' => $uid, 'tahun' => $year, 'jenjang' => $level, 'kantor' => $office, 'search' => $search],
             'levels' => self::LEVELS,
             'canManage' => $this->canManage($request),

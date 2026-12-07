@@ -135,11 +135,9 @@ export default function TrainingCosts({ rows, years, filters, totals }) {
                 <form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-4 lg:items-end">
                     <MobileFilterGroup id="training-cost-mobile-filters" activeCount={Number(Boolean(filters.tahun && filters.tahun !== 'Semua'))}>
                         <SelectCombobox id="training-cost-year" name="tahun" label="Periode" value={filters.tahun} options={years} emptyLabel="Semua tahun" emptyValue="Semua" />
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
-                    <div className="simpeg-mobile-filter-actions--top flex flex-wrap gap-2">
-                        <button type="submit" className="simpeg-desktop-filter-apply h-11 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-600/20">Terapkan</button>
-                    </div>
+
                 </form>
             </section>
 

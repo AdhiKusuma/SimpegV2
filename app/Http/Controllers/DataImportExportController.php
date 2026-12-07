@@ -357,11 +357,12 @@ class DataImportExportController extends Controller
         if ($request->filled('search')) {
             $like = '%'.$request->string('search')->trim().'%';
             $query->where(function (Builder $builder) use ($like): void {
-                $builder->where('f.nama', 'like', $like)->orWhere('f.nik', 'like', $like)->orWhere('p.nama', 'like', $like);
+                $builder->where('f.nama', 'like', $like)->orWhere('f.nik', 'like', $like)->orWhere('f.id_peg', 'like', $like)->orWhere('f.status_hub', 'like', $like)->orWhere('f.pekerjaan', 'like', $like)->orWhere('p.nama', 'like', $like);
             });
         }
 
         $columns = array_values($definition['columns']);
+        app(\App\Services\ListFilterService::class)->apply($request, $query, 'family', false);
         $rows = [$columns];
         foreach ($query->select('f.*', 'p.nama as nama_pegawai')->orderBy('p.nama')->get() as $item) {
             $rows[] = $this->exportFamilyRow($item, $type);
@@ -378,6 +379,7 @@ class DataImportExportController extends Controller
         })->leftJoin('tb_kantor as k', 'j.unit_kerja', '=', 'k.kode_kantor_detail');
         $this->applyEmployeeScope($query, $request, 'edu.id_peg');
         $this->applyEducationFilters($query, $request);
+        app(\App\Services\ListFilterService::class)->apply($request, $query, 'pendidikan', false);
 
         $rows = [array_merge(array_values(self::EDUCATION_COLUMNS), ['Kantor'])];
         foreach ($query->select('edu.*', 'p.nama as nama_pegawai', 'k.nama_kantor')->orderBy('p.nama')->orderByDesc('edu.th_lulus')->get() as $item) {
@@ -395,6 +397,7 @@ class DataImportExportController extends Controller
         })->leftJoin('tb_kantor as k', 'j.unit_kerja', '=', 'k.kode_kantor_detail');
         $this->applyEmployeeScope($query, $request, 's.id_peg');
         $this->applyCertificationFilters($query, $request);
+        app(\App\Services\ListFilterService::class)->apply($request, $query, 'sertifikasi', false);
 
         $rows = [array_merge(array_values(self::CERTIFICATION_COLUMNS), ['Nama Pegawai', 'Kantor', 'Status'])];
         foreach ($query->select('s.*', 'p.nama as nama_pegawai', 'k.nama_kantor')->orderBy('p.nama')->orderByDesc('s.tgl_sertifikat')->get() as $item) {
@@ -412,6 +415,12 @@ class DataImportExportController extends Controller
             $join->on('p.id_peg', '=', 'j.id_peg')->where('j.status_jab', 'Aktif');
         })->leftJoin('tb_kantor as k', 'j.unit_kerja', '=', 'k.kode_kantor_detail');
         $this->applyEmployeeScope($query, $request, 'd.id_peg');
+
+        if ($request->filled('diklat')) {
+            $training = $request->string('diklat')->trim()->value();
+            $query->where(fn (Builder $scope) => $scope->where('d.diklat', $training)->orWhere('m.pengembangan_sdm', $training));
+        }
+        app(\App\Services\ListFilterService::class)->apply($request, $query, 'diklat', false);
 
         if ($request->filled('tahun')) {
             $query->where('d.tahun', $request->string('tahun')->trim());
@@ -710,6 +719,8 @@ class DataImportExportController extends Controller
         }
 
         $rows = [['ID Pegawai', 'Kode Jabatan', 'Nama Jabatan', 'Kode Unit Kerja', 'Nama Kantor', 'TMT Jabatan', 'Sampai Tanggal', 'No SK', 'Tgl SK', 'Status']];
+        $query->where('j.status_jab', 'Aktif');
+        app(\App\Services\ListFilterService::class)->apply($request, $query, 'jabatan', false);
         foreach ($query->select('j.*', 'p.nama', 'k.nama_kantor')->orderBy('p.nama')->orderBy('j.tmt_jabatan')->get() as $item) {
             $rows[] = [$item->id_peg, $item->kode_jabatan, $item->jabatan, $item->unit_kerja, $item->nama_kantor, $this->dateText($item->tmt_jabatan), $this->dateText($item->sampai_tgl), $item->no_sk, $this->dateText($item->tgl_sk), $item->status_jab];
         }
@@ -922,6 +933,7 @@ class DataImportExportController extends Controller
             $payload['tgl_lhr'] = $this->xlsxImport->date($data['tgl_lhr'] ?? '');
             $payload['date_reg'] = now()->toDateString();
             $payload = $this->withCreatedByIfSupported($payload, $table, $actor);
+
             return $payload;
         }
 
@@ -1088,7 +1100,7 @@ class DataImportExportController extends Controller
         if ($request->filled('search')) {
             $like = '%'.$request->string('search')->trim().'%';
             $query->where(function (Builder $builder) use ($like): void {
-                $builder->where('p.nama', 'like', $like)->orWhere('s.sertifikasi', 'like', $like)->orWhere('s.penyelenggara', 'like', $like)->orWhere('s.sertifikat', 'like', $like);
+                $builder->where('p.nama', 'like', $like)->orWhere('s.id_peg', 'like', $like)->orWhere('s.sertifikasi', 'like', $like)->orWhere('s.penyelenggara', 'like', $like)->orWhere('s.sertifikat', 'like', $like);
             });
         }
     }

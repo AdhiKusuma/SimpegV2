@@ -500,7 +500,7 @@ function TrendChart({ data, displayYear }) {
                 <svg
                     viewBox={`0 0 ${width} ${height}`}
                     className="simpeg-violation-trend-plot block w-full"
-                    preserveAspectRatio="none"
+                    preserveAspectRatio="xMidYMid meet"
                     role="img"
                     aria-label={`Tren pelanggaran tahun ${chartYear}`}
                 >
@@ -648,7 +648,7 @@ function CombinedEmployeeTrendPlot({ labels = [], series = [], ariaLabel }) {
     return (
         <div>
             <div className="simpeg-employee-trend-plot-wrap relative">
-            <svg viewBox={`0 0 ${width} ${height}`} className="simpeg-employee-trend-plot block w-full" preserveAspectRatio="none" role="img" aria-label={ariaLabel}>
+            <svg viewBox={`0 0 ${width} ${height}`} className="simpeg-employee-trend-plot block w-full" preserveAspectRatio="xMidYMid meet" role="img" aria-label={ariaLabel}>
                 <text x={padding.left} y="12" fill="var(--simpeg-muted)" className="text-[10px]">{axis === 'total' ? 'Jumlah pegawai' : 'Pegawai per bulan'}</text>
                 {[0, 0.5, 1].map((ratio) => {
                     const y = padding.top + plotHeight * ratio;
@@ -888,7 +888,7 @@ function EmployeeTrendChart({ data = {}, unit }) {
     );
 }
 
-function SearchableTable({ rows, columns, searchPlaceholder, emptyMessage, inputId, pageSize: initialPageSize = 20, tableClassName = 'min-w-[42rem]' }) {
+function SearchableTable({ rows, columns, searchPlaceholder, emptyMessage, inputId, pageSize: initialPageSize = 10, tableClassName = 'min-w-[42rem]' }) {
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(initialPageSize);
@@ -1072,7 +1072,6 @@ function PositionAvailabilityTable({ title, description, rows, searchId }) {
                 rows={rows}
                 searchPlaceholder="Cari jabatan"
                 inputId={`${searchId}-search`}
-                pageSize={25}
                 emptyMessage="Belum ada referensi jabatan pada kelompok ini."
                 tableClassName="w-full min-w-0 table-fixed"
                 columns={[
@@ -1095,26 +1094,18 @@ export function DashboardCharts({ charts = {}, retirement = [], executivePositio
 
     return (
         <div className="space-y-4">
-            <section className="grid min-w-0 gap-4 lg:grid-cols-12" aria-label="Ringkasan status kepegawaian">
+            <section className="simpeg-dashboard-overview-grid" aria-label="Grafik ringkasan kepegawaian">
                 <ChartCard id="employment-chart-title" preview className="simpeg-dashboard-summary-chart-card simpeg-dashboard-status-chart-card lg:col-span-6" title="Status Kepegawaian" description="Distribusi status kepegawaian pegawai aktif." icon={UsersRound}>
                     <VerticalBars {...(charts.employment || {})} emptyMessage="Belum ada data status kepegawaian pegawai aktif." />
                 </ChartCard>
-                <ViolationChart data={violations} unit={unit} />
-            </section>
-
-            {tenureSummary}
-
-            <section className="grid min-w-0 gap-4 lg:grid-cols-12" aria-label="Tren dan komposisi pegawai">
                 <EmployeeTrendChart data={employeeTrend} unit={unit} />
                 <ChartCard id="gender-chart-title" preview className="simpeg-dashboard-summary-chart-card simpeg-dashboard-gender-card lg:col-span-6" title="Komposisi Gender" description="Pegawai aktif berdasarkan jenis kelamin yang tersimpan di data pegawai." icon={UsersRound}>
                     <DonutChart data={charts.gender || { labels: [], values: [], total: 0 }} />
                 </ChartCard>
-            </section>
-
-            <section className="grid min-w-0 gap-4 lg:grid-cols-12" aria-label="Pendidikan dan statistik kepegawaian">
                 <ChartCard id="education-chart-title" preview className="simpeg-dashboard-summary-chart-card simpeg-dashboard-education-card lg:col-span-6" title="Jenjang Pendidikan" description="Pendidikan tertinggi setiap pegawai aktif, berdasarkan riwayat pendidikan sistem." icon={GraduationCap}>
                     <HorizontalBars {...(charts.education || {})} compact emptyMessage="Belum ada data jenjang pendidikan pegawai aktif." />
                 </ChartCard>
+                <ViolationChart data={violations} unit={unit} />
                 <ChartCard id="position-chart-title" preview title="Statistik Kepegawaian" description="Jumlah pegawai aktif berdasarkan jabatan aktif saat ini." meta={positions.length ? `${number(positions.length)} jabatan` : null} className="simpeg-dashboard-summary-chart-card simpeg-dashboard-position-card lg:col-span-6" icon={BriefcaseBusiness}>
                     {positions.length ? (
                         <div className="simpeg-dashboard-position-scroll">
@@ -1123,6 +1114,8 @@ export function DashboardCharts({ charts = {}, retirement = [], executivePositio
                     ) : <EmptyData message="Belum ada statistik jabatan pegawai aktif." />}
                 </ChartCard>
             </section>
+
+            {tenureSummary}
 
             <RetirementChart data={retirementData} unit={unit} />
 

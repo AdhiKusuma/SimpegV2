@@ -180,9 +180,9 @@ export default function BiayaPendidikanIndex({ items, plannedItems = items, real
                         <SelectCombobox id="biaya-quarter" name="kuartal" label="Kuartal" value={filters.kuartal} options={quarterOptions.map(([value, label]) => ({ value, label }))} emptyLabel="Semua kuartal" />
                         <SelectCombobox id="biaya-category" name="kode_pengembangan" label="Kategori pengembangan" value={filters.kode_pengembangan || ''} options={categories} optionValue={(option) => option.code} optionLabel={(option) => `${option.code} - ${option.name}`} emptyLabel="Semua kategori" />
                         <SelectCombobox id="biaya-party" name="kode_pihak" label="Jenis pihak pelaksana" value={filters.kode_pihak || ''} options={parties} optionValue={(option) => option.code} optionLabel={(option) => `${option.code} - ${option.name}`} emptyLabel="Semua jenis pihak" />
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
-                    <button type="submit" className="simpeg-desktop-filter-apply h-11 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-600/20">Terapkan</button>
+
                 </form>
             </section>
 

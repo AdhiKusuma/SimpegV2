@@ -31,7 +31,9 @@ class ReportController extends Controller
         $this->ensureReportAccess($request);
 
         $filters = $this->nominativeFilters($request);
-        $items = $this->nominativeQuery($request, $filters)
+        $query = $this->nominativeQuery($request, $filters);
+        $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'nominative');
+        $items = $query
             ->select([
                 'p.id_peg',
                 'p.nama',
@@ -53,6 +55,7 @@ class ReportController extends Controller
             'offices' => $this->offices($request),
             'positions' => $this->positions($request),
             'statuses' => $this->statuses($request),
+            'additionalFilters' => $additionalFilters,
             'filters' => $filters,
             'role' => strtolower((string) $request->session()->get('hak_akses')),
         ]);
@@ -76,6 +79,8 @@ class ReportController extends Controller
             ])
             ->distinct()
             ->orderBy('p.nama');
+
+        app(\App\Services\ListFilterService::class)->apply($request, $query, 'nominative', false);
 
         if ($request->string('type')->lower()->value() === 'pdf') {
             return $nominativePdf->download(

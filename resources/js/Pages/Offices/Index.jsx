@@ -27,7 +27,7 @@ export default function OfficeIndex({ offices, filters }) {
                             <label htmlFor="office-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Cari kantor</label>
                             <input id="office-search" name="search" defaultValue={filters.search} placeholder="Cari kode, nama, alamat, atau status kantor" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" />
                         </div>
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
                 </form>
 

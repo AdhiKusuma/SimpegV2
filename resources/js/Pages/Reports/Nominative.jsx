@@ -42,11 +42,9 @@ export default function Nominative({ items, offices, positions, statuses, filter
                         <SearchableCombobox id="nominative-office" name="kantor" label="Kantor" value={filters.kantor} options={offices} optionValue={(office) => office.kode} optionLabel={(office) => office.nama} placeholder="Cari kantor" emptyMessage="Kantor tidak ditemukan." disabled={offices.length === 1} className="min-w-0" />
                         <SearchableCombobox id="nominative-position" name="jabatan" label="Jabatan" value={filters.jabatan} options={positions} placeholder="Cari jabatan" emptyMessage="Jabatan tidak ditemukan." className="min-w-0" />
                         <SearchableCombobox id="nominative-status" name="status_kepeg" label="Status" value={filters.status_kepeg} options={statusOptions} placeholder="Semua status" emptyMessage="Status tidak ditemukan." searchable={false} className="min-w-0" />
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan filter</button>
+
                     </MobileFilterGroup>
-                    <div className="simpeg-nominative-filter__actions simpeg-mobile-filter-actions--after-search grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2 xl:contents">
-                        <button type="submit" className="simpeg-primary simpeg-desktop-filter-apply inline-flex h-12 w-full items-center justify-center rounded-xl px-5 text-sm font-bold transition focus:outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)]">Terapkan</button>
-                    </div>
+
                 </form>
             </section>
 

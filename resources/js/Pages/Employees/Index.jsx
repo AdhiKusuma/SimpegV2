@@ -92,18 +92,6 @@ export default function EmployeesIndex({ employees, offices, divisions, position
             const options = await response.json();
             setPositionOptions(options.positions || []);
 
-            // Selecting a unit/division should immediately narrow the table
-            // to that scope. The existing Apply button remains available for
-            // the optional position/year filters.
-            router.get('/pegawai', {
-                tab: filters.tab,
-                search: filters.search || '',
-                kantor: officeValue,
-                divisi: nextDivision,
-                jabatan: '',
-                year: filters.year || '',
-                status_kepeg: filters.status_kepeg || '',
-            }, { preserveState: true, preserveScroll: true, replace: true });
         } catch (error) {
             if (error.name !== 'AbortError') setPositionOptions([]);
         } finally {
@@ -157,7 +145,7 @@ export default function EmployeesIndex({ employees, offices, divisions, position
                                     <SearchableCombobox id="employee-position" name="jabatan" label="Jabatan" value={positionValue} onChange={setPositionValue} options={positionOptions} placeholder={!officeValue ? 'Pilih kantor terlebih dahulu' : !divisionValue ? 'Pilih unit dulu' : loadingOptions ? 'Memuat jabatan…' : 'Cari jabatan'} disabled={!officeValue || !divisionValue || loadingOptions} />
                                     <SelectCombobox id="employee-start-year" name="year" label="Tahun mulai kerja" value={filters.year} options={years} emptyLabel="Semua tahun" />
                                     <SelectCombobox id="employee-employment-status" name="status_kepeg" label="Status kepegawaian" value={filters.status_kepeg} options={employmentStatuses} emptyLabel="Semua status" />
-                                    <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply employees-index-filter-apply">Terapkan</button>
+
                                 </div>
                             </div>
                         </MobileFilterGroup>

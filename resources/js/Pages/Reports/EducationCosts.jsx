@@ -39,11 +39,9 @@ export default function EducationCosts({ rows, years, filters, totals }) {
                     <MobileFilterGroup id="education-cost-mobile-filters" activeCount={Number(Boolean(filters.tahun && filters.tahun !== 'Semua')) + Number(Boolean(filters.kuartal && filters.kuartal !== 'Semua'))}>
                         <SelectCombobox id="education-cost-year" name="tahun" label="Tahun" value={filters.tahun} options={years} emptyLabel="Semua tahun" emptyValue="Semua" />
                         <SelectCombobox id="education-cost-quarter" name="kuartal" label="Kuartal" value={filters.kuartal} options={quarterOptions.map(([value, label]) => ({ value, label }))} emptyLabel="Semua kuartal" emptyValue="Semua" />
-                        <button type="submit" className="simpeg-primary simpeg-mobile-filter-apply">Terapkan</button>
+
                     </MobileFilterGroup>
-                    <div className="simpeg-mobile-filter-actions simpeg-mobile-filter-actions--full flex flex-wrap gap-2">
-                        <button type="submit" className="simpeg-desktop-filter-apply h-11 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-600/20">Terapkan</button>
-                    </div>
+
                 </form>
             </section>
 
