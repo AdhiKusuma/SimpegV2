@@ -33,6 +33,8 @@
 @import './responsive-contract.css';
 @import './list-layout.css';
 @import './dashboard-compact.css';
+@import './sidebar-light.css';
+@import './mobile-bottom-nav.css';
 
 @source '../js/**/*.jsx';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

@@ -1755,7 +1755,8 @@ html.dark .simpeg-dashboard-shell .simpeg-tenure-dialog {
 }
 
 .simpeg-dashboard-shell .simpeg-dashboard-chart-card .simpeg-dashboard-card-header {
-    align-items: center;
+    /* Anchor icons to the title, independently of description height. */
+    align-items: flex-start !important;
     padding: 1.25rem 1.25rem 0.75rem;
     border-bottom: 0 !important;
 }

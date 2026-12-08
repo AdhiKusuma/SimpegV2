@@ -340,6 +340,10 @@ function navigationItemIsActive(item, url, allowDescendantMatch = false) {
         : routeIsActive(url, item.href, allowDescendantMatch || item.matchDescendants === true, item.excludeDescendants || [], item.activePrefixes || []);
 }
 
+function firstNavigationHref(item) {
+    return item.items ? firstNavigationHref(item.items[0]) : item.href;
+}
+
 function NavigationEntry({ item, url, onNavigate, onExpandSidebar, depth = 0, sidebarCollapsed = false }) {
     const active = navigationItemIsActive(item, url);
     const Icon = item.icon || ChevronRight;
@@ -445,6 +449,7 @@ export default function LegacyPageShell({ title, children }) {
         ? '/dashboard'
         : '/profile';
     const navigation = filterNavigation(navigationCatalog, permissions, user.hak_akses);
+    const mobileNavigation = navigation.slice(0, 4);
     const sectionTabs = useMemo(() => sectionTabsForPath(url, permissions, user.hak_akses), [url, permissions, user.hak_akses]);
     const displayName = user.nama_user || 'Pengguna SIMPEG';
     const roleLabel = user.role_label || user.hak_akses || 'Pengguna';
@@ -662,7 +667,7 @@ export default function LegacyPageShell({ title, children }) {
                     <div className="simpeg-shell-content min-w-0 flex-1">
                     <header className={`simpeg-header sticky top-0 z-30 border-b backdrop-blur-xl ${notificationsOpen || profileOpen ? 'simpeg-header-popover-open' : ''}`}>
                         <div className="mx-auto flex min-h-[4.75rem] min-w-0 max-w-[1600px] items-center gap-3 px-3 sm:px-6 lg:px-8">
-                            <Button type="button" variant="outline" size="icon" className="simpeg-utility shrink-0 lg:hidden" onClick={() => setMobileNavOpen(true)} aria-expanded={mobileNavOpen} aria-controls="primary-navigation" aria-label="Buka navigasi">
+                            <Button type="button" variant="outline" size="icon" className="simpeg-mobile-header-menu simpeg-utility shrink-0 lg:hidden" onClick={() => setMobileNavOpen(true)} aria-expanded={mobileNavOpen} aria-controls="primary-navigation" aria-label="Buka navigasi">
                                 <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
                             </Button>
                             <button type="button" className="simpeg-header-sidebar-toggle hidden shrink-0 lg:inline-flex" onClick={toggleSidebar} aria-label={sidebarIsCollapsed ? 'Tampilkan label navigasi' : 'Sembunyikan sidebar'} aria-expanded={!sidebarIsCollapsed} aria-controls="primary-navigation" title={sidebarIsCollapsed ? 'Tampilkan label navigasi' : 'Sembunyikan sidebar'}>
@@ -789,6 +794,20 @@ export default function LegacyPageShell({ title, children }) {
                     </div>
                 </div>
             </div>
+            <nav className="simpeg-mobile-bottom-nav" aria-label="Navigasi bawah">
+                {mobileNavigation.map((item) => {
+                    const Icon = item.icon || ChevronRight;
+                    const active = !mobileNavOpen && navigationItemIsActive(item, url);
+                    return <Link key={item.label} href={firstNavigationHref(item)} onClick={() => setMobileNavOpen(false)} className="simpeg-mobile-bottom-nav-item" aria-current={active ? 'page' : undefined}>
+                        <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
+                        <span>{item.label === 'Kepegawaian' ? 'Pegawai' : item.label === 'Dashboard' ? 'Beranda' : item.label}</span>
+                    </Link>;
+                })}
+                <button type="button" className="simpeg-mobile-bottom-nav-item" aria-expanded={mobileNavOpen} aria-controls="primary-navigation" onClick={() => { setProfileOpen(false); setNotificationsOpen(false); setMobileNavOpen((open) => !open); }}>
+                    <Menu size={22} strokeWidth={1.8} aria-hidden="true" />
+                    <span>Menu</span>
+                </button>
+            </nav>
             {canSearchEmployees && searchOpen && <div className="simpeg-search-overlay" onClick={(event) => { if (event.target === event.currentTarget) setSearchOpen(false); }}>
                 <div className="simpeg-search-dialog" role="dialog" aria-modal="true" aria-labelledby="global-search-title">
                     <p id="global-search-title" className="sr-only">Cari nama atau ID pegawai</p>
