@@ -450,6 +450,10 @@ export default function LegacyPageShell({ title, children }) {
         : '/profile';
     const navigation = filterNavigation(navigationCatalog, permissions, user.hak_akses);
     const mobileNavigation = navigation.slice(0, 4);
+    const [mobilePendingIndex, setMobilePendingIndex] = useState(null);
+    useEffect(() => setMobilePendingIndex(null), [url]);
+    const mobileRouteIndex = mobileNavigation.findIndex((item) => navigationItemIsActive(item, url));
+    const mobileActiveIndex = mobileNavOpen ? mobileNavigation.length : mobilePendingIndex ?? (mobileRouteIndex < 0 ? mobileNavigation.length : mobileRouteIndex);
     const sectionTabs = useMemo(() => sectionTabsForPath(url, permissions, user.hak_akses), [url, permissions, user.hak_akses]);
     const displayName = user.nama_user || 'Pengguna SIMPEG';
     const roleLabel = user.role_label || user.hak_akses || 'Pengguna';
@@ -794,18 +798,19 @@ export default function LegacyPageShell({ title, children }) {
                     </div>
                 </div>
             </div>
-            <nav className="simpeg-mobile-bottom-nav" aria-label="Navigasi bawah">
-                {mobileNavigation.map((item) => {
+            <nav className="simpeg-mobile-bottom-nav" aria-label="Navigasi bawah" style={{ '--mobile-active-x': `${((mobileActiveIndex + 0.5) / (mobileNavigation.length + 1)) * 100}%` }}>
+                <span className="simpeg-mobile-bottom-nav-indicator" aria-hidden="true" />
+                {mobileNavigation.map((item, index) => {
                     const Icon = item.icon || ChevronRight;
-                    const active = !mobileNavOpen && navigationItemIsActive(item, url);
-                    return <Link key={item.label} href={firstNavigationHref(item)} onClick={() => setMobileNavOpen(false)} className="simpeg-mobile-bottom-nav-item" aria-current={active ? 'page' : undefined}>
-                        <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
-                        <span>{item.label === 'Kepegawaian' ? 'Pegawai' : item.label === 'Dashboard' ? 'Beranda' : item.label}</span>
+                    const active = mobileActiveIndex === index;
+                    return <Link key={item.label} href={firstNavigationHref(item)} onClick={() => { setMobilePendingIndex(index); setMobileNavOpen(false); }} className={`simpeg-mobile-bottom-nav-item ${active ? 'is-active' : ''}`} aria-current={!mobileNavOpen && navigationItemIsActive(item, url) ? 'page' : undefined}>
+                        <span className="simpeg-mobile-bottom-nav-icon"><Icon size={22} strokeWidth={1.8} aria-hidden="true" /></span>
+                        <span className="simpeg-mobile-bottom-nav-label">{item.label === 'Kepegawaian' ? 'Pegawai' : item.label === 'Dashboard' ? 'Beranda' : item.label}</span>
                     </Link>;
                 })}
-                <button type="button" className="simpeg-mobile-bottom-nav-item" aria-expanded={mobileNavOpen} aria-controls="primary-navigation" onClick={() => { setProfileOpen(false); setNotificationsOpen(false); setMobileNavOpen((open) => !open); }}>
-                    <Menu size={22} strokeWidth={1.8} aria-hidden="true" />
-                    <span>Menu</span>
+                <button type="button" className={`simpeg-mobile-bottom-nav-item ${mobileActiveIndex === mobileNavigation.length ? 'is-active' : ''}`} aria-expanded={mobileNavOpen} aria-controls="primary-navigation" onClick={() => { setProfileOpen(false); setNotificationsOpen(false); setMobileNavOpen((open) => !open); }}>
+                    <span className="simpeg-mobile-bottom-nav-icon"><Menu size={22} strokeWidth={1.8} aria-hidden="true" /></span>
+                    <span className="simpeg-mobile-bottom-nav-label">Menu</span>
                 </button>
             </nav>
             {canSearchEmployees && searchOpen && <div className="simpeg-search-overlay" onClick={(event) => { if (event.target === event.currentTarget) setSearchOpen(false); }}>

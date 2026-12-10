@@ -15,6 +15,10 @@ class SsoClient
             $loginResponse = $this->request()->post('/api/auth/login', [
                 'id_peg' => $employeeId,
                 'password' => $password,
+                'type' => (string) config('services.sso.login_type', 'prod'),
+                // The production API currently still validates `app` in the
+                // request body, although the migration docs prefer the App
+                // header. Keep both during the compatibility window.
                 'app' => (string) config('services.sso.app', 'simpeg'),
             ]);
         } catch (ConnectionException $exception) {
@@ -66,6 +70,10 @@ class SsoClient
 
         return Http::acceptJson()
             ->asJson()
+            ->withHeaders([
+                'App' => (string) config('services.sso.app', 'simpeg'),
+                'X-App-Token' => (string) config('services.sso.app_token', ''),
+            ])
             ->connectTimeout(max(1, (int) config('services.sso.connect_timeout', 5)))
             ->timeout(max(1, (int) config('services.sso.timeout', 10)))
             ->withOptions([
@@ -76,12 +84,20 @@ class SsoClient
 
     private function guardLoginResponse(Response $response): void
     {
+        if ($response->status() === 400) {
+            $message = trim((string) $response->json('message', ''));
+
+            throw new SsoException($message !== '' ? $message : 'Data login SSO tidak valid.');
+        }
+
         if ($response->status() === 401) {
             throw new SsoException('ID Pegawai atau password SSO salah.');
         }
 
         if ($response->status() === 403) {
-            throw new SsoException('Akun tidak memiliki akses ke SIMPEG.');
+            $message = trim((string) $response->json('message', ''));
+
+            throw new SsoException($message !== '' ? $message : 'Akun tidak memiliki akses ke SIMPEG.');
         }
 
         if ($response->failed()) {

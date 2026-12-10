@@ -1,0 +1,91 @@
+/* Shared workspace typography. Important rules live in the utilities layer
+ * alongside the legacy contracts; sidebar and login own their typography. */
+@layer utilities {
+    html body .simpeg-app-canvas .simpeg-shell-content main {
+        --simpeg-action-shadow: 0 2px 5px rgb(13 95 224 / 0.12);
+        --simpeg-shadow-button: 0 2px 5px rgb(13 95 224 / 0.12);
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content .simpeg-section-tabs .simpeg-section-tab {
+        font-weight: 500 !important;
+        letter-spacing: normal !important;
+        box-shadow: none !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content .simpeg-section-tabs .simpeg-section-tab--active {
+        font-weight: 600 !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main :is(.font-bold, .font-extrabold, .font-black) {
+        font-weight: 600 !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main .font-semibold {
+        font-weight: 500 !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main :is(h1, h2, h3) {
+        font-weight: 600 !important;
+        letter-spacing: -0.025em !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main :is(button, input[type='submit'], [role='tab'], a.inline-flex, a.simpeg-primary, a.simpeg-action-primary, .simpeg-tabs a) {
+        font-weight: 500 !important;
+        letter-spacing: normal !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main :is(button, [role='tab'], a.inline-flex, .simpeg-tabs a) :is(span, .font-bold, .font-semibold) {
+        font-weight: inherit !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main :is(label, th, .simpeg-filter-fields-grid label) {
+        font-weight: 500 !important;
+        letter-spacing: 0.025em !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main :is(input, select, textarea, [role='combobox']) {
+        font-weight: 400 !important;
+    }
+
+    /* Popovers use a body portal, so they cannot inherit main's typography. */
+    html body :is(.simpeg-floating-menu, .simpeg-export-menu, .simpeg-action-menu) {
+        border-radius: 12px !important;
+        padding: 6px !important;
+        box-shadow: 0 4px 12px rgb(15 23 42 / 0.06), 0 16px 40px rgb(15 23 42 / 0.08) !important;
+    }
+
+    html body :is(.simpeg-floating-menu, .simpeg-export-menu, .simpeg-action-menu) :is(.simpeg-menu-item, .simpeg-export-menu-item, [role='menuitem']) {
+        min-height: 44px !important;
+        padding: 10px 12px !important;
+        gap: 10px !important;
+        font-size: 14px !important;
+        font-weight: 400 !important;
+        line-height: 1.5 !important;
+        letter-spacing: normal !important;
+        border-radius: 7px !important;
+    }
+
+    html body :is(.simpeg-floating-menu, .simpeg-export-menu, .simpeg-action-menu) [role='menuitem'] span {
+        font-weight: inherit !important;
+    }
+
+    html body :is(.simpeg-floating-menu, .simpeg-export-menu) .simpeg-export-menu-title {
+        margin: 0 6px 4px !important;
+        padding: 10px 6px 8px !important;
+        font-size: 11px !important;
+        font-weight: 500 !important;
+        line-height: 1.5 !important;
+        letter-spacing: 0.025em !important;
+        text-transform: none !important;
+        color: #64748b !important;
+        -webkit-text-fill-color: #64748b !important;
+        border-bottom: 1px solid #edf0f5;
+    }
+
+    html body :is(.simpeg-floating-menu, .simpeg-export-menu, .simpeg-action-menu) [role='menuitem'] svg {
+        flex-shrink: 0;
+        width: 16px !important;
+        height: 16px !important;
+        stroke-width: 1.65 !important;
+    }
+}

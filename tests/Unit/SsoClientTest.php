@@ -14,6 +14,8 @@ class SsoClientTest extends TestCase
         config([
             'services.sso.base_url' => 'https://sso.test',
             'services.sso.app' => 'simpeg',
+            'services.sso.app_token' => 'app_test_token',
+            'services.sso.login_type' => 'prod',
         ]);
 
         Http::fake([
@@ -43,13 +45,18 @@ class SsoClientTest extends TestCase
                 && $request->data() === [
                     'id_peg' => '102-119',
                     'password' => 'secret',
+                    'type' => 'prod',
                     'app' => 'simpeg',
-                ];
+                ]
+                && $request->header('App') === ['simpeg']
+                && $request->header('X-App-Token') === ['app_test_token'];
         });
 
         Http::assertSent(function (HttpRequest $request): bool {
             return $request->url() === 'https://sso.test/api/auth/whoami'
-                && $request->hasHeader('Authorization', 'Bearer jwt-token');
+                && $request->hasHeader('Authorization', 'Bearer jwt-token')
+                && $request->header('App') === ['simpeg']
+                && $request->header('X-App-Token') === ['app_test_token'];
         });
     }
 

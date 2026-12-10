@@ -1,0 +1,150 @@
+/* Neutral enterprise palette for the authenticated light workspace only. */
+@layer utilities {
+    html:not(.dark) body .simpeg-app-canvas,
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-frame,
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content,
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main,
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main :is(.simpeg-card, .simpeg-card-soft, .simpeg-form-card, [data-slot='card'], .simpeg-dashboard-chart-card, .simpeg-dashboard-stat) {
+        --simpeg-canvas: #f7f8fa !important;
+        --bg: #f7f8fa !important;
+        --simpeg-canvas-mid: #f7f8fa !important;
+        --simpeg-canvas-end: #f7f8fa !important;
+        --simpeg-form-shell: #f7f8fa !important;
+        --simpeg-surface: #fff !important;
+        --surface: #fff !important;
+        --simpeg-card: #fff !important;
+        --simpeg-input: #fff !important;
+        --simpeg-surface-alt: #f3f4f6 !important;
+        --surface-alt: #f3f4f6 !important;
+        --simpeg-card-soft: #f8f9fb !important;
+        --simpeg-text: #1d2939 !important;
+        --text: #1d2939 !important;
+        --simpeg-muted: #667085 !important;
+        --text-muted: #667085 !important;
+        --simpeg-subtle: #727c8f !important;
+        --simpeg-border: #e4e7ec !important;
+        --border: #e4e7ec !important;
+        --simpeg-track: #eaecf0 !important;
+        --simpeg-primary: #2563eb !important;
+        --primary: #2563eb !important;
+        --simpeg-primary-hover: #1d4ed8 !important;
+        --simpeg-primary-foreground: #fff !important;
+        --simpeg-primary-soft: #eff4ff !important;
+        --simpeg-primary-border: #c7d7fe !important;
+        --simpeg-link: #245bd7 !important;
+        --simpeg-focus-ring: rgb(37 99 235 / 0.22) !important;
+        --simpeg-hover-surface: #f3f4f6 !important;
+        --simpeg-hover-ink: #1d2939 !important;
+        --simpeg-hover-border: #c3cad5 !important;
+        --simpeg-table-surface: #fff !important;
+        --simpeg-table-header: #f8f9fb !important;
+        --simpeg-table-grid: #eaecf0 !important;
+        --simpeg-table-text: #344054 !important;
+        --simpeg-table-muted: #667085 !important;
+        --simpeg-table-hover: #f9fafb !important;
+        --simpeg-chart-grid: #eaecf0 !important;
+        --simpeg-chart-label: #667085 !important;
+        --simpeg-action-primary: #2563eb !important;
+        --simpeg-action-primary-hover: #1d4ed8 !important;
+        --simpeg-action-secondary: #fff !important;
+        --simpeg-action-secondary-hover: #f9fafb !important;
+        --simpeg-action-secondary-border: #d0d5dd !important;
+        --simpeg-action-secondary-ink: #344054 !important;
+        --simpeg-shadow-card: 0 1px 3px rgb(16 24 40 / 0.04) !important;
+        --simpeg-shadow-button: 0 1px 2px rgb(16 24 40 / 0.06) !important;
+    }
+
+    html:not(.dark) body .simpeg-app-canvas,
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-frame,
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content,
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-footer {
+        background: #f7f8fa !important;
+    }
+
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content > .simpeg-header {
+        --simpeg-header: #fff !important;
+        background: rgb(255 255 255 / 0.96) !important;
+        border-color: #e4e7ec !important;
+        box-shadow: 0 1px 2px rgb(16 24 40 / 0.02) !important;
+    }
+
+    /* Color behind the translucent rail gives the glass a visible backdrop.
+     * The workspace itself retains its neutral reading surface. */
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-frame {
+        background: radial-gradient(ellipse at 0% 0%, #eadbb8 0%, transparent 65%) 0 0 / 18rem 100% no-repeat,
+            radial-gradient(ellipse at 0% 85%, #82ad97 0%, transparent 80%) 0 0 / 18rem 100% no-repeat,
+            #dce9df !important;
+        background-attachment: fixed !important;
+    }
+
+    @media (max-width: 1023px) {
+        html:not(.dark) body .simpeg-app-canvas .simpeg-shell-frame {
+            background: #f7f8fa !important;
+        }
+        html:not(.dark) body .simpeg-app-canvas .simpeg-shell-frame #primary-navigation.simpeg-sidebar[data-sidebar-color] {
+            --simpeg-sidebar-bg: linear-gradient(165deg, rgb(246 241 221 / 0.92), rgb(215 235 221 / 0.9)) !important;
+        }
+    }
+
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content .simpeg-header :is(.simpeg-search-trigger, .simpeg-utility, .simpeg-session-indicator, .simpeg-profile-trigger) {
+        background: #f9fafb !important;
+        border-color: #e4e7ec !important;
+        color: #344054 !important;
+        box-shadow: none !important;
+    }
+
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main :is(.simpeg-text, h1, h2, h3) {
+        color: #1d2939 !important;
+        -webkit-text-fill-color: #1d2939 !important;
+    }
+
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main :is(.simpeg-card-soft, .simpeg-filter-dropdown-panel, .simpeg-filter-fields-grid) {
+        background-color: #f8f9fb !important;
+        border-color: #e4e7ec !important;
+    }
+
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main table :is(thead, th) {
+        background: #f8f9fb !important;
+        color: #667085 !important;
+        -webkit-text-fill-color: #667085 !important;
+    }
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main table :is(tr, td, th) {
+        border-color: #eaecf0 !important;
+    }
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main table tbody tr:hover {
+        background-color: #f9fafb !important;
+    }
+
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content :is(.simpeg-section-tabs, [role='tablist']) {
+        background: #f0f2f5 !important;
+        border-color: #e4e7ec !important;
+        box-shadow: none !important;
+    }
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content :is(.simpeg-section-tab:not(.simpeg-section-tab--active), [role='tab'][aria-selected='false']) {
+        background: transparent !important;
+        color: #667085 !important;
+        -webkit-text-fill-color: #667085 !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+    }
+
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content :is(.simpeg-export-trigger, .simpeg-utility, .simpeg-unified-filter-trigger) {
+        background: #fff !important;
+        border-color: #d0d5dd !important;
+        color: #344054 !important;
+        -webkit-text-fill-color: #344054 !important;
+        box-shadow: 0 1px 2px rgb(16 24 40 / 0.04) !important;
+    }
+
+    html:not(.dark) body :is(.simpeg-floating-menu, .simpeg-export-menu, .simpeg-action-menu) {
+        background: #fff !important;
+        border-color: #e4e7ec !important;
+    }
+    html:not(.dark) body :is(.simpeg-floating-menu, .simpeg-export-menu, .simpeg-action-menu) [role='menuitem'] {
+        color: #344054 !important;
+        -webkit-text-fill-color: #344054 !important;
+    }
+    html:not(.dark) body :is(.simpeg-floating-menu, .simpeg-export-menu, .simpeg-action-menu) [role='menuitem']:is(:hover, :focus-visible) {
+        background: #f3f4f6 !important;
+    }
+}

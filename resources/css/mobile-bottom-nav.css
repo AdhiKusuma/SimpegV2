@@ -1,9 +1,11 @@
-.simpeg-mobile-bottom-nav {
-    display: none;
+@property --mobile-active-x {
+    syntax: '<percentage>';
+    inherits: true;
+    initial-value: 50%;
 }
 
-/* Mobile always shows the full brand, including when the desktop rail was
- * collapsed. Remove the old logo tile in the same layer as shell utilities. */
+.simpeg-mobile-bottom-nav { display: none; }
+
 @layer utilities {
     @media (max-width: 767px) {
         html body .simpeg-app-canvas #primary-navigation.simpeg-sidebar :is(.simpeg-sidebar-brand-link--logo-only, .simpeg-sidebar-logo) {
@@ -18,63 +20,95 @@
 
 @media (max-width: 767px) {
     html body .simpeg-app-canvas .simpeg-shell-content {
-        padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)) !important;
+        padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)) !important;
     }
-
-    html body .simpeg-header .simpeg-mobile-header-menu {
-        display: none !important;
-    }
+    html body .simpeg-header .simpeg-mobile-header-menu { display: none !important; }
 
     .simpeg-mobile-bottom-nav {
         position: fixed;
-        inset: auto 0 0;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: calc(64px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
         z-index: 60;
         display: flex;
-        align-items: stretch;
-        min-height: 4.5rem;
-        padding: 0.375rem 0.25rem calc(0.375rem + env(safe-area-inset-bottom, 0px));
-        border-top: 1px solid var(--simpeg-border);
-        background: var(--simpeg-surface);
-        box-shadow: 0 -4px 20px rgb(15 23 42 / 0.07);
+        isolation: isolate;
+        filter: drop-shadow(0 -2px 8px rgb(15 23 42 / 0.06));
+        transition: --mobile-active-x 380ms cubic-bezier(.22, .68, .22, 1);
     }
-
+    .simpeg-mobile-bottom-nav::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 0;
+        background: #fff;
+        -webkit-mask-image: radial-gradient(circle 33px at var(--mobile-active-x) 0, transparent 32px, #000 33px);
+        mask-image: radial-gradient(circle 33px at var(--mobile-active-x) 0, transparent 32px, #000 33px);
+        z-index: -1;
+    }
+    .simpeg-mobile-bottom-nav-indicator {
+        position: absolute;
+        top: -24px;
+        left: var(--mobile-active-x);
+        width: 48px;
+        height: 48px;
+        transform: translateX(-50%);
+        border: 1px solid #292d30;
+        border-radius: 50%;
+        background: linear-gradient(145deg, #343839, #16191a);
+        box-shadow: 0 4px 10px rgb(0 0 0 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.12);
+        pointer-events: none;
+    }
     .simpeg-mobile-bottom-nav-item {
-        display: flex;
+        position: relative;
         flex: 1 1 0;
         min-width: 0;
-        min-height: 3.5rem;
-        align-items: center;
-        justify-content: center;
-        flex-direction: column;
-        gap: 0.3rem;
-        padding: 0.25rem;
+        min-height: 64px;
         border: 0;
-        border-radius: 0.75rem;
+        border-radius: 14px;
         background: transparent;
-        color: var(--simpeg-muted);
-        font-size: 0.6875rem;
-        font-weight: 600;
-        line-height: 1.25;
+        color: #88908f;
         text-align: center;
         text-decoration: none;
-        overflow-wrap: anywhere;
+        -webkit-tap-highlight-color: transparent;
     }
-
-    .simpeg-mobile-bottom-nav-item svg {
-        flex-shrink: 0;
+    .simpeg-mobile-bottom-nav-icon {
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        transform: translateX(-50%);
+        transition: transform 380ms cubic-bezier(.22, .68, .22, 1), color 200ms ease;
     }
-
-    .simpeg-mobile-bottom-nav-item:is([aria-current='page'], [aria-expanded='true']) {
-        background: var(--simpeg-primary-soft);
-        color: var(--simpeg-link);
+    .simpeg-mobile-bottom-nav-label {
+        position: absolute;
+        top: 40px;
+        left: 2px;
+        right: 2px;
+        font-size: 10px;
+        font-weight: 400;
+        line-height: 14px;
+        white-space: nowrap;
     }
-
+    .simpeg-mobile-bottom-nav-item.is-active { color: #202525; }
+    .simpeg-mobile-bottom-nav-item.is-active .simpeg-mobile-bottom-nav-icon {
+        color: #fff;
+        transform: translate(-50%, -24px);
+    }
+    .simpeg-mobile-bottom-nav-item.is-active .simpeg-mobile-bottom-nav-label { font-weight: 500; }
     .simpeg-mobile-bottom-nav-item:focus-visible {
-        outline: 2px solid var(--simpeg-link);
-        outline-offset: -2px;
+        outline: 2px solid #6b8eae;
+        outline-offset: -3px;
     }
-
     html body .simpeg-app-canvas #primary-navigation.simpeg-sidebar {
-        height: calc(100dvh - 4.5rem - env(safe-area-inset-bottom, 0px)) !important;
+        height: calc(100dvh - 7rem - env(safe-area-inset-bottom, 0px)) !important;
     }
+}
+@media (prefers-reduced-motion: reduce) {
+    .simpeg-mobile-bottom-nav, .simpeg-mobile-bottom-nav-icon { transition: none !important; }
 }

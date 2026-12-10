@@ -39,6 +39,8 @@ return [
         'enabled' => filter_var(env('SSO_ENABLED', false), FILTER_VALIDATE_BOOL),
         'base_url' => env('SSO_BASE_URL', 'http://localhost/rest_api_sso'),
         'app' => env('SSO_APP', 'simpeg'),
+        'app_token' => env('SSO_APP_TOKEN', ''),
+        'login_type' => env('SSO_LOGIN_TYPE', 'prod'),
         'timeout' => (int) env('SSO_TIMEOUT', 10),
         'connect_timeout' => (int) env('SSO_CONNECT_TIMEOUT', 5),
         'verify' => filter_var(env('SSO_VERIFY', true), FILTER_VALIDATE_BOOL),
