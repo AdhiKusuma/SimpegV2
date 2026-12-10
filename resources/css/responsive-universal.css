@@ -1,0 +1,413 @@
+/*
+ * Universal responsive contract.
+ *
+ * The application still contains a number of legacy page-level utilities.
+ * Keep this file last so every route shares the same width, overflow, form,
+ * dialog, and mobile navigation rules without changing its data flow.
+ */
+@layer utilities {
+    html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+    }
+
+    html,
+    body {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    .simpeg-app-canvas,
+    .simpeg-shell-frame,
+    .simpeg-shell-content,
+    .simpeg-shell-content > main,
+    .simpeg-shell-content > footer {
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    .simpeg-shell-content main > *,
+    .simpeg-shell-content main :is(.flex, .grid) > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .simpeg-shell-content main :is(input, select, textarea, button, [role='combobox']) {
+        max-width: 100%;
+    }
+
+    .simpeg-shell-content main :is(img, video, canvas, iframe, svg) {
+        max-width: 100%;
+    }
+
+    /* Keep wide tables complete while containing their overflow locally. */
+    .simpeg-shell-content main :is(
+        .overflow-x-auto,
+        .overflow-auto,
+        .simpeg-table-scroll,
+        .simpeg-table-wrap,
+        .simpeg-profile-table-wrap,
+        .simpeg-audit-table-wrap,
+        .simpeg-role-table-scroll,
+        .simpeg-quota-table-wrap,
+        .simpeg-access-matrix__table-scroll
+    ) {
+        box-sizing: border-box;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        overscroll-behavior-inline: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+    }
+
+    .simpeg-shell-content main :is(
+        .overflow-x-auto,
+        .overflow-auto,
+        .simpeg-table-scroll,
+        .simpeg-table-wrap,
+        .simpeg-profile-table-wrap,
+        .simpeg-audit-table-wrap,
+        .simpeg-role-table-scroll,
+        .simpeg-quota-table-wrap,
+        .simpeg-access-matrix__table-scroll
+    ) > table {
+        width: max-content;
+        min-width: 100%;
+        max-width: none;
+    }
+
+    .simpeg-shell-content main :is(th, td) {
+        overflow-wrap: anywhere;
+    }
+
+    /* Shared action rows must wrap before they push the content column. */
+    .simpeg-shell-content main :is(
+        .simpeg-filter-toolbar,
+        .simpeg-filter-actions-row,
+        .simpeg-table-controls,
+        .simpeg-page-actions
+    ) {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .simpeg-shell-content main :is(
+        .simpeg-filter-toolbar,
+        .simpeg-filter-actions-row,
+        .simpeg-table-controls
+    ) > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    /* Dialogs and portaled menus never exceed the visual viewport. */
+    body :is([role='dialog'], .simpeg-report-dialog, .simpeg-search-dialog) {
+        box-sizing: border-box;
+        max-width: calc(100vw - 1.5rem);
+        max-height: calc(100dvh - 1rem);
+    }
+
+    body [data-radix-popper-content-wrapper] {
+        max-width: calc(100vw - 1rem) !important;
+    }
+
+    body [data-radix-popper-content-wrapper] > * {
+        max-width: 100% !important;
+    }
+
+    @media (max-width: 1199px) {
+        .simpeg-shell-content > main {
+            padding-inline: clamp(1rem, 2.8vw, 2rem) !important;
+        }
+
+        .simpeg-shell-content > footer {
+            padding-inline: clamp(1rem, 2.8vw, 2rem) !important;
+        }
+    }
+
+    @media (max-width: 1023px) {
+        .simpeg-app-canvas .simpeg-shell-content {
+            width: 100% !important;
+            margin-left: 0 !important;
+        }
+
+        .simpeg-shell-content > main {
+            padding: 1.25rem clamp(0.875rem, 3vw, 1.5rem) 2rem !important;
+        }
+
+        .simpeg-shell-content > footer {
+            padding-inline: clamp(0.875rem, 3vw, 1.5rem) !important;
+        }
+
+        .simpeg-shell-content main :is(
+            .simpeg-page-actions,
+            .simpeg-table-controls,
+            .simpeg-filter-actions-row
+        ) {
+            flex-wrap: wrap !important;
+        }
+
+        .simpeg-shell-content main form:not(.simpeg-filter-toolbar) > .grid {
+            min-width: 0 !important;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .simpeg-shell-content > main {
+            padding: 1rem 0.75rem calc(7rem + env(safe-area-inset-bottom, 0px)) !important;
+            scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+        }
+
+        /* Dashboard toolbar: keep the title readable instead of squeezing it
+         * beside the two quick links on narrow phones. */
+        .simpeg-dashboard-compact .simpeg-dashboard-toolbar {
+            grid-template-columns: minmax(0, 1fr) !important;
+            align-items: start !important;
+        }
+
+        .simpeg-dashboard-compact .simpeg-dashboard-heading,
+        .simpeg-dashboard-compact .simpeg-dashboard-toolbar-actions,
+        .simpeg-dashboard-compact .simpeg-dashboard-toolbar-filters {
+            grid-column: 1 / -1 !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+
+        .simpeg-dashboard-compact .simpeg-dashboard-toolbar-actions {
+            align-items: stretch !important;
+            justify-content: stretch !important;
+        }
+
+        .simpeg-dashboard-compact .simpeg-dashboard-toolbar-actions > * {
+            flex: 1 1 0 !important;
+            min-width: 0 !important;
+        }
+
+        .simpeg-dashboard-compact .simpeg-dashboard-toolbar-filters {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 8rem) !important;
+        }
+
+        .simpeg-shell-content > footer {
+            padding: 1rem 0.75rem max(1rem, env(safe-area-inset-bottom, 0px)) !important;
+        }
+
+        /* Page headers and action groups become a predictable vertical flow. */
+        .simpeg-shell-content main > :is(
+            .mb-4.flex.flex-wrap,
+            .mb-5.flex.flex-wrap,
+            .mb-6.flex.flex-wrap
+        ) {
+            align-items: flex-start !important;
+            gap: 1rem !important;
+        }
+
+        .simpeg-shell-content main > :is(
+            .mb-4.flex.flex-wrap,
+            .mb-5.flex.flex-wrap,
+            .mb-6.flex.flex-wrap
+        ) > :last-child {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .simpeg-shell-content main > :is(
+            .mb-4.flex.flex-wrap,
+            .mb-5.flex.flex-wrap,
+            .mb-6.flex.flex-wrap
+        ) > :last-child:is(.flex, div) {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .simpeg-shell-content main > :is(
+            .mb-4.flex.flex-wrap,
+            .mb-5.flex.flex-wrap,
+            .mb-6.flex.flex-wrap
+        ) > :last-child > :is(a, button, .simpeg-export-dropdown) {
+            flex: 1 1 10rem;
+            min-width: min(100%, 10rem);
+        }
+
+        /* Two-column form layouts become single-column on phones. */
+        .simpeg-shell-content main :is(
+            form.simpeg-form-card > .grid,
+            form.simpeg-import-card > .grid,
+            form:not(.simpeg-filter-toolbar) > .grid
+        ) {
+            grid-template-columns: minmax(0, 1fr) !important;
+        }
+
+        .simpeg-shell-content main :is(
+            form.simpeg-form-card,
+            form.simpeg-import-card,
+            form:not(.simpeg-filter-toolbar)
+        ) :is([class~='sm:col-span-2'], [class~='md:col-span-2']) {
+            grid-column: 1 / -1 !important;
+        }
+
+        .simpeg-shell-content main :is(
+            .simpeg-filter-actions-row,
+            .simpeg-page-actions,
+            .simpeg-table-controls
+        ) {
+            width: 100%;
+            align-items: stretch !important;
+        }
+
+        .simpeg-shell-content main :is(
+            .simpeg-filter-actions-row,
+            .simpeg-page-actions,
+            .simpeg-table-controls
+        ) > :is(button, a, .simpeg-export-dropdown, .simpeg-page-size) {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .simpeg-shell-content main [role='dialog'] {
+            width: calc(100vw - 1.5rem) !important;
+            max-width: calc(100vw - 1.5rem) !important;
+            max-height: calc(100dvh - 1rem) !important;
+            overflow-y: auto !important;
+        }
+
+        .simpeg-shell-content main :is(
+            .simpeg-card,
+            .simpeg-card-soft,
+            .simpeg-form-card,
+            .simpeg-filter-toolbar,
+            .simpeg-import-card
+        ) {
+            border-radius: 1rem;
+        }
+
+        /* The fixed bottom navigation is part of the viewport, so an open
+         * drawer gets the full height and keeps its own content scrollable. */
+        .simpeg-app-canvas #primary-navigation.simpeg-sidebar {
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)) !important;
+        }
+
+        .simpeg-mobile-bottom-nav {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        .simpeg-mobile-bottom-nav-item {
+            min-height: 64px;
+        }
+    }
+
+    @media (max-width: 639px) {
+        .simpeg-shell-content main :is(th, td) {
+            padding-inline: 0.75rem !important;
+        }
+
+        .simpeg-shell-content main :is(
+            .simpeg-filter-actions-row,
+            .simpeg-page-actions
+        ) > :is(button, a, .simpeg-export-dropdown) {
+            flex: 1 1 0;
+            width: 100%;
+        }
+
+        .simpeg-page-size {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .simpeg-page-size__control {
+            min-width: 7.5rem;
+        }
+    }
+
+    @media (max-width: 380px) {
+        .simpeg-dashboard-compact .simpeg-dashboard-toolbar-filters {
+            grid-template-columns: minmax(0, 1fr) !important;
+        }
+    }
+
+    @media (max-width: 380px) {
+        .simpeg-shell-content main :is(.grid[class~='grid-cols-2'], .simpeg-dashboard-stats) {
+            grid-template-columns: minmax(0, 1fr) !important;
+        }
+
+        .simpeg-shell-content main > :is(
+            .mb-4.flex.flex-wrap,
+            .mb-5.flex.flex-wrap,
+            .mb-6.flex.flex-wrap
+        ) > :last-child > :is(a, button, .simpeg-export-dropdown) {
+            flex-basis: 100%;
+        }
+    }
+
+    @media (pointer: coarse) {
+        .simpeg-shell-content main :is(button, a, [role='button']) {
+            min-height: 2.75rem;
+        }
+    }
+}
+
+/* Login is a two-panel composition on desktop and a single readable flow on
+ * phones. Keep both theme variants on the same breakpoint contract. */
+@media (max-width: 767px) {
+    .simpeg-login-layout {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 0 !important;
+    }
+
+    .simpeg-login-intro,
+    .simpeg-login-form-panel {
+        min-height: 0 !important;
+        border-radius: 1.25rem;
+    }
+
+    .simpeg-login-intro {
+        padding: 1.25rem !important;
+    }
+
+    .simpeg-login-intro-copy {
+        margin-top: 2rem !important;
+    }
+
+    .simpeg-login-intro-copy h1 {
+        max-width: 14ch;
+        font-size: clamp(2rem, 10vw, 3rem) !important;
+    }
+
+    .simpeg-login-slide {
+        margin-top: 2.5rem !important;
+    }
+
+    .simpeg-login-form-panel {
+        margin-top: 0.75rem;
+        padding: 1.25rem !important;
+    }
+
+    .simpeg-login-form {
+        margin-top: 1.75rem !important;
+    }
+}
+
+@media (max-width: 420px) {
+    .simpeg-login-intro {
+        padding: 1rem !important;
+    }
+
+    .simpeg-login-form-panel {
+        padding: 1rem !important;
+    }
+
+    .simpeg-login-form-heading h2 {
+        font-size: 2rem !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .simpeg-mobile-bottom-nav,
+    .simpeg-mobile-bottom-nav-icon,
+    .simpeg-shell-content :is(button, a) {
+        transition: none !important;
+    }
+}

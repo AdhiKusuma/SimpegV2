@@ -364,7 +364,7 @@ class PayrollController extends Controller
             'bulan' => ['required', 'integer', 'between:1,12'],
             'office' => ['nullable', 'string', 'max:20'],
             'mode' => ['nullable', 'in:real,75'],
-            'kpi' => ['nullable', 'numeric', 'between:0,1'],
+            'kpi' => ['nullable', 'numeric', 'between:0,1.05'],
         ]);
 
         $scope = $this->officeScope($request);
@@ -382,7 +382,7 @@ class PayrollController extends Controller
             ->orderByDesc('id')
             ->firstOrFail();
 
-        $kpi = (float) ($validated['kpi'] ?? PayrollTukinExportService::DEFAULT_KPI);
+        $kpi = isset($validated['kpi']) ? (float) $validated['kpi'] : null;
         $rowsByMode = $tukin->rowsForImportBothModes($payrollImport, $scope, $officeCode, $kpi);
         abort_if($rowsByMode['real'] === [], 404, 'Tidak ada data payroll untuk ekspor Tukin pada cakupan tersebut.');
 

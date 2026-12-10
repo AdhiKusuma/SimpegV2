@@ -80,7 +80,7 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
     ];
     const exportParams = new URLSearchParams({ tahun: String(filters.tahun), bulan: String(filters.bulan) });
     const summaryExportParams = new URLSearchParams({ tahun: String(filters.tahun), bulan: String(filters.bulan) });
-    const tukinExportParams = new URLSearchParams({ tahun: String(filters.tahun), bulan: String(filters.bulan), kpi: '0.95' });
+    const tukinExportParams = new URLSearchParams({ tahun: String(filters.tahun), bulan: String(filters.bulan) });
     if (filters.office) exportParams.set('office', filters.office);
     if (filters.office) summaryExportParams.set('office', filters.office);
     if (filters.office) tukinExportParams.set('office', filters.office);

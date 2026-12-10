@@ -304,11 +304,26 @@ class PayrollWorkbookService
                 $rows[(int) $row->getAttribute('r')] = $row;
             }
         }
+        $indexHeader = $this->cell($rows[6] ?? null, 'AE6', $xpath, $sheetData);
+        $indexHeader->setAttribute('s', $this->cell($rows[6] ?? null, 'Q6', $xpath, $sheetData)->getAttribute('s'));
+        $this->setText($indexHeader, 'Indeks Tukin');
         $dataStyle = $rows[7] ?? null;
         $kpiStyle = $rows[9] ?? null;
         $footerStyle = $rows[11] ?? null;
         if (! $dataStyle instanceof DOMElement || ! $kpiStyle instanceof DOMElement || ! $footerStyle instanceof DOMElement) {
             throw new RuntimeException('Baris gaya sheet Tukin tidak lengkap.');
+        }
+        $this->cell($dataStyle, 'AE7', $xpath, $sheetData)->setAttribute(
+            's',
+            $this->cell($kpiStyle, 'C9', $xpath, $sheetData)->getAttribute('s'),
+        );
+        $cols = $xpath->query('/m:worksheet/m:cols')->item(0);
+        if ($cols instanceof DOMElement) {
+            $indexColumn = $document->createElementNS(self::WORKSHEET_NAMESPACE, 'col');
+            foreach (['min' => '31', 'max' => '31', 'width' => '16', 'customWidth' => '1'] as $attribute => $value) {
+                $indexColumn->setAttribute($attribute, $value);
+            }
+            $cols->appendChild($indexColumn);
         }
 
         foreach ($rows as $rowNumber => $row) {
@@ -321,12 +336,21 @@ class PayrollWorkbookService
         foreach (array_values($entries) as $index => $entry) {
             $rowNumber = $index + 7;
             $row = $this->cloneStyledRow($dataStyle, $rowNumber, $sheetData, $xpath);
-            $this->populateTukinRow($row, $rowNumber, $entry, $seventyFive, $kpiRow, $xpath, $sheetData);
+            $this->populateTukinRow($row, $rowNumber, $entry, $seventyFive, $xpath, $sheetData);
         }
 
         $kpi = $this->cloneStyledRow($kpiStyle, $kpiRow, $sheetData, $xpath);
-        $this->setText($this->cell($kpi, 'B'.$kpiRow, $xpath, $sheetData), 'KPI Konsolidasi/cabang :');
-        $this->setNumber($this->cell($kpi, 'C'.$kpiRow, $xpath, $sheetData), (string) ($entries[0]['kpi'] ?? PayrollTukinExportService::DEFAULT_KPI));
+        $this->setText($this->cell($kpi, 'B'.$kpiRow, $xpath, $sheetData), 'Indeks Tukin per cabang:');
+        $indices = array_unique(array_column($entries, 'kpi'));
+        if (count($indices) === 1) {
+            $this->setNumber($this->cell($kpi, 'C'.$kpiRow, $xpath, $sheetData), (string) reset($indices));
+        } else {
+            $this->setText($this->cell($kpi, 'C'.$kpiRow, $xpath, $sheetData), 'Sesuai kolom AE');
+        }
+
+        if ($entries !== []) {
+            $this->setText($this->cell($rows[3] ?? null, 'A3', $xpath, $sheetData), 'Bulan : '.($entries[0]['period'] ?? ''));
+        }
 
         $footerRow = $kpiRow + 2;
         $footer = $this->cloneStyledRow($footerStyle, $footerRow, $sheetData, $xpath);
@@ -343,7 +367,7 @@ class PayrollWorkbookService
         }
 
         $this->widenTukinAmountColumns($document);
-        $this->setDimension($document, 'A1:AD'.$footerRow);
+        $this->setDimension($document, 'A1:AE'.$footerRow);
         $this->sortRows($sheetData, $xpath);
     }
 
@@ -523,7 +547,7 @@ class PayrollWorkbookService
         }
     }
 
-    private function populateTukinRow(DOMElement $row, int $rowNumber, array $entry, bool $seventyFive, int $kpiRow, DOMXPath $xpath, DOMElement $sheetData): void
+    private function populateTukinRow(DOMElement $row, int $rowNumber, array $entry, bool $seventyFive, DOMXPath $xpath, DOMElement $sheetData): void
     {
         foreach ([
             'A' => $entry['employee_id'] ?? '',
@@ -549,6 +573,7 @@ class PayrollWorkbookService
             'U' => $entry['honor_kontrak'] ?? 0,
             'W' => $entry['potongan_angsuran'] ?? 0,
             'X' => $entry['potongan_absen'] ?? 0,
+            'AE' => $entry['kpi'] ?? 0,
         ];
         $numericValues += [
             'Y' => $entry['potongan_bpjs_kesehatan'] ?? 0,
@@ -564,8 +589,8 @@ class PayrollWorkbookService
         $this->setFormulaNumber($this->cell($row, 'K'.$rowNumber, $xpath, $sheetData), '$H'.$rowNumber.'*10%*$J'.$rowNumber, (string) ($entry['tunj_suami_istri'] ?? 0));
         $this->setFormulaNumber($this->cell($row, 'L'.$rowNumber, $xpath, $sheetData), '$I'.$rowNumber.'*5%*$J'.$rowNumber, (string) ($entry['tunj_anak'] ?? 0));
         $this->setFormulaNumber($this->cell($row, 'M'.$rowNumber, $xpath, $sheetData), 'SUM(J'.$rowNumber.':L'.$rowNumber.')', (string) ($entry['jumlah_gaji_dasar'] ?? 0));
-        $this->setFormulaNumber($this->cell($row, 'Q'.$rowNumber, $xpath, $sheetData), '75%*P'.$rowNumber, (string) ($entry['tunj_kinerja_75'] ?? 0));
-        $this->setFormulaNumber($this->cell($row, 'R'.$rowNumber, $xpath, $sheetData), '$Q'.$rowNumber.'+(($C'.$kpiRow.')*($P'.$rowNumber.'-$Q'.$rowNumber.'))', (string) ($entry['tunj_kinerja_real'] ?? 0));
+        $this->setFormulaNumber($this->cell($row, 'Q'.$rowNumber, $xpath, $sheetData), 'ROUND(75%*P'.$rowNumber.',2)', (string) ($entry['tunj_kinerja_75'] ?? 0));
+        $this->setFormulaNumber($this->cell($row, 'R'.$rowNumber, $xpath, $sheetData), 'ROUND(P'.$rowNumber.'*(75%+25%*$AE'.$rowNumber.'),0)', (string) ($entry['tunj_kinerja_real'] ?? 0));
         $this->setFormulaNumber(
             $this->cell($row, 'V'.$rowNumber, $xpath, $sheetData),
             $seventyFive ? 'SUM(M'.$rowNumber.':O'.$rowNumber.')+Q'.$rowNumber.'+SUM(S'.$rowNumber.':U'.$rowNumber.')' : 'SUM(M'.$rowNumber.':O'.$rowNumber.')+SUM(R'.$rowNumber.':U'.$rowNumber.')',

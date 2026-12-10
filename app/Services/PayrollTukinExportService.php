@@ -6,6 +6,7 @@ use App\Models\PayrollImport;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Read-only projection for the Tukin export.
@@ -37,7 +38,7 @@ class PayrollTukinExportService
         array $scope,
         string $officeCode = '',
         string $mode = 'real',
-        float $kpi = self::DEFAULT_KPI,
+        ?float $kpi = null,
     ): array {
         $rowsByMode = $this->rowsForImportBothModes($import, $scope, $officeCode, $kpi);
 
@@ -54,7 +55,7 @@ class PayrollTukinExportService
         PayrollImport $import,
         array $scope,
         string $officeCode = '',
-        float $kpi = self::DEFAULT_KPI,
+        ?float $kpi = null,
     ): array {
         $real = [];
         $seventyFive = [];
@@ -179,7 +180,8 @@ class PayrollTukinExportService
         $slip->spouse_count = $spouseCount;
         $slip->child_count = $childCount;
 
-        return $this->project($slip, $mode, $kpi);
+        // PDF slips retain their existing KPI and cent rounding contract.
+        return $this->project($slip, $mode, $kpi, referenceWorkbook: false);
     }
 
     public function normaliseMode(string $mode): string
@@ -217,10 +219,12 @@ class PayrollTukinExportService
         ];
     }
 
-    private function project(object $entry, string $mode, float $kpi): array
+    private function project(object $entry, string $mode, ?float $kpi, bool $referenceWorkbook = true): array
     {
         $mode = $this->normaliseMode($mode);
-        $kpiBasisPoints = $this->kpiBasisPoints($kpi);
+        $kpiBasisPoints = $referenceWorkbook
+            ? $this->kpiBasisPoints($kpi ?? $this->indexForEntry($entry))
+            : max(0, min(10000, (int) round(($kpi ?? self::DEFAULT_KPI) * 10000)));
         $amounts = $this->entryValidator->applyGradeToBaseSalaryForExport([
             'gaji_pokok' => (string) ($entry->gaji_pokok ?? 0),
             'golongan_pegawai' => (string) ($entry->golongan_pegawai ?? 0),
@@ -233,7 +237,16 @@ class PayrollTukinExportService
         $operationalAllowance = $this->cents($entry->tunj_ops ?? 0);
         $performance100 = $this->cents($entry->tunj_kinerja ?? 0);
         $performance75 = intdiv($performance100 * 75 + 50, 100);
-        $performanceReal = $performance75 + intdiv((($performance100 - $performance75) * $kpiBasisPoints) + 5000, 10000);
+        // SDM!O = ROUND(75% * full + (25% * full * branch index), 0).
+        // Round once at the end to whole rupiah, as in the supplied workbook.
+        $performanceReal = (int) round(
+            ($performance100 * (30000 + $kpiBasisPoints)) / 4000000,
+            0,
+            PHP_ROUND_HALF_UP,
+        ) * 100;
+        if (! $referenceWorkbook) {
+            $performanceReal = $performance75 + intdiv((($performance100 - $performance75) * $kpiBasisPoints) + 5000, 10000);
+        }
         $performance = $mode === '75' ? $performance75 : $performanceReal;
         $serviceAllowance = $this->cents($entry->tunj_masa_kerja ?? 0);
         $functionalAllowance = $this->cents($entry->tunj_fungsional ?? 0);
@@ -331,7 +344,29 @@ class PayrollTukinExportService
 
     private function kpiBasisPoints(float $kpi): int
     {
-        return max(0, min(10000, (int) round($kpi * 10000)));
+        return max(0, min(10500, (int) round($kpi * 10000)));
+    }
+
+    private function indexForEntry(object $entry): float
+    {
+        $period = sprintf('%04d-%02d', (int) ($entry->tahun ?? 0), (int) ($entry->bulan ?? 0));
+        $office = trim((string) ($entry->office_code ?? ''));
+        // Payroll office codes use six digits; TUKIN uses the branch prefix.
+        $branch = preg_match('/^\d{3}(?:\d{3})?$/', $office) ? substr($office, 0, 3) : '';
+        $indices = config('payroll.tukin_indices', []);
+        $index = $indices[$period][$branch] ?? null;
+        if ($index === null) {
+            // A zero entitlement needs no branch performance assumption.
+            if ($this->cents($entry->tunj_kinerja ?? 0) === 0) {
+                return 0;
+            }
+
+            throw ValidationException::withMessages([
+                'kpi' => 'Indeks Tukin periode '.$period.' untuk cabang '.$office.' belum tersedia. Lengkapi indeks periode tersebut sebelum mengunduh slip atau export Tukin.',
+            ]);
+        }
+
+        return (float) $index;
     }
 
     private function cents(mixed $value): int
