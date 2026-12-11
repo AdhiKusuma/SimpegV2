@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import LegacyPageShell from '../../Components/LegacyPageShell';
+import { submitTukinIndices } from '../../lib/tukinIndices';
 
 export default function TukinIndices({ period, branches = [] }) {
     const { flash = {} } = usePage().props;
@@ -26,8 +27,7 @@ export default function TukinIndices({ period, branches = [] }) {
             return;
         }
         form.clearErrors();
-        form.transform((data) => ({ ...data, indices: data.indices.filter((row) => row.percentage !== '') }))
-            .put('/payroll/tukin-indices', { preserveScroll: true });
+        submitTukinIndices(form);
     }
     return <LegacyPageShell title="Indeks Tukin">
         <Head title="Indeks Tukin" />
