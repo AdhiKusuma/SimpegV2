@@ -1,7 +1,7 @@
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useId } from 'react';
 
-export default function SearchField({ id, label, hideLabel = false, className = '', ...inputProps }) {
+export default function SearchField({ id, label, hideLabel = false, className = '', onClear, ...inputProps }) {
     const generatedId = useId();
     const inputId = id || generatedId;
 
@@ -10,6 +10,7 @@ export default function SearchField({ id, label, hideLabel = false, className = 
         <div className="simpeg-search-control">
             <Search aria-hidden="true" size={18} strokeWidth={1.8} />
             <input {...inputProps} id={inputId} type="search" spellCheck={false} className="simpeg-search-input" />
+            {onClear && inputProps.value && <button type="button" className="simpeg-search-clear" aria-label={`Hapus ${label.toLowerCase()}`} onClick={onClear}><X aria-hidden="true" size={16} /></button>}
         </div>
     </div>;
 }

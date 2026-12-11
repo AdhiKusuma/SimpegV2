@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import IconAction from '../../Components/IconAction';
 import PageJumpControls from '../../Components/PageJumpControls';
@@ -30,7 +31,7 @@ export default function CutiIndex({ items, years, leaveTypes, offices, filters, 
             {flash?.success && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">{flash.success}</div>}
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-4 border-b border-slate-100 p-4 lg:grid-cols-[minmax(0,1.35fr)_180px_minmax(180px,0.9fr)_minmax(180px,0.9fr)_auto] lg:items-end">
                     <MobileFilterGroup id="leave-mobile-filters" activeCount={Number(Boolean(filters.search)) + Number(Boolean(filters.tahun && filters.tahun !== 'Semua')) + Number(Boolean(filters.jenis_cuti)) + Number(Boolean(filters.kantor))}>
-                        <div className="simpeg-mobile-filter-search"><label htmlFor="leave-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Pencarian</label><input id="leave-search" name="search" defaultValue={filters.search} placeholder="Nama, jenis cuti, nomor surat, atau keterangan" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-rose-600 focus:ring-4 focus:ring-rose-600/10" /></div>
+                        <SearchField id="leave-search" name="search" defaultValue={filters.search} placeholder="Nama, jenis cuti, nomor surat, atau keterangan" label="Pencarian" className="simpeg-mobile-filter-search" />
                         <SelectCombobox id="leave-year" name="tahun" label="Tahun mulai" value={filters.tahun} options={years} emptyLabel="Semua tahun" />
                         <SearchableCombobox id="leave-type" name="jenis_cuti" label="Jenis cuti" value={filters.jenis_cuti} options={leaveTypes} placeholder="Semua jenis cuti" emptyMessage="Jenis cuti tidak ditemukan." />
                         <SearchableCombobox id="leave-office" name="kantor" label="Kantor / area" value={filters.kantor} options={offices} optionValue={(office) => office.kode} optionLabel={(office) => office.nama} placeholder="Semua kantor" emptyMessage="Kantor tidak ditemukan." />

@@ -1,5 +1,6 @@
+import SearchField from '../../Components/SearchField';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Check, Plus, Search, X } from 'lucide-react';
+import { Check, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import IconAction from '../../Components/IconAction';
 import SearchableCombobox from '../../Components/SearchableCombobox';
@@ -364,31 +365,7 @@ function QuotaJabatanBatch({ branchOptions = [], branchPositionOptions = [], pos
                                     </div>
                                 </div>
 
-                                <div className="simpeg-quota-position-filter">
-                                    <label htmlFor="quota-position-search" className="simpeg-quota-label">Cari jabatan</label>
-                                    <div className="simpeg-quota-position-search-wrap">
-                                        <Search aria-hidden="true" className="simpeg-quota-position-search-icon" />
-                                        <input
-                                            id="quota-position-search"
-                                            type="search"
-                                            value={positionSearch}
-                                            onChange={(event) => setPositionSearch(event.target.value)}
-                                            className="simpeg-input simpeg-quota-position-search"
-                                            placeholder="Cari nama atau kode"
-                                            autoComplete="off"
-                                        />
-                                        {positionSearch && (
-                                            <button
-                                                type="button"
-                                                className="simpeg-quota-position-search-clear"
-                                                onClick={() => setPositionSearch('')}
-                                                aria-label="Hapus pencarian jabatan"
-                                            >
-                                                <X aria-hidden="true" />
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
+                                <SearchField id="quota-position-search" label="Cari jabatan" value={positionSearch} onChange={(event) => setPositionSearch(event.target.value)} placeholder="Cari nama atau kode" autoComplete="off" onClear={() => setPositionSearch('')} className="simpeg-quota-position-filter" />
 
                                 {showCreateForm && (
                                     <div className="simpeg-quota-create-box">
@@ -839,17 +816,7 @@ export default function QuotaJabatan({ branchOptions = [], branchPositionOptions
 
                     <form onSubmit={applyFilters} className="simpeg-quota-filter-form simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel">
                         <MobileFilterGroup id="quota-mobile-filters" activeCount={Number(Boolean(filterForm.search)) + Number(Boolean(filterForm.kode_cabang)) + Number(Boolean(filterForm.jabatan_id))}>
-                            <div>
-                                <label htmlFor="quota-filter-search" className="simpeg-quota-label">Pencarian</label>
-                                <input
-                                    id="quota-filter-search"
-                                    type="search"
-                                    value={filterForm.search}
-                                    onChange={(event) => setFilterForm((current) => ({ ...current, search: event.target.value }))}
-                                    placeholder="Kode/nama cabang atau jabatan"
-                                    className="simpeg-input simpeg-quota-filter-input"
-                                />
-                            </div>
+                            <SearchField id="quota-filter-search" label="Pencarian" value={filterForm.search} onChange={(event) => setFilterForm((current) => ({ ...current, search: event.target.value }))} placeholder="Kode/nama cabang atau jabatan" />
                             <SearchableCombobox
                                 id="quota-filter-branch"
                                 name="kode_cabang"

@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import IconAction from '../../Components/IconAction';
 import PageJumpControls from '../../Components/PageJumpControls';
@@ -46,10 +47,7 @@ export default function PengangkatanIndex({ items, years, filters, canManage }) 
             <section className="simpeg-filter-list-shell">
                 <form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel">
                     <MobileFilterGroup id="appointment-mobile-filters" activeCount={Number(Boolean(filters.search)) + Number(Boolean(filters.tahun && filters.tahun !== 'Semua'))}>
-                        <div className="simpeg-mobile-filter-search">
-                            <label htmlFor="appointment-search" className="mb-2 block text-xs font-bold uppercase tracking-wide simpeg-muted">Pencarian</label>
-                            <input id="appointment-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" className="simpeg-input h-12 w-full rounded-xl border px-4 text-sm outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" />
-                        </div>
+                        <SearchField id="appointment-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" label="Pencarian" className="simpeg-mobile-filter-search" />
                         <SelectCombobox id="appointment-year" name="tahun" label="Tahun SK" value={filters.tahun} options={years} emptyLabel="Semua tahun" />
 
                     </MobileFilterGroup>

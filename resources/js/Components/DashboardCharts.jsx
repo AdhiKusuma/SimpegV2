@@ -1,3 +1,4 @@
+import SearchField from './SearchField';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Activity,
@@ -6,7 +7,6 @@ import {
     ChevronLeft,
     ChevronRight,
     GraduationCap,
-    Search,
     ShieldAlert,
     SlidersHorizontal,
     TrendingUp,
@@ -21,7 +21,6 @@ import SelectCombobox from './SelectCombobox';
 import PageSizeSelect from './PageSizeSelect';
 import { Bar, BarChart, CartesianGrid, Cell, XAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '../Components/ui/chart';
-import { Input } from '../Components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../Components/ui/table';
 
 const chartColors = [
@@ -917,12 +916,8 @@ function SearchableTable({ rows, columns, searchPlaceholder, emptyMessage, input
 
     return (
         <div>
-            <label className="sr-only" htmlFor={inputId}>{searchPlaceholder}</label>
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-                <div className="relative w-full max-w-md">
-                    <Search className="simpeg-subtle pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" strokeWidth={1.8} aria-hidden="true" />
-                    <Input id={inputId} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={searchPlaceholder} className="pl-10" />
-                </div>
+                <SearchField id={inputId} label={searchPlaceholder} hideLabel value={search} onChange={(event) => setSearch(event.target.value)} placeholder={searchPlaceholder} className="w-full max-w-md" />
                 <PageSizeSelect value={pageSize} onChange={(size) => { setPageSize(size); setPage(1); }} label={`${searchPlaceholder}: jumlah data per halaman`} />
             </div>
             {visibleRows.length === 0 ? (

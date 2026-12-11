@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, router } from '@inertiajs/react';
 import PageJumpControls from '../../Components/PageJumpControls';
 import ExportDropdown from '../../Components/ExportDropdown';
@@ -36,10 +37,7 @@ export default function Nominative({ items, offices, positions, statuses, filter
             <section className="simpeg-filter-only-shell mb-6" aria-label="Filter laporan nominatif">
                 <form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel simpeg-nominative-filter grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_auto_auto_auto] xl:items-end">
                     <MobileFilterGroup id="nominative-mobile-filters" activeCount={activeFilterCount}>
-                        <div className="simpeg-nominative-filter__search simpeg-mobile-filter-search min-w-0">
-                            <label htmlFor="nominative-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Cari</label>
-                            <input id="nominative-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" className="simpeg-input h-12 w-full rounded-xl border px-4 text-sm outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)]" />
-                        </div>
+                        <SearchField id="nominative-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" label="Cari" className="simpeg-nominative-filter__search simpeg-mobile-filter-search min-w-0" />
                         <SearchableCombobox id="nominative-office" name="kantor" label="Kantor" value={filters.kantor} options={offices} optionValue={(office) => office.kode} optionLabel={(office) => office.nama} placeholder="Cari kantor" emptyMessage="Kantor tidak ditemukan." disabled={offices.length === 1} className="min-w-0" />
                         <SearchableCombobox id="nominative-position" name="jabatan" label="Jabatan" value={filters.jabatan} options={positions} placeholder="Cari jabatan" emptyMessage="Jabatan tidak ditemukan." className="min-w-0" />
                         <SearchableCombobox id="nominative-status" name="status_kepeg" label="Status" value={filters.status_kepeg} options={statusOptions} placeholder="Semua status" emptyMessage="Status tidak ditemukan." searchable={false} className="min-w-0" />

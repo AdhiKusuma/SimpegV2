@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import PageJumpControls from '../../Components/PageJumpControls';
 import { useRef, useState } from 'react';
@@ -132,7 +133,7 @@ export default function EmployeesIndex({ employees, offices, divisions, position
                     <form onSubmit={submit} className="relative z-20 simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel employees-index-filter-form employees-index-filter-box simpeg-table-filter-form">
                         <MobileFilterGroup id="employees-mobile-filters" activeCount={Number(Boolean(filters.search)) + Number(Boolean(officeValue)) + Number(Boolean(divisionValue)) + Number(Boolean(positionValue)) + Number(Boolean(filters.year)) + Number(Boolean(filters.status_kepeg))} toggleClassName="employees-index-filter-toggle" fieldsClassName="employees-index-filter-panel">
                             <div className="employees-index-filter-content">
-                                <div className="simpeg-mobile-filter-search employees-index-filter-search"><label htmlFor="search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Cari nama / ID pegawai</label><input id="search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" className="h-11 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" /></div>
+                                <SearchField id="search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" label="Cari nama / ID pegawai" className="simpeg-mobile-filter-search employees-index-filter-search" />
                                 <div className="employees-index-filter-grid">
                                     <SearchableCombobox id="kantor" name="kantor" label="Kantor / Area" value={officeValue} onChange={changeOffice} options={offices} optionValue={(office) => office.kode_kantor_detail} optionLabel={(office) => office.nama_kantor || office.kode_kantor_detail} optionDescription={(office) => office.level || (/wilayah/i.test(office.nama_kantor || '') ? 'KANWIL' : '')} placeholder="Cari kantor atau area" maxOptions={offices.length} />
                                     <SearchableCombobox id="employee-division" name="divisi" label="Divisi / Unit Kerja" value={divisionValue} onChange={changeDivision} options={divisionChoices} optionDescription={(option) => option.description || ''} placeholder={loadingOptions ? 'Memuat unit kerja…' : 'Pilih unit/divisi'} disabled={loadingOptions} description={divisionOptions.length === 0 && !loadingOptions ? 'Belum ada unit/divisi dalam cakupan ini.' : undefined} />

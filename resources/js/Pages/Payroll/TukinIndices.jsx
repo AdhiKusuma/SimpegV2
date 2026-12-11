@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import LegacyPageShell from '../../Components/LegacyPageShell';
@@ -43,7 +44,7 @@ export default function TukinIndices({ period, branches = [] }) {
             </form>
             {flash.success && <p role="status" className="simpeg-card rounded-xl border p-4 text-sm">{flash.success}</p>}
             <section className="simpeg-card rounded-2xl border p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="simpeg-text font-medium">{periodLabel}</h2><p className="simpeg-muted mt-1 text-sm">Masukkan 95 untuk 95%. Rentang 0–105%, maksimal dua desimal.</p></div><label className="grid gap-1 text-sm"><span className="sr-only">Cari cabang</span><input type="search" placeholder="Cari nama atau kode cabang" value={search} onChange={(event) => setSearch(event.target.value)} className="simpeg-input min-h-11 rounded-xl border px-3" /></label></div>
+                <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="simpeg-text font-medium">{periodLabel}</h2><p className="simpeg-muted mt-1 text-sm">Masukkan 95 untuk 95%. Rentang 0–105%, maksimal dua desimal.</p></div><SearchField id="tukin-branch-search" label="Cari cabang" hideLabel placeholder="Cari nama atau kode cabang" value={search} onChange={(event) => setSearch(event.target.value)} className="w-full sm:max-w-sm" /></div>
                 <p className="simpeg-muted mt-3 text-sm leading-6">Tukin Real = Tukin penuh × (75% + 25% × indeks). Sheet 75% tetap menggunakan 75% dari Tukin penuh. Kantor kas mengikuti indeks cabang induknya.</p>
                 <form onSubmit={save} className="mt-5">
                     {Object.keys(form.errors).length > 0 && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{Object.values(form.errors).map((error, index) => <p key={index}>{error}</p>)}</div>}

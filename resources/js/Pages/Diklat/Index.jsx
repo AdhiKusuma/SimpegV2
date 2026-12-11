@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
 import IconAction from '../../Components/IconAction';
 import PageJumpControls from '../../Components/PageJumpControls';
@@ -37,7 +38,7 @@ export default function DiklatIndex({ items, years, trainingTypes, offices, filt
             {flash?.success && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">{flash.success}</div>}
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-4 border-b border-slate-100 p-4 lg:grid-cols-[160px_1fr_220px_1fr_auto] lg:items-end">
                 <MobileFilterGroup id="training-mobile-filters" activeCount={Number(Boolean(filters.search)) + [filters.tahun, filters.diklat, filters.kantor].filter((value) => value && value !== 'Semua').length}>
-                    <div className="simpeg-mobile-filter-search"><label htmlFor="diklat-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Pencarian</label><input id="diklat-search" name="search" defaultValue={filters.search} placeholder="Nama pegawai atau penyelenggara" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" /></div>
+                    <SearchField id="diklat-search" name="search" defaultValue={filters.search} placeholder="Nama pegawai atau penyelenggara" label="Pencarian" className="simpeg-mobile-filter-search" />
                     <SelectCombobox id="diklat-year" name="tahun" label="Tahun" value={filters.tahun} options={years} emptyLabel="Semua" />
                     <SearchableCombobox id="diklat-type" name="diklat" label="Jenis diklat" value={filters.diklat} options={trainingTypes} placeholder="Cari jenis diklat" emptyMessage="Jenis diklat tidak ditemukan." />
                     <SearchableCombobox id="diklat-office" name="kantor" label="Unit kerja" value={filters.kantor} options={offices} optionValue={(office) => office.kode} optionLabel={(office) => office.nama} placeholder="Cari unit kerja" emptyMessage="Unit kerja tidak ditemukan." />

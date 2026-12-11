@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import IconAction from '../../Components/IconAction';
 import PageJumpControls from '../../Components/PageJumpControls';
@@ -29,7 +30,7 @@ export default function PenugasanIndex({ items, years, offices, filters, canMana
             {flash?.success && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">{flash.success}</div>}
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-4 border-b border-slate-100 p-4 lg:grid-cols-[minmax(0,1.35fr)_180px_minmax(200px,1fr)_auto] lg:items-end">
                     <MobileFilterGroup id="assignment-mobile-filters" activeCount={Number(Boolean(filters.search)) + Number(Boolean(filters.tahun && filters.tahun !== 'Semua')) + Number(Boolean(filters.kantor))}>
-                        <div className="simpeg-mobile-filter-search"><label htmlFor="assignment-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Pencarian</label><input id="assignment-search" name="search" defaultValue={filters.search} placeholder="Nama, negara tujuan, atau alasan" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10" /></div>
+                        <SearchField id="assignment-search" name="search" defaultValue={filters.search} placeholder="Nama, negara tujuan, atau alasan" label="Pencarian" className="simpeg-mobile-filter-search" />
                         <SelectCombobox id="assignment-year" name="tahun" label="Tahun" value={filters.tahun} options={years} emptyLabel="Semua tahun" />
                         <SearchableCombobox id="assignment-office" name="kantor" label="Kantor / area" value={filters.kantor} options={offices} optionValue={(office) => office.kode} optionLabel={(office) => office.nama} placeholder="Semua kantor" emptyMessage="Kantor tidak ditemukan." />
 

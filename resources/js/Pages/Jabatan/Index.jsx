@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, router } from '@inertiajs/react';
 import IconAction from '../../Components/IconAction';
 import PageJumpControls from '../../Components/PageJumpControls';
@@ -35,10 +36,7 @@ export default function JabatanIndex({ items, units, positions, filters, canMana
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-4 border-b border-slate-100 p-4 lg:grid-cols-[1fr_220px_220px_auto] lg:items-end">
                     <MobileFilterGroup id="positions-mobile-filters" activeCount={Number(Boolean(filters.search)) + Number(Boolean(filters.unit)) + Number(Boolean(filters.jabatan))}>
-                        <div className="simpeg-mobile-filter-search">
-                            <label htmlFor="jabatan-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Cari</label>
-                            <input id="jabatan-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" />
-                        </div>
+                        <SearchField id="jabatan-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" label="Cari" className="simpeg-mobile-filter-search" />
                         <SearchableCombobox id="jabatan-unit" name="unit" label="Unit kerja" value={filters.unit} options={units} optionValue={(unit) => unit.kode} optionLabel={(unit) => unit.nama || unit.kode} placeholder="Cari unit kerja" maxOptions={units.length} />
                         <SearchableCombobox id="jabatan-position" name="jabatan" label="Nama jabatan" value={filters.jabatan} options={positions} optionValue={(position) => position.jabatan} optionLabel={(position) => position.jabatan} optionDescription={(position) => `Kode ${position.kode_jabatan}`} placeholder="Cari jabatan" />
 

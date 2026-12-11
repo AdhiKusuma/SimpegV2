@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, router } from '@inertiajs/react';
 import PageJumpControls from '../../Components/PageJumpControls';
 import IconAction from '../../Components/IconAction';
@@ -23,10 +24,7 @@ export default function OfficeIndex({ offices, filters }) {
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-3 border-b border-slate-100 p-4">
                     <MobileFilterGroup id="office-mobile-filters" activeCount={Number(Boolean(filters.search))}>
-                        <div className="min-w-0">
-                            <label htmlFor="office-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Cari kantor</label>
-                            <input id="office-search" name="search" defaultValue={filters.search} placeholder="Cari kode, nama, alamat, atau status kantor" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" />
-                        </div>
+                        <SearchField id="office-search" name="search" defaultValue={filters.search} placeholder="Cari kode, nama, alamat, atau status kantor" label="Cari kantor" className="min-w-0" />
 
                     </MobileFilterGroup>
                 </form>

@@ -4,6 +4,7 @@ import IconAction from '../../Components/IconAction';
 import SelectCombobox from '../../Components/SelectCombobox';
 import LegacyPageShell from '../../Components/LegacyPageShell';
 import MobileFilterGroup from '../../Components/MobileFilterGroup';
+import SearchField from '../../Components/SearchField';
 
 const monthNames = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -52,10 +53,7 @@ export default function FilesIndex({ slips, periods = [], filters = {}, isAdmini
                     <MobileFilterGroup id="files-mobile-filters" activeCount={Number(Boolean(form.data.tahun)) + Number(Boolean(form.data.bulan)) + Number(Boolean(isAdministrative && form.data.employee_id))}>
                         <SelectCombobox id="files-year" name="tahun" label="Tahun" value={form.data.tahun} options={yearOptions} emptyLabel="Semua tahun" placeholder="Pilih tahun" onChange={(value) => form.setData('tahun', value)} />
                         <SelectCombobox id="files-month" name="bulan" label="Bulan" value={form.data.bulan} options={monthOptions} emptyLabel="Semua bulan" placeholder="Pilih bulan" onChange={(value) => form.setData('bulan', value)} />
-                        {isAdministrative && <label className="block text-sm font-semibold">
-                            <span className="simpeg-muted mb-2 block text-xs uppercase tracking-wide">Nama / ID pegawai</span>
-                            <input name="employee_id" value={form.data.employee_id} onChange={(event) => form.setData('employee_id', event.target.value)} className="simpeg-input h-11 w-full rounded-xl border px-3 text-sm outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)]" placeholder="Cari nama atau ID pegawai" maxLength={150} />
-                        </label>}
+                        {isAdministrative && <SearchField id="files-employee-search" label="Nama / ID pegawai" name="employee_id" value={form.data.employee_id} onChange={(event) => form.setData('employee_id', event.target.value)} placeholder="Cari nama atau ID pegawai" maxLength={150} />}
 
                     </MobileFilterGroup>
                 </form>

@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import IconAction from '../../Components/IconAction';
 import PageJumpControls from '../../Components/PageJumpControls';
@@ -40,7 +41,7 @@ export default function PangkatIndex({ items, golongan, filters, canManage }) {
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-4 border-b border-slate-100 p-4 lg:grid-cols-[1fr_180px_160px_auto] lg:items-end">
                     <MobileFilterGroup id="rank-mobile-filters" activeCount={Number(Boolean(filters.search)) + Number(Boolean(filters.gol)) + Number(Boolean(filters.status))}>
-                        <div className="simpeg-mobile-filter-search"><label htmlFor="rank-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Cari pegawai</label><input id="rank-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" /></div>
+                        <SearchField id="rank-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" label="Cari pegawai" className="simpeg-mobile-filter-search" />
                         <SelectCombobox id="rank-gol" name="gol" label="Golongan" value={filters.gol} options={golongan} emptyLabel="Semua" />
                         <SelectCombobox id="rank-status" name="status" label="Status" value={filters.status} options={[{ value: 'Aktif', label: 'Aktif' }, { value: 'nonaktif', label: 'Tidak aktif' }]} emptyLabel="Semua" />
 

@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import IconAction from '../../Components/IconAction';
 import PageJumpControls from '../../Components/PageJumpControls';
@@ -90,7 +91,7 @@ export default function FamilyIndex({ type, label, items, employee, filters, can
                 <form method="get" className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel simpeg-table-filter-form" action={withUid(`/keluarga/${familyPath}`)}>
                     {filters.uid && <input type="hidden" name="uid" value={filters.uid} />}
                     <MobileFilterGroup id="family-mobile-filters" activeCount={Number(Boolean(filters.search))}>
-                        <div className="min-w-0"><label htmlFor="family-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Cari data keluarga</label><input id="family-search" name="search" defaultValue={filters.search} placeholder="Cari nama, NIK, hubungan, atau pegawai" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" /></div>
+                        <SearchField id="family-search" name="search" defaultValue={filters.search} placeholder="Cari nama, NIK, hubungan, atau pegawai" label="Cari data keluarga" className="min-w-0" />
 
                     </MobileFilterGroup>
                 </form>

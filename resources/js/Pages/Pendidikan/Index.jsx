@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
 import IconAction from '../../Components/IconAction';
 import PageJumpControls from '../../Components/PageJumpControls';
@@ -39,7 +40,7 @@ export default function PendidikanIndex({ items, years, offices, levels, filters
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-4 border-b border-slate-100 p-4 lg:grid-cols-[150px_150px_220px_1fr_auto] lg:items-end">
                     <input type="hidden" name="uid" value={filters.uid} />
                     <MobileFilterGroup id="education-mobile-filters" activeCount={Number(Boolean(filters.search)) + [filters.tahun, filters.jenjang, filters.kantor].filter((value) => value && value !== 'Semua').length}>
-                        <div className="simpeg-mobile-filter-search"><label htmlFor="education-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Pencarian</label><input id="education-search" name="search" defaultValue={filters.search} placeholder="Nama pegawai, sekolah, atau jurusan" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10" /></div>
+                        <SearchField id="education-search" name="search" defaultValue={filters.search} placeholder="Nama pegawai, sekolah, atau jurusan" label="Pencarian" className="simpeg-mobile-filter-search" />
                         <SelectCombobox id="education-year" name="tahun" label="Tahun lulus" value={filters.tahun} options={years} emptyLabel="Semua" />
                         <SelectCombobox id="education-level" name="jenjang" label="Jenjang" value={filters.jenjang} options={levels} emptyLabel="Semua" />
                         <SearchableCombobox id="education-office" name="kantor" label="Unit kerja" value={filters.kantor} options={offices} optionValue={(office) => office.kode} optionLabel={(office) => office.nama} placeholder="Cari unit kerja" emptyMessage="Unit kerja tidak ditemukan." />

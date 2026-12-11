@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import IconAction from '../../Components/IconAction';
 import PageJumpControls from '../../Components/PageJumpControls';
@@ -30,7 +31,7 @@ export default function Dp3Index({ items, results, filters, canManage }) {
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-4 border-b border-slate-100 p-4 md:grid-cols-[1fr_190px_auto_auto] md:items-end">
                     <input type="hidden" name="uid" value={filters.uid} />
                     <MobileFilterGroup id="dp3-mobile-filters" activeCount={Number(Boolean(filters.search)) + Number(Boolean(filters.hasil_penilaian))}>
-                        <div className="simpeg-mobile-filter-search"><label htmlFor="dp3-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Cari pegawai</label><input id="dp3-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-blue-700 focus:ring-4 focus:ring-blue-700/10" /></div>
+                        <SearchField id="dp3-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" label="Cari pegawai" className="simpeg-mobile-filter-search" />
                         <SelectCombobox id="dp3-result" name="hasil_penilaian" label="Hasil penilaian" value={filters.hasil_penilaian} options={results} emptyLabel="Semua hasil" />
 
                     </MobileFilterGroup>

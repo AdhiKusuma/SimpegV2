@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import PageJumpControls from '../../Components/PageJumpControls';
 import { useRef, useState } from 'react';
@@ -161,7 +162,7 @@ export default function MutationIndex({ items, filters, offices, divisions, posi
                 <form method="get" action="/mutasi" className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel mutation-index-filter-box">
                     <MobileFilterGroup id="mutation-mobile-filters" fieldsClassName="mutation-index-filter-panel" activeCount={Number(Boolean(filters.search)) + Number(Boolean(officeValue)) + Number(Boolean(divisionValue)) + Number(Boolean(positionValue)) + Number(Boolean(filters.year)) + Number(Boolean(filters.kategori)) + Number(Boolean(filters.status_kepeg))}>
                         <div className="mutation-index-filter-content">
-                            <div className="simpeg-mobile-filter-search mutation-index-filter-search"><label htmlFor="mutation-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Cari nama / ID pegawai</label><input id="mutation-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" className="h-11 min-w-0 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-red-600 focus:ring-4 focus:ring-red-600/10" /></div>
+                            <SearchField id="mutation-search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" label="Cari nama / ID pegawai" className="simpeg-mobile-filter-search mutation-index-filter-search" />
                             <div className="mutation-index-filter-grid">
                                 <SelectCombobox id="mutation-category" name="kategori" label="Kategori data" value={filters.kategori} options={[{ value: 'purna', label: 'Purna' }, { value: 'penonaktifan', label: 'Penonaktifan lainnya' }]} emptyLabel="Semua data" />
                                 <SearchableCombobox id="mutation-office" name="kantor" label="Kantor / Area" value={officeValue} onChange={changeOffice} options={offices || []} optionValue={(office) => office.kode_kantor_detail} optionLabel={(office) => office.nama_kantor || office.kode_kantor_detail} optionDescription={(office) => office.level || (/wilayah/i.test(office.nama_kantor || '') ? 'KANWIL' : '')} placeholder="Cari kantor atau area" maxOptions={(offices || []).length} />

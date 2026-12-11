@@ -67,4 +67,23 @@
         -webkit-text-fill-color: var(--simpeg-subtle, #718198) !important;
         opacity: 1;
     }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control > .simpeg-search-clear {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex: 0 0 2rem !important;
+        width: 2rem !important;
+        min-width: 2rem !important;
+        height: 2rem !important;
+        min-height: 2rem !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0.375rem !important;
+        background: transparent !important;
+        color: var(--simpeg-subtle, #718198) !important;
+        cursor: pointer;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control:has(> .simpeg-search-clear) > input::-webkit-search-cancel-button {
+        display: none;
+    }
 }

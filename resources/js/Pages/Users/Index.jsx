@@ -1,3 +1,4 @@
+import SearchField from '../../Components/SearchField';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import IconAction from '../../Components/IconAction';
@@ -125,10 +126,7 @@ export default function UsersIndex({ users, filters, roleSummaries = [], canMana
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <form onSubmit={filter} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-4 border-b border-slate-100 p-4 md:grid-cols-[1fr_200px_auto] md:items-end">
                     <MobileFilterGroup id="users-mobile-filters" activeCount={Number(Boolean(filters.search)) + Number(Boolean(filters.role && filters.role !== 'Semua'))}>
-                        <div className="simpeg-mobile-filter-search">
-                            <label htmlFor="user-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Pencarian</label>
-                            <input id="user-search" name="search" defaultValue={filters.search} placeholder="Username, nama, ID pegawai" className="h-11 w-full rounded-xl border border-slate-200 px-4 text-sm" />
-                        </div>
+                        <SearchField id="user-search" name="search" defaultValue={filters.search} placeholder="Username, nama, ID pegawai" label="Pencarian" className="simpeg-mobile-filter-search" />
                         <SelectCombobox id="user-role" name="role" label="Role" value={filters.role} options={roleSummaries.map((summary) => ({ value: summary.code, label: formatRoleName(summary) }))} emptyLabel="Semua role" />
 
                     </MobileFilterGroup>
