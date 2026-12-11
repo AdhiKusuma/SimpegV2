@@ -2,10 +2,11 @@ import { Head, Link, router } from '@inertiajs/react';
 import PageJumpControls from '../../Components/PageJumpControls';
 import ExportDropdown from '../../Components/ExportDropdown';
 import LegacyPageShell from '../../Components/LegacyPageShell';
+import ListSummaryCards from '../../Components/ListSummaryCards';
 import MobileFilterGroup from '../../Components/MobileFilterGroup';
 import SearchableCombobox from '../../Components/SearchableCombobox';
 
-export default function Nominative({ items, offices, positions, statuses, filters }) {
+export default function Nominative({ items, offices, positions, statuses, filters, summaryCards = [] }) {
     function submit(event) {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -29,7 +30,7 @@ export default function Nominative({ items, offices, positions, statuses, filter
                     <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Laporan nominatif pegawai</h1>
                     <p className="mt-2 text-slate-500">Daftar pegawai aktif berdasarkan kantor, jabatan, status, dan pencarian.</p>
                 </div>
-                <ExportDropdown items={[{ href: `/laporan/nominatif/export?${exportQuery.toString()}`, label: 'Export XLSX' }, { href: `/laporan/nominatif/export?type=pdf&${exportQuery.toString()}`, label: 'Cetak / simpan PDF', target: '_blank' }]} />
+                <ExportDropdown items={[{ href: `/laporan/nominatif/export?${exportQuery.toString()}`, label: 'Export XLSX' }, { href: `/laporan/nominatif/export/detail?${exportQuery.toString()}`, label: 'Export detail XLSX' }, { href: `/laporan/nominatif/export?type=pdf&${exportQuery.toString()}`, label: 'Cetak / simpan PDF', target: '_blank' }]} />
             </div>
 
             <section className="simpeg-filter-only-shell mb-6" aria-label="Filter laporan nominatif">
@@ -47,6 +48,8 @@ export default function Nominative({ items, offices, positions, statuses, filter
 
                 </form>
             </section>
+            <ListSummaryCards cards={summaryCards} />
+
 
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="border-b border-slate-100 px-4 py-3">
@@ -56,7 +59,7 @@ export default function Nominative({ items, offices, positions, statuses, filter
                 <div className="overflow-x-auto">
                     <table data-simpeg-export-target="nominative-table" className="min-w-full text-left">
                         <thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500">
-                            <tr><th className="px-5 py-4">No</th><th className="px-5 py-4">Pegawai</th><th className="px-5 py-4">Jabatan</th><th className="px-5 py-4">Unit kerja</th><th className="px-5 py-4">Status</th><th className="px-5 py-4">Pendidikan</th><th className="px-5 py-4">TMT</th></tr>
+                            <tr><th className="px-5 py-4" data-column="compact">No</th><th className="px-5 py-4">Pegawai</th><th className="px-5 py-4">Jabatan</th><th className="px-5 py-4">Unit kerja</th><th className="px-5 py-4" data-column="compact">Status</th><th className="px-5 py-4">Pendidikan</th><th className="px-5 py-4" data-column="compact">TMT</th></tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {items.data.length === 0 ? <tr><td colSpan="7" className="px-5 py-12 text-center text-sm text-slate-500">Data nominatif tidak ditemukan.</td></tr> : items.data.map((item) => <tr key={item.id_peg} className="align-top transition hover:bg-slate-50">

@@ -51,7 +51,7 @@ export default function EselonIndex({ items, record, canManage }) {
                     <div className="border-b border-slate-100 p-5"><h2 className="text-lg font-extrabold text-slate-900">Daftar eselon</h2></div>
                     <div className="overflow-x-auto">
                         <table className="min-w-full text-left">
-                            <thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-4">Kode</th><th className="px-5 py-4">Nama eselon</th>{canManage && <th className="px-5 py-4 text-right">Aksi</th>}</tr></thead>
+                            <thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-4">Kode</th><th className="px-5 py-4">Nama eselon</th>{canManage && <th className="px-5 py-4 text-right" data-column="compact">Aksi</th>}</tr></thead>
                             <tbody className="divide-y divide-slate-100">
                                 {items.length === 0 ? <tr><td colSpan={canManage ? 3 : 2} className="px-5 py-12 text-center text-sm text-slate-500">Belum ada master eselon.</td></tr> : items.map((item) => <tr key={item.id_masteresl} className="transition hover:bg-slate-50">
                                     <td className="px-5 py-4 font-mono text-sm text-slate-500">{item.id_masteresl}</td>

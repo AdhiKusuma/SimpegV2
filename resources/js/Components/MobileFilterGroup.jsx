@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from 'lucide-react';
 import { router, usePage } from '@inertiajs/react';
 import SearchableCombobox from './SearchableCombobox';
-import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Children, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // Pages supply fields in both flat and grouped layouts. Keep labelled fields
 // intact, unwrap layout-only containers, and render actions in one shared row.
@@ -9,6 +9,10 @@ function filterFields(children) {
     return Children.toArray(children).flatMap((child) => {
         if (!isValidElement(child)) return [child];
         if (child.type === 'button' && child.props.type === 'submit') return [];
+        if (child.type === SearchableCombobox && ['kantor', 'office', 'kode_cabang'].includes(child.props.name)
+            && !child.props.required && !child.props.disabled) {
+            return [cloneElement(child, { emptyLabel: 'Semua kantor / Konsolidasi' })];
+        }
         if (child.type === 'div') {
             const content = Children.toArray(child.props.children);
             const isField = content.some((item) => isValidElement(item) && ['label', 'input', 'select', 'textarea'].includes(item.type));
@@ -155,6 +159,7 @@ export default function MobileFilterGroup({ id, activeCount = 0, children, toggl
                         <input id={`${id}-${field.name}`} name={field.name} type={field.type === 'date' ? 'date' : 'search'} defaultValue={field.value} placeholder={field.type === 'text' ? field.label : undefined} aria-invalid={Boolean(errors[field.name])} aria-describedby={errors[field.name] ? `${id}-${field.name}-error` : undefined} className="simpeg-input h-11 w-full rounded-xl border px-3 text-sm" />
                         {errors[field.name] && <p id={`${id}-${field.name}-error`} role="alert" className="mt-1 text-xs font-semibold text-red-600">{errors[field.name]}</p>}
                     </div> : <SearchableCombobox key={field.name} id={`${id}-${field.name}`} name={field.name} label={field.label} value={draftValues[field.name] ?? field.value} onChange={(value) => changeAdditionalFilter(field.name, value)}
+                        emptyLabel={['kantor', 'office', 'kode_cabang'].includes(field.name) ? 'Semua kantor / Konsolidasi' : undefined}
                         options={[{ value: '', label: `Semua ${field.label.toLowerCase()}` }, ...(field.value && !field.options.some((option) => String(option.value) === String(field.value)) ? [{ value: field.value, label: field.value }] : []), ...optionsFor(field)]}
                         placeholder={`Cari ${field.label.toLowerCase()}`} emptyMessage="Pilihan tidak ditemukan." error={errors[field.name]} />)}
                 </div>

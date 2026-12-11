@@ -52,7 +52,7 @@ function MobileAmountGrid({ fields, values }) {
     </dl>;
 }
 
-export default function Index({ filters, years = [], offices = [], summaryRows = [], summaryTotals = {}, entries, payrollImport, canImport, canEditMaster = false, canClearHistory = false, payrollHistoryCount = 0, scopeLabel, scopeLocked, flash = {} }) {
+export default function Index({ filters, years = [], offices = [], summaryRows = [], summaryTotals = {}, entries, payrollImport, canImport, canManageTukinIndices = false, canEditMaster = false, canClearHistory = false, payrollHistoryCount = 0, scopeLabel, scopeLocked, flash = {} }) {
     const [selectedOffice, setSelectedOffice] = useState(String(filters.office || ''));
     const [selectedYear, setSelectedYear] = useState(String(filters.tahun));
     const [selectedMonth, setSelectedMonth] = useState(String(filters.bulan));
@@ -61,7 +61,12 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
     const clearHistoryForm = useForm({ confirmation: '' });
     const activeStage = stageOptions.find((option) => option.value === (filters.stage || 'final')) || stageOptions[2];
     const stageFields = activeStage.fields;
-    const showDeductionTotals = filters.view === 'rincian' && activeStage.value === 'potongan' && Boolean(payrollImport);
+    const overviewFields = {
+        draft: [['jumlah_gaji', 'Total pendapatan'], ['gaji_pokok', 'Gaji pokok dasar'], ['tunj_kinerja', 'Tunjangan kinerja']],
+        potongan: [['jumlah_potongan', 'Total potongan'], ['angsuran_kredit', 'Angsuran kredit'], ['absensi', 'Potongan absensi']],
+        final: [['gaji_bersih', 'Gaji bersih'], ['jumlah_gaji', 'Total pendapatan'], ['jumlah_potongan', 'Total potongan']],
+    }[activeStage.value];
+    const stageSummaryTitle = { draft: 'Total pendapatan seluruh pegawai', potongan: 'Total potongan seluruh pegawai', final: 'Ringkasan payroll final' }[activeStage.value];
     useEffect(() => {
         setSelectedOffice(String(filters.office || ''));
         setSelectedYear(String(filters.tahun));
@@ -119,15 +124,17 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
     return (
         <LegacyPageShell title="Payroll">
             <Head title="Payroll" />
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div className="payroll-workspace">
+            <div className="payroll-page-header mb-6 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <p className="simpeg-muted mb-2 text-sm font-semibold uppercase tracking-[0.18em]">Penggajian</p>
+                    <p className="payroll-eyebrow simpeg-muted mb-2 text-sm font-semibold">Penggajian</p>
                     <h1 className="simpeg-text text-3xl font-extrabold tracking-tight">Payroll</h1>
                     <p className="simpeg-muted mt-2">Baca rekap kantor dan rincian komponen payroll per periode.</p>
                 </div>
                 <div className="flex flex-col items-stretch gap-2 sm:items-end">
-                    <div className="flex flex-wrap gap-2">
-                        {canClearHistory && <button type="button" disabled={payrollHistoryCount === 0} title={payrollHistoryCount === 0 ? 'Belum ada batch payroll yang dapat dihapus.' : 'Hapus riwayat payroll lama dan aktif'} onClick={() => { if (payrollHistoryCount === 0) return; clearHistoryForm.reset(); clearHistoryForm.clearErrors(); setClearHistoryOpen(true); }} className="simpeg-utility inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
+                    <div className="payroll-header-actions flex flex-wrap gap-2">
+                        {canManageTukinIndices && <Link href={`/payroll/tukin-indices?tahun=${filters.tahun}&bulan=${filters.bulan}`} className="simpeg-utility inline-flex min-h-11 items-center justify-center rounded-xl border px-4 text-sm font-medium">Indeks Tukin</Link>}
+                        {canClearHistory && <button type="button" disabled={payrollHistoryCount === 0} title={payrollHistoryCount === 0 ? 'Belum ada batch payroll yang dapat dihapus.' : 'Hapus riwayat payroll lama dan aktif'} onClick={() => { if (payrollHistoryCount === 0) return; clearHistoryForm.reset(); clearHistoryForm.clearErrors(); setClearHistoryOpen(true); }} className="payroll-history-action simpeg-utility inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
                             <Trash2 aria-hidden="true" className="h-4 w-4" /> Hapus riwayat payroll
                         </button>}
                         <ExportDropdown
@@ -142,7 +149,7 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
                         {canImport && <Link href="/payroll/import" className="simpeg-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold">
                             <Upload aria-hidden="true" className="h-4 w-4" /> Import XLSX
                         </Link>}
-                        {canEditMaster && <Link href="/payroll/edit/create" className="simpeg-action-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold">
+                        {canEditMaster && <Link href="/payroll/edit/create" className="simpeg-utility inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-medium">
                             <Plus aria-hidden="true" className="h-4 w-4" /> Tambah manual
                         </Link>}
                     </div>
@@ -150,10 +157,13 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
                 </div>
             </div>
 
-            {canImport && <section className="simpeg-card-soft mb-6 rounded-2xl border p-4 sm:p-5" aria-labelledby="payroll-template-heading">
-                <h2 id="payroll-template-heading" className="simpeg-text font-bold">Format file</h2>
-                <p className="simpeg-muted mt-2 text-sm leading-6">Gunakan template resmi, isi data payroll tanpa mengubah susunannya, lalu unggah untuk melihat pratinjau. Nama lembar kerja boleh disesuaikan. Hasil ekspor mengikuti susunan data yang ditampilkan.</p>
-                <a href="/payroll/template" download className="simpeg-primary mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)]">
+            {canImport && <section className="payroll-template simpeg-card-soft mb-6 rounded-2xl border p-4 sm:p-5" aria-labelledby="payroll-template-heading">
+                <span className="payroll-template-icon" aria-hidden="true"><FileSpreadsheet className="h-5 w-5" /></span>
+                <div className="payroll-template-copy">
+                <h2 id="payroll-template-heading" className="simpeg-text font-medium">Template payroll</h2>
+                <p className="simpeg-muted mt-1 text-sm leading-6">Isi template resmi tanpa mengubah susunan kolom, lalu import untuk melihat pratinjau. Nama sheet boleh disesuaikan.</p>
+                </div>
+                <a href="/payroll/template" download className="simpeg-utility inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-medium focus:outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)]">
                     <Download aria-hidden="true" className="h-4 w-4" /> Unduh template XLSX
                 </a>
             </section>}
@@ -206,27 +216,25 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
                 {scopeLabel && <p className="simpeg-muted mt-3 flex items-center gap-2 text-xs"><LockKeyhole aria-hidden="true" className="h-3.5 w-3.5" />{scopeLabel}</p>}
             </section>
 
-            <section className="simpeg-card overflow-hidden rounded-2xl border shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-5">
+            <section className="payroll-results simpeg-card overflow-hidden rounded-2xl border shadow-sm">
+                <div className="payroll-results-heading flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-5">
                     <div className="flex items-center gap-3">
                         <span className="simpeg-card-soft inline-flex h-10 w-10 items-center justify-center rounded-xl border"><Banknote aria-hidden="true" className="h-5 w-5" /></span>
                         <div>
-                            <h2 className="simpeg-text font-semibold">{filters.view === 'rincian' ? 'Rincian pegawai' : 'Rekap payroll per kantor'} · {activeStage.label}</h2>
+                            <h2 className="simpeg-text font-semibold">{filters.view === 'rincian' ? 'Rincian pegawai' : 'Rekap payroll per kantor'}</h2>
                             <p className="simpeg-muted text-sm">{monthNames[Number(filters.bulan) - 1]} {filters.tahun}{payrollImport ? ` · ${payrollImport.visible_employee_count.toLocaleString('id-ID')} pegawai dalam cakupan ini` : ''}</p>
                         </div>
                     </div>
-                    {payrollImport && <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    {payrollImport && <div className="payroll-source flex flex-wrap items-center gap-x-4 gap-y-1">
                         <span className="simpeg-muted inline-flex items-center gap-2 text-xs"><FileSpreadsheet aria-hidden="true" className="h-4 w-4" />{payrollImport.source_filename}</span>
                         <span className="simpeg-muted text-xs">Diimpor {payrollImport.imported_at} oleh {payrollImport.imported_by_name}</span>
                     </div>}
                 </div>
 
-                <div className="border-b px-4 py-4 sm:px-5">
-                    <div className="mb-3">
-                        <p className="simpeg-text text-sm font-semibold">Tahap payroll</p>
-                        <p className="simpeg-muted mt-1 text-xs">{activeStage.description} Sumber data tetap sama dengan import dan master payroll.</p>
-                    </div>
-                    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tahap payroll">
+                <div className="payroll-result-controls border-b px-4 py-4 sm:px-5">
+                <div className="payroll-stage-control">
+                    <p className="payroll-control-label simpeg-muted">Tahap payroll</p>
+                    <div className="payroll-stage-tabs flex flex-wrap gap-2" role="tablist" aria-label="Tahap payroll">
                         {stageOptions.map((stage) => (
                             <button
                                 key={stage.value}
@@ -242,10 +250,40 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
                     </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2 border-b px-4 py-3 sm:px-5" role="tablist" aria-label="Tampilan payroll">
+                <div className="payroll-view-control">
+                <p className="payroll-control-label simpeg-muted">Tampilan</p>
+                <div className="payroll-view-tabs flex flex-wrap gap-2" role="tablist" aria-label="Tampilan payroll">
                     <button type="button" role="tab" aria-selected={filters.view === 'rekap'} onClick={() => setView('rekap')} className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${filters.view === 'rekap' ? 'simpeg-primary' : 'simpeg-utility border'}`}>Rekap kantor</button>
                     <button type="button" role="tab" aria-selected={filters.view === 'rincian'} onClick={() => setView('rincian')} className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${filters.view === 'rincian' ? 'simpeg-primary' : 'simpeg-utility border'}`}>Rincian pegawai</button>
                 </div>
+                </div>
+                <p className="payroll-stage-description simpeg-muted text-xs">{activeStage.description}</p>
+                </div>
+
+                {payrollImport && Number(summaryTotals.employee_count || 0) > 0 && <section className="payroll-stage-summary" aria-labelledby="payroll-stage-summary-title">
+                    <div className="payroll-summary-heading">
+                        <div>
+                            <h3 id="payroll-stage-summary-title" className="simpeg-text text-sm">{stageSummaryTitle}</h3>
+                        </div>
+                        <span className="simpeg-muted text-xs">{Number(summaryTotals.employee_count || 0).toLocaleString('id-ID')} pegawai</span>
+                    </div>
+                    <dl className="payroll-summary-grid payroll-summary-overview">
+                        {overviewFields.map(([field, label], index) => <div key={field} className={`payroll-summary-card ${index === 0 ? 'payroll-summary-card--total' : ''}`}>
+                            <dt className="simpeg-muted text-xs">{label}</dt>
+                            <dd className="simpeg-text tabular-nums">{formatRupiah(summaryTotals[field])}</dd>
+                        </div>)}
+                    </dl>
+                    <details key={activeStage.value} className="payroll-summary-details">
+                        <summary>Lihat rincian total</summary>
+                        <p className="simpeg-muted text-xs">Seluruh komponen sesuai periode dan cakupan kantor, mencakup semua halaman.</p>
+                        <dl className="payroll-summary-breakdown">
+                            {stageFields.map(([field, label]) => <div key={field}>
+                                <dt className="simpeg-muted text-xs">{label}</dt>
+                                <dd className="simpeg-text text-sm tabular-nums">{formatRupiah(summaryTotals[field])}</dd>
+                            </div>)}
+                        </dl>
+                    </details>
+                </section>}
 
                 {!payrollImport ? <div className="px-5 py-14 text-center">
                     <FileSpreadsheet aria-hidden="true" className="simpeg-subtle mx-auto mb-3 h-8 w-8" />
@@ -263,16 +301,9 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
                             </div>
                             <div className="mt-4"><MobileAmountGrid fields={stageFields} values={row} /></div>
                         </article>)}
-                        {summaryRows.length > 0 && <article className="simpeg-card-soft rounded-xl border p-4">
-                            <div className="flex items-center justify-between gap-3">
-                                <h3 className="simpeg-text font-semibold">Total dalam tampilan</h3>
-                                <span className="simpeg-muted text-xs">{Number(summaryTotals.employee_count || 0).toLocaleString('id-ID')} pegawai</span>
-                            </div>
-                            <div className="mt-4"><MobileAmountGrid fields={stageFields} values={summaryTotals} /></div>
-                        </article>}
                     </div>
-                    <div className="hidden overflow-x-auto md:block">
-                    <table className="w-full min-w-[900px] text-left text-sm">
+                    <div className="payroll-table-scroll hidden overflow-x-auto md:block" role="region" aria-label="Rekap payroll per kantor, geser untuk melihat seluruh kolom" tabIndex={0}>
+                    <table className="payroll-data-table payroll-office-table w-full min-w-[900px] text-left text-sm">
                         <thead className="simpeg-muted border-b text-xs uppercase tracking-wide"><tr>
                             <th className="px-5 py-4">Kantor</th><th className="px-4 py-4 text-right">Pegawai</th>
                             {stageFields.map(([, label]) => <th key={label} className="px-4 py-4 text-right">{label}</th>)}
@@ -290,32 +321,6 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
                         </tr></tfoot>}
                     </table>
                 </div></> : <>
-                    {showDeductionTotals && <div className="border-b px-4 py-4 sm:px-5" aria-labelledby="payroll-deduction-totals-title">
-                        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-                            <div>
-                                <h3 id="payroll-deduction-totals-title" className="simpeg-text font-semibold">Total potongan seluruh pegawai</h3>
-                                <p className="simpeg-muted mt-1 text-xs">Akumulasi seluruh komponen potongan pada periode dan cakupan kantor yang dipilih.</p>
-                            </div>
-                            <span className="simpeg-muted text-xs">{Number(summaryTotals.employee_count || 0).toLocaleString('id-ID')} pegawai</span>
-                        </div>
-                        <div className="md:hidden">
-                            <MobileAmountGrid fields={stageFields} values={summaryTotals} />
-                        </div>
-                        <div className="hidden overflow-x-auto rounded-xl border md:block">
-                            <table className="w-full min-w-[900px] text-left text-sm">
-                                <thead className="simpeg-muted border-b bg-slate-50/70 text-xs uppercase tracking-wide dark:bg-slate-900/40"><tr>
-                                    <th className="px-4 py-3">Akumulasi</th>
-                                    {stageFields.map(([, label]) => <th key={label} className="px-4 py-3 text-right">{label}</th>)}
-                                </tr></thead>
-                                <tbody>
-                                    <tr>
-                                        <td className="simpeg-text px-4 py-4 font-semibold">Total seluruh pegawai</td>
-                                        {stageFields.map(([field]) => <td key={field} className="simpeg-text px-4 py-4 text-right font-semibold tabular-nums">{formatRupiah(summaryTotals[field])}</td>)}
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>}
                     <div className="grid gap-3 p-4 md:hidden">
                         {entries?.data?.length ? entries.data.map((entry) => <article key={entry.id} className="simpeg-card-soft rounded-xl border p-4">
                             <div className="flex items-start justify-between gap-3">
@@ -334,8 +339,8 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
                             <div className="mt-4 border-t pt-4"><MobileAmountGrid fields={stageFields} values={entry} /></div>
                         </article>) : <div className="simpeg-muted px-2 py-10 text-center text-sm">Tidak ada rincian pegawai untuk kantor dan periode ini.</div>}
                     </div>
-                    <div className="hidden overflow-x-auto md:block">
-                        <table className="w-full min-w-[1900px] text-left text-sm">
+                    <div className="payroll-table-scroll hidden overflow-x-auto md:block" role="region" aria-label="Rincian payroll pegawai, geser untuk melihat seluruh kolom" tabIndex={0}>
+                        <table className="payroll-data-table w-full min-w-[1900px] text-left text-sm">
                             <thead className="simpeg-muted border-b text-xs uppercase tracking-wide"><tr>
                                 <th className="sticky left-0 z-10 simpeg-card px-4 py-4">Pegawai</th><th className="px-4 py-4">Kantor payroll</th>
                                 <th className="px-4 py-4">Kode kantor rekening</th><th className="px-4 py-4">No rekening</th>
@@ -404,6 +409,7 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
                     </div>
                 </form>
             </dialog>
+            </div>
         </LegacyPageShell>
     );
 }

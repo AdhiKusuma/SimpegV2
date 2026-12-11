@@ -13,6 +13,17 @@ use ZipArchive;
 
 class PayrollTukinExportTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['database.default' => 'sqlite', 'database.connections.sqlite' => [
+            'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '',
+        ]]);
+        \Illuminate\Support\Facades\DB::purge('sqlite');
+        \Illuminate\Support\Facades\DB::setDefaultConnection('sqlite');
+        (require database_path('migrations/2026_12_11_090000_create_payroll_tukin_indices_table.php'))->up();
+    }
+
     public function test_pdf_calculation_keeps_previous_kpi_rounding_and_period_behavior(): void
     {
         $service = app(PayrollTukinExportService::class);

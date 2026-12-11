@@ -52,6 +52,58 @@ class FilteringTest extends TestCase
             ->get('/pangkat?status=nonaktif')->assertOk();
     }
 
+    public static function summaryPages(): array
+    {
+        return array_map(fn ($path) => [$path], [
+            '/laporan/nominatif', '/pendidikan', '/sertifikasi', '/biaya-pendidikan',
+            '/keluarga/anak', '/keluarga/suami-istri', '/keluarga/orang-tua',
+        ]);
+    }
+
+    #[DataProvider('summaryPages')]
+    public function test_list_summaries_respect_an_empty_filtered_result(string $path): void
+    {
+        $this->withSession(['id_user' => 'admin-demo', 'hak_akses' => 'admin'])
+            ->get($path.'?search=__summary_no_matching_record_7d341__')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('summaryCards', 3)
+                ->where('summaryCards.0.value', 0)
+                ->where('summaryCards.1.value', 0)
+                ->where('summaryCards.2.value', 0));
+    }
+
+    public function test_employee_divisions_and_positions_can_be_selected_without_an_office(): void
+    {
+        $session = ['id_user' => 'admin-demo', 'hak_akses' => 'admin'];
+        $options = $this->withSession($session)->getJson('/pegawai/filter-options?kantor=&tab=active');
+        $options->assertOk()->assertJsonStructure(['divisions', 'positions']);
+        $this->assertNotEmpty($options->json('divisions'));
+        $division = collect($options->json('divisions'))->first(fn ($option) => str_starts_with($option['value'], 'division:'));
+        $this->assertNotNull($division);
+        $query = http_build_query(['kantor' => '', 'divisi' => $division['value'], 'tab' => 'active']);
+        $positions = $this->withSession($session)->getJson('/pegawai/filter-options?'.$query);
+        $positions->assertOk();
+        $expected = DB::table('tb_master_jabatan')->whereRaw('TRIM(nama_unit_kerja) = ?', [substr($division['value'], 9)])
+            ->whereNotNull('nama_jabatan')->whereRaw("TRIM(nama_jabatan) <> ''")
+            ->pluck('nama_jabatan')->map(fn ($name) => trim($name))->unique()->sort()->values()->all();
+        $this->assertSame($expected, collect($positions->json('positions'))->pluck('value')->sort()->values()->all());
+        $this->withSession($session)->get('/pegawai?'.$query)->assertOk()
+            ->assertInertia(fn ($page) => $page->where('filters.kantor', '')->where('filters.divisi', $division['value'])
+                ->where('divisions', fn ($values) => count($values) > 0));
+    }
+
+    public function test_mutation_divisions_load_across_all_offices(): void
+    {
+        $response = $this->withSession(['id_user' => 'admin-demo', 'hak_akses' => 'admin'])
+            ->getJson('/mutasi/filter-options?kantor=');
+        $response->assertOk()->assertJsonStructure(['divisions', 'positions']);
+        $expected = DB::table('tb_master_jabatan as mj')->join('tb_jabatan as j', 'j.kode_jabatan', '=', 'mj.kode_jabatan')
+            ->join('tb_mutasi as m', 'm.id_peg', '=', 'j.id_peg')
+            ->whereNotNull('mj.nama_unit_kerja')->whereRaw("TRIM(mj.nama_unit_kerja) <> ''")
+            ->pluck('mj.nama_unit_kerja')->map(fn ($name) => 'division:'.trim($name))->unique()->sort()->values()->all();
+        $this->assertSame($expected, collect($response->json('divisions'))->pluck('value')->sort()->values()->all());
+    }
+
     public function test_language_filters_are_combined(): void
     {
         $this->withSession(['id_user' => 'admin-demo', 'hak_akses' => 'admin'])

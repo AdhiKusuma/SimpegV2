@@ -1,0 +1,39 @@
+/* Modal appearance follows the workspace theme, independently of rail color. */
+@layer utilities {
+    html:not(.dark) body .simpeg-search-overlay .simpeg-search-dialog {
+        background: #fff !important;
+        color: #1d2939 !important;
+        border-color: #e4e7ec !important;
+        color-scheme: light;
+    }
+    html:not(.dark) body .simpeg-search-overlay .simpeg-search-dialog-input {
+        background: #fff !important;
+        border-color: #e4e7ec !important;
+        color: #667085 !important;
+    }
+    html:not(.dark) body .simpeg-search-overlay #global-employee-search,
+    html:not(.dark) body .simpeg-search-overlay #global-employee-search:focus {
+        color: #1d2939 !important;
+        -webkit-text-fill-color: #1d2939 !important;
+        caret-color: #2563eb !important;
+        color-scheme: light !important;
+    }
+    html:not(.dark) body .simpeg-search-overlay #global-employee-search::placeholder {
+        color: #667085 !important;
+        -webkit-text-fill-color: #667085 !important;
+        opacity: 1 !important;
+    }
+    html:not(.dark) body .simpeg-search-overlay .simpeg-search-dialog-footer {
+        background: #f8fafc !important;
+        color: #667085 !important;
+        -webkit-text-fill-color: #667085 !important;
+    }
+    html:not(.dark) body .simpeg-search-overlay :is(.simpeg-search-close, .simpeg-search-close kbd) {
+        color: #475467 !important;
+        -webkit-text-fill-color: #475467 !important;
+    }
+    html:not(.dark) body .simpeg-search-overlay .simpeg-search-close kbd {
+        background: #f2f4f7 !important;
+        border-color: #d0d5dd !important;
+    }
+}

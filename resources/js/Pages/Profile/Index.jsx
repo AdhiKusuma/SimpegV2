@@ -127,7 +127,7 @@ function DataTable({ title, items = [], columns, empty = 'Belum ada data.', acti
             <div className="simpeg-profile-table-wrap">
                 <table className="simpeg-profile-table min-w-full text-left text-sm">
                     <thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500">
-                        <tr>{columns.map(([label]) => <th key={label} className="whitespace-nowrap px-5 py-4 font-semibold">{label}</th>)}{hasRowActions && <th className="w-[13rem] whitespace-nowrap px-5 py-4 text-right font-semibold">Aksi</th>}</tr>
+                        <tr>{columns.map(([label]) => <th key={label} className="whitespace-nowrap px-5 py-4 font-semibold">{label}</th>)}{hasRowActions && <th className="w-[13rem] whitespace-nowrap px-5 py-4 text-right font-semibold" data-column="compact">Aksi</th>}</tr>
                     </thead>
                     <tbody className="simpeg-profile-table-body divide-y divide-slate-100">
                         {items.length === 0 ? <tr><td colSpan={columns.length + (hasRowActions ? 1 : 0)} className="px-5 py-12 text-center text-sm text-slate-500">{empty}</td></tr> : items.map((item, index) => <tr key={item.id || item.id_peg || index} className="align-top transition hover:bg-slate-50">{columns.map(([label, field]) => <td key={label} className="px-5 py-4 text-sm text-slate-700">{valueOrDash(item[field])}</td>)}{hasRowActions && <td className="w-[13rem] px-5 py-4 text-right align-top">{rowAction(item)}</td>}</tr>)}

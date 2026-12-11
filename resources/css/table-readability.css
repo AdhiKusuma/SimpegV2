@@ -1,0 +1,144 @@
+/* Shared reading contract for data tables. Keep form/matrix tables and the
+ * dedicated payroll/formasi layouts on their own sizing contracts. */
+@layer utilities {
+    html body .simpeg-app-canvas .simpeg-shell-content main table:where(:not(.payroll-data-table):not(.simpeg-formation-table):not(:has(input, select, textarea, [role='checkbox']))) {
+        table-layout: auto !important;
+        width: 100% !important;
+        min-width: 100%;
+        max-width: none !important;
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main :is(.overflow-x-auto, .simpeg-table-scroll, .simpeg-table-wrap):has(> table) {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        overscroll-behavior-inline: contain;
+        scrollbar-width: thin;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main table:where(:not(.payroll-data-table):not(.simpeg-formation-table):not(:has(input, select, textarea, [role='checkbox']))) :is(th, td) {
+        min-width: 6rem;
+        max-width: none;
+        padding: 0.8rem 1rem !important;
+        vertical-align: middle !important;
+        word-break: normal !important;
+        overflow-wrap: normal !important;
+        line-height: 1.5;
+        border-color: var(--simpeg-border) !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main table:where(:not(.payroll-data-table):not(.simpeg-formation-table):not(:has(input, select, textarea, [role='checkbox']))) th {
+        font-size: 0.75rem !important;
+        font-weight: 500 !important;
+        text-transform: none !important;
+        letter-spacing: normal !important;
+        white-space: nowrap !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main table:where(:not(.payroll-data-table):not(.simpeg-formation-table):not(:has(input, select, textarea, [role='checkbox']))) tbody td {
+        font-size: 0.8125rem !important;
+        font-weight: 400 !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main table td :is(.font-bold, .font-extrabold, .font-semibold) { font-weight: 500 !important; }
+    html body .simpeg-app-canvas .simpeg-shell-content main table :is(td, th):is(.text-right, .text-center, .whitespace-nowrap),
+    html body .simpeg-app-canvas .simpeg-shell-content main table .simpeg-table-token {
+        white-space: nowrap !important;
+        overflow-wrap: normal !important;
+        word-break: normal !important;
+        font-variant-numeric: tabular-nums;
+    }
+    /* Badges are atomic tokens. A year/status must not be split into digits
+       or squeezed by a nested date in a flex container. */
+    html body .simpeg-app-canvas .simpeg-shell-content main table :is(.inline-flex.rounded-full, .inline-flex.rounded-lg, [data-slot='badge']):not(.simpeg-icon-action) {
+        flex: 0 0 auto !important;
+        flex-wrap: nowrap !important;
+        width: max-content !important;
+        min-width: max-content !important;
+        max-width: none !important;
+        white-space: nowrap !important;
+        overflow-wrap: normal !important;
+        word-break: normal !important;
+        font-size: 0.75rem !important;
+        font-weight: 500 !important;
+        line-height: 1.5 !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main table :is(.inline-flex.rounded-full, [data-slot='badge']) > * {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        overflow-wrap: normal !important;
+        word-break: normal !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main table td:has(.simpeg-icon-action) {
+        min-width: 6.5rem !important;
+        width: 6.5rem;
+        white-space: nowrap !important;
+        text-align: right;
+    }
+    /* Icon links must keep a square hit area even when shared link/button
+       styles set width:auto or add padding. Apply to every IconAction. */
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-icon-action {
+        --simpeg-icon-action-size: 2.75rem;
+        display: inline-flex !important;
+        box-sizing: border-box;
+        width: var(--simpeg-icon-action-size) !important;
+        min-width: var(--simpeg-icon-action-size) !important;
+        max-width: var(--simpeg-icon-action-size) !important;
+        height: var(--simpeg-icon-action-size) !important;
+        min-height: var(--simpeg-icon-action-size) !important;
+        max-height: var(--simpeg-icon-action-size) !important;
+        flex: 0 0 var(--simpeg-icon-action-size) !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 0 !important;
+        border-radius: 0.75rem !important;
+        line-height: 1 !important;
+        vertical-align: middle;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-icon-action > svg {
+        display: block;
+        width: 1.125rem !important;
+        height: 1.125rem !important;
+        flex: 0 0 1.125rem !important;
+        margin: 0 !important;
+    }
+    @media (pointer: coarse) {
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-icon-action { --simpeg-icon-action-size: 2.75rem; }
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main table :is(th, td)[colspan] { max-width: none; }
+    html body .simpeg-app-canvas .simpeg-shell-content main table td.text-right.font-mono { font-family: inherit !important; font-variant-numeric: tabular-nums; }
+
+    /* Short values use their content width. Narrative columns receive the
+       remaining space; never cap them and give that space to a number. */
+    html body .simpeg-app-canvas .simpeg-shell-content main table:where(:not(.payroll-data-table):not(.simpeg-formation-table):not(:has(input, select, textarea, [role='checkbox']))) th[data-column="compact"] {
+        width: 1% !important;
+        min-width: 0;
+        white-space: nowrap !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main table .simpeg-table-inline-action {
+        width: auto !important;
+        min-width: 2rem !important;
+        max-width: max-content !important;
+        font-weight: 500 !important;
+    }
+    /* Reports with long course names use explicit column tracks. This also
+       keeps participant buttons from influencing intrinsic table sizing. */
+    html body .simpeg-app-canvas .simpeg-shell-content main table:is(.simpeg-training-cost-table, .simpeg-education-cost-table) {
+        table-layout: fixed !important;
+        min-width: 70rem;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main table.simpeg-education-cost-table { min-width: 84rem; }
+    html body .simpeg-app-canvas .simpeg-shell-content main table:is(.simpeg-training-cost-table, .simpeg-education-cost-table) :is(th, td) { min-width: 0; }
+    .simpeg-report-col-number { width: 3.5rem; }
+    .simpeg-report-col-provider { width: 24%; }
+    .simpeg-report-col-year { width: 5.5rem; }
+    .simpeg-report-col-count { width: 6.5rem; }
+    .simpeg-report-col-money { width: 12rem; }
+    .simpeg-report-col-category { width: 12rem; }
+    .simpeg-report-col-date { width: 9rem; }
+    .simpeg-education-cost-table .simpeg-report-col-provider { width: 16rem; }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-certification-table :is(th, td):nth-child(1) { min-width: 13rem; }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-certification-table :is(th, td):nth-child(2) { min-width: 17rem; }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-certification-table :is(th, td):nth-child(3) { min-width: 12rem; }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-certification-table :is(th, td):nth-child(4) { min-width: 21rem; }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-certification-table :is(th, td):nth-child(5) { min-width: 9rem; }
+    .simpeg-certification-status { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+    .simpeg-certification-expiry { color: var(--simpeg-muted); font-size: 0.75rem; white-space: nowrap; }
+}

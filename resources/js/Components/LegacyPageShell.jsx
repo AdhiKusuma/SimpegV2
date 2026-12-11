@@ -131,7 +131,7 @@ const sectionTabGroups = [
         ],
     },
     {
-        ariaLabel: 'Mutasi kepegawaian',
+        ariaLabel: 'Status dan karier pegawai',
         matches: ['/pengangkatan'],
         items: [
             { href: '/pengangkatan', label: 'Pengangkatan', permission: 'appointments.view' },
@@ -244,13 +244,14 @@ const navigationCatalog = [
         icon: UsersRound,
         items: [
             navItem('/pegawai', 'Data Pegawai', UsersRound, {
-                activePrefixes: ['/pegawai/'],
+                permission: ['employees.view', 'mutations.view'],
+                hrefOptions: ['/pegawai', '/mutasi'],
+                activePrefixes: ['/pegawai/', '/mutasi'],
                 matchDescendants: true,
             }),
-            navItem('/pengangkatan', 'Mutasi Kepegawaian', BriefcaseBusiness, {
-                permission: ['appointments.view', 'mutations.view'],
-                hrefOptions: ['/pengangkatan', '/mutasi'],
-                activePrefixes: ['/pengangkatan', '/mutasi'],
+            navItem('/pengangkatan', 'Status & Karier Pegawai', BriefcaseBusiness, {
+                permission: 'appointments.view',
+                activePrefixes: ['/pengangkatan'],
                 matchDescendants: true,
             }),
             // Satu pintu untuk seluruh data keluarga. Tab Anak, Suami/Istri,
@@ -265,7 +266,7 @@ const navigationCatalog = [
         label: 'Diklat',
         icon: GraduationCap,
         items: [
-            navItem('/biaya-pendidikan', 'Pengembangan Kompetensi', GraduationCap, {
+            navItem('/biaya-pendidikan', 'Kompetensi', GraduationCap, {
                 permission: ['training.view', 'training_costs.view', 'certifications.view'],
                 hrefOptions: ['/biaya-pendidikan', '/diklat', '/sertifikasi'],
                 activePrefixes: ['/diklat', '/biaya-pendidikan', '/sertifikasi'],

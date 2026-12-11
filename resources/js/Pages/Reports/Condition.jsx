@@ -2,10 +2,11 @@ import { Fragment } from 'react';
 import { Head, router } from '@inertiajs/react';
 import ExportDropdown from '../../Components/ExportDropdown';
 import LegacyPageShell from '../../Components/LegacyPageShell';
+import ListSummaryCards from '../../Components/ListSummaryCards';
 import MobileFilterGroup from '../../Components/MobileFilterGroup';
 import SearchableCombobox from '../../Components/SearchableCombobox';
 
-export default function Condition({ ranges, counts, categories, subtotals, offices, filters, year }) {
+export default function Condition({ ranges, counts, categories, subtotals, offices, filters, year, summaryCards = [] }) {
     function submit(event) {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -41,6 +42,8 @@ export default function Condition({ ranges, counts, categories, subtotals, offic
 
                 </form>
             </section>
+            <ListSummaryCards cards={summaryCards} />
+
 
             <section className="simpeg-card overflow-hidden rounded-2xl border shadow-sm">
                 <div className="overflow-x-auto">

@@ -47,6 +47,11 @@ class CutiController extends Controller
 
         $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'cuti');
 
+        $summaryCards = app(\App\Services\ListSummaryService::class)->cards($query, [
+            ['column' => 'cuti.id_cuti', 'label' => 'Riwayat cuti', 'unit' => 'catatan'],
+            ['column' => 'cuti.id_peg', 'label' => 'Pegawai terkait', 'unit' => 'pegawai'],
+            ['column' => 'cuti.jns_cuti', 'label' => 'Jenis cuti', 'unit' => 'jenis'],
+        ]);
         $items = $query->select('cuti.*', 'pegawai.nama as nama_pegawai')->orderByDesc('cuti.tgl_mulai')->orderByDesc('cuti.id_cuti')->paginate(min(max($request->integer('per_page', 10), 1), 50))->withQueryString()->through(fn (TbCuti $item): array => [
             'id_cuti' => $item->id_cuti,
             'id_peg' => $item->id_peg,
@@ -61,6 +66,7 @@ class CutiController extends Controller
 
         return Inertia::render('Cuti/Index', [
             'items' => $items,
+            'summaryCards' => $summaryCards,
             'years' => TbCuti::query()->whereNotNull('tgl_mulai')->selectRaw('YEAR(tgl_mulai) as tahun')->distinct()->orderByDesc('tahun')->pluck('tahun')->values(),
             'leaveTypes' => TbCuti::query()->whereNotNull('jns_cuti')->where('jns_cuti', '<>', '')->distinct()->orderBy('jns_cuti')->pluck('jns_cuti')->values(),
             'offices' => TbKantor::query()->whereIn('level', ['KC', 'KP'])->when($unit !== '', fn (Builder $builder) => $builder->where('kode_kantor_detail', $unit))->orderBy('nama_kantor')->get(['kode_kantor_detail', 'nama_kantor'])->map(fn (TbKantor $office): array => ['kode' => $office->kode_kantor_detail, 'nama' => $office->nama_kantor])->all(),

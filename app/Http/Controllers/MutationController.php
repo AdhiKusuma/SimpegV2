@@ -79,11 +79,15 @@ class MutationController extends Controller
             ->map(fn ($value): string => (string) $value)
             ->values();
 
-        $filterOptions = $office !== ''
-            ? $this->mutationFilterOptions($request, $office, $division)
-            : ['divisions' => [], 'positions' => []];
+        $filterOptions = $this->mutationFilterOptions($request, $office, $division);
 
-        $items = $this->filteredMutationQuery($request, $year, $search, $office, $division, $position, $category, $statusKepeg)
+        $query = $this->filteredMutationQuery($request, $year, $search, $office, $division, $position, $category, $statusKepeg);
+        $summaryCards = app(\App\Services\ListSummaryService::class)->cards($query, [
+            ['column' => 'm.id_mutasi', 'label' => 'Catatan purna / penonaktifan', 'unit' => 'catatan'],
+            ['column' => 'm.id_peg', 'label' => 'Pegawai terkait', 'unit' => 'pegawai'],
+            ['column' => 'm.jns_mutasi', 'label' => 'Jenis mutasi', 'unit' => 'jenis'],
+        ]);
+        $items = $query
             ->select('m.*', 'p.nama as nama_pegawai', 'p.status_kepeg')
             ->orderByDesc('m.tgl_mutasi')
             ->orderByDesc('m.id_mutasi')
@@ -93,6 +97,7 @@ class MutationController extends Controller
 
         return Inertia::render('Mutation/Index', [
             'items' => $items,
+            'summaryCards' => $summaryCards,
             'offices' => $this->mutationFilterOffices($request),
             'divisions' => $filterOptions['divisions'],
             'positions' => $filterOptions['positions'],
@@ -117,10 +122,6 @@ class MutationController extends Controller
 
         $office = $request->string('kantor')->trim()->value();
         $division = $request->string('divisi')->trim()->value();
-
-        if ($office === '') {
-            return response()->json(['divisions' => [], 'positions' => []]);
-        }
 
         return response()->json($this->mutationFilterOptions($request, $office, $division));
     }
@@ -278,9 +279,10 @@ class MutationController extends Controller
         $role = strtolower((string) $request->session()->get('hak_akses'));
         $scopeOffice = $role === 'kepala' ? $request->session()->get('kode_kantor') : null;
 
-        if ($scopeOffice !== null && $office !== $scopeOffice) {
+        if ($scopeOffice !== null && $office !== '' && $office !== $scopeOffice) {
             return ['divisions' => [], 'positions' => []];
         }
+        $office = $scopeOffice ?? $office;
 
         $divisions = TbMasterJabatan::query()
             ->from('tb_master_jabatan as mj')
@@ -291,7 +293,7 @@ class MutationController extends Controller
                     ->from('tb_jabatan as j_filter')
                     ->join('tb_mutasi as m_filter', 'm_filter.id_peg', '=', 'j_filter.id_peg')
                     ->whereColumn('j_filter.kode_jabatan', 'mj.kode_jabatan')
-                    ->where('j_filter.unit_kerja', $office);
+                    ->when($office !== '', fn (QueryBuilder $query) => $query->where('j_filter.unit_kerja', $office));
             })
             ->selectRaw('TRIM(mj.nama_unit_kerja) as value')
             ->distinct()
@@ -318,7 +320,7 @@ class MutationController extends Controller
                         ->from('tb_jabatan as j_filter')
                         ->join('tb_mutasi as m_filter', 'm_filter.id_peg', '=', 'j_filter.id_peg')
                         ->whereColumn('j_filter.kode_jabatan', 'mj.kode_jabatan')
-                        ->where('j_filter.unit_kerja', $office);
+                        ->when($office !== '', fn (QueryBuilder $query) => $query->where('j_filter.unit_kerja', $office));
                 })
                 ->selectRaw('TRIM(mj.nama_jabatan) as value')
                 ->distinct()

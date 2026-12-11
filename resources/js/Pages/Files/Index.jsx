@@ -68,7 +68,7 @@ export default function FilesIndex({ slips, periods = [], filters = {}, isAdmini
                 </div>
                 {slips.data?.length ? <div className="overflow-x-auto">
                     <table className="w-full min-w-[760px] text-left text-sm">
-                        <thead className="simpeg-muted border-b text-xs uppercase tracking-wide"><tr><th className="px-5 py-4">Pegawai</th><th className="px-4 py-4">Periode</th><th className="px-4 py-4">Tanggal gajian</th><th className="px-4 py-4 text-right">Gaji bersih</th><th className="px-5 py-4 text-right">Aksi</th></tr></thead>
+                        <thead className="simpeg-muted border-b text-xs uppercase tracking-wide"><tr><th className="px-5 py-4">Pegawai</th><th className="px-4 py-4">Periode</th><th className="px-4 py-4">Tanggal gajian</th><th className="px-4 py-4 text-right">Gaji bersih</th><th className="px-5 py-4 text-right" data-column="compact">Aksi</th></tr></thead>
                         <tbody className="divide-y">
                             {slips.data.map((slip) => <tr key={`${slip.payroll_import_id}-${slip.employee_id}`} className="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
                                 <td className="px-5 py-4"><span className="simpeg-text block font-semibold">{slip.employee_name}</span><span className="simpeg-muted font-mono text-xs">{slip.employee_id} · {slip.office_name}</span></td>

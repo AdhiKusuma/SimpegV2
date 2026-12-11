@@ -59,10 +59,11 @@ class PayrollTukinExportService
     ): array {
         $real = [];
         $seventyFive = [];
+        $indices = app(PayrollTukinIndexService::class)->forPeriod((int) $import->tahun, (int) $import->bulan);
 
         foreach ($this->sourceQuery($import, $scope, $officeCode)->get() as $entry) {
-            $real[] = $this->project($entry, 'real', $kpi);
-            $seventyFive[] = $this->project($entry, '75', $kpi);
+            $real[] = $this->project($entry, 'real', $kpi, indices: $indices);
+            $seventyFive[] = $this->project($entry, '75', $kpi, indices: $indices);
         }
 
         return ['real' => $real, '75' => $seventyFive];
@@ -219,11 +220,11 @@ class PayrollTukinExportService
         ];
     }
 
-    private function project(object $entry, string $mode, ?float $kpi, bool $referenceWorkbook = true): array
+    private function project(object $entry, string $mode, ?float $kpi, bool $referenceWorkbook = true, ?array $indices = null): array
     {
         $mode = $this->normaliseMode($mode);
         $kpiBasisPoints = $referenceWorkbook
-            ? $this->kpiBasisPoints($kpi ?? $this->indexForEntry($entry))
+            ? $this->kpiBasisPoints($kpi ?? $this->indexForEntry($entry, $indices))
             : max(0, min(10000, (int) round(($kpi ?? self::DEFAULT_KPI) * 10000)));
         $amounts = $this->entryValidator->applyGradeToBaseSalaryForExport([
             'gaji_pokok' => (string) ($entry->gaji_pokok ?? 0),
@@ -347,14 +348,14 @@ class PayrollTukinExportService
         return max(0, min(10500, (int) round($kpi * 10000)));
     }
 
-    private function indexForEntry(object $entry): float
+    private function indexForEntry(object $entry, ?array $indices = null): float
     {
         $period = sprintf('%04d-%02d', (int) ($entry->tahun ?? 0), (int) ($entry->bulan ?? 0));
         $office = trim((string) ($entry->office_code ?? ''));
         // Payroll office codes use six digits; TUKIN uses the branch prefix.
         $branch = preg_match('/^\d{3}(?:\d{3})?$/', $office) ? substr($office, 0, 3) : '';
-        $indices = config('payroll.tukin_indices', []);
-        $index = $indices[$period][$branch] ?? null;
+        $indices ??= app(PayrollTukinIndexService::class)->forPeriod((int) ($entry->tahun ?? 0), (int) ($entry->bulan ?? 0));
+        $index = $indices[$branch] ?? null;
         if ($index === null) {
             // A zero entitlement needs no branch performance assumption.
             if ($this->cents($entry->tunj_kinerja ?? 0) === 0) {

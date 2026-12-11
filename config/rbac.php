@@ -329,6 +329,8 @@ return [
         'reports.education-costs' => 'reports.education',
         'reports.education-costs.export' => 'reports.education',
         'payroll.index' => 'payroll.view',
+        'payroll.tukin-indices.index' => 'payroll.import',
+        'payroll.tukin-indices.update' => 'payroll.import',
         'payroll.master.index' => 'payroll.view',
         'payroll.master.create' => 'payroll.master.edit',
         'payroll.master.store' => 'payroll.master.edit',

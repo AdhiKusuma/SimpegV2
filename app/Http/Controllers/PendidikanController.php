@@ -56,6 +56,11 @@ class PendidikanController extends Controller
             });
 
         $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'pendidikan');
+        $summaryCards = app(\App\Services\ListSummaryService::class)->cards($query, [
+            ['column' => 'edu.id_pendidikan', 'label' => 'Riwayat pendidikan', 'unit' => 'catatan'],
+            ['column' => 'edu.id_peg', 'label' => 'Pegawai terkait', 'unit' => 'pegawai'],
+            ['column' => 'edu.jenjang', 'label' => 'Jenjang pendidikan', 'unit' => 'jenjang'],
+        ]);
 
         $items = $query
             ->select('edu.*', 'p.nama as nama_pegawai', 'k.nama_kantor')
@@ -80,6 +85,7 @@ class PendidikanController extends Controller
             ]);
 
         return Inertia::render('Pendidikan/Index', [
+            'summaryCards' => $summaryCards,
             'items' => $items,
             'years' => $this->years($unit),
             'offices' => $this->offices($unit),

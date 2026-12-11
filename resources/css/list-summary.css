@@ -1,0 +1,20 @@
+@layer utilities {
+    .simpeg-list-summary { margin-bottom: 1.25rem; min-width: 0; }
+    .simpeg-list-summary-caption { font-size: 0.75rem; margin-bottom: 0.65rem; }
+    .simpeg-list-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; }
+    .simpeg-list-summary .simpeg-list-summary-card { min-width: 0; border: 1px solid var(--simpeg-border); border-radius: 0.85rem; padding: 1rem 1.15rem; box-shadow: none !important; }
+    .simpeg-list-summary-heading { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+    .simpeg-list-summary-heading dt { font-size: 0.8125rem; font-weight: 500; }
+    .simpeg-list-summary-icon { display: grid; place-items: center; width: 2rem; height: 2rem; flex-shrink: 0; color: var(--simpeg-link); background: var(--simpeg-primary-soft); border-radius: 0.6rem; }
+    .simpeg-list-summary-card dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; margin-top: 0.5rem; }
+    .simpeg-list-summary-value { color: var(--simpeg-link); font-size: 1.75rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .simpeg-list-summary-unit { font-size: 0.75rem; }
+    .simpeg-list-summary-value--money { font-size: 1.35rem; }
+    @media (max-width: 639px) {
+        .simpeg-list-summary-grid { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+        .simpeg-list-summary .simpeg-list-summary-card { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1rem; }
+        .simpeg-list-summary-heading { flex-direction: row-reverse; justify-content: flex-end; }
+        .simpeg-list-summary-card dd { margin-top: 0; justify-content: flex-end; }
+        .simpeg-list-summary-value { font-size: 1.35rem; }
+    }
+}

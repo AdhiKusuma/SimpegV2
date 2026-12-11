@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import ExportDropdown from '../../Components/ExportDropdown';
 import LegacyPageShell from '../../Components/LegacyPageShell';
+import ListSummaryCards from '../../Components/ListSummaryCards';
 import MobileFilterGroup from '../../Components/MobileFilterGroup';
 import SearchableCombobox from '../../Components/SearchableCombobox';
 
@@ -36,21 +37,27 @@ export default function Formation({ rows, totals, offices, filters }) {
 
                 </form>
             </section>
+            <ListSummaryCards cards={[
+                { label: 'Kuota formasi', value: totals.kuota, unit: 'posisi' },
+                { label: 'Formasi terisi', value: totals.terisi, unit: 'posisi' },
+                { label: 'Sisa formasi', value: totals.sisa, unit: 'posisi' },
+            ]} />
+
 
             <section className="simpeg-report-table overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="overflow-x-auto">
-                    <table className="min-w-[760px] w-full text-left">
+                    <table className="simpeg-formation-table min-w-[760px] w-full text-left">
                         <thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500">
                             <tr><th className="px-5 py-4 text-center font-semibold">No</th><th className="px-5 py-4 font-semibold">Jabatan</th><th className="px-5 py-4 text-center font-semibold">Kuota</th><th className="px-5 py-4 text-center font-semibold">Terisi</th><th className="px-5 py-4 text-center font-semibold">Sisa</th><th className="px-5 py-4 font-semibold">Status formasi</th></tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                            {rows.length === 0 ? <tr><td colSpan="6" className="px-5 py-12 text-center text-sm text-slate-500">Data formasi belum tersedia.</td></tr> : rows.map((row, index) => <tr key={`${row.sumber}-${row.nama_jabatan}-${row.kuota}-${index}`} className={`align-top transition hover:bg-slate-50 ${row.sumber === 'NonMaster' ? 'bg-amber-50/50' : ''}`}>
+                            {rows.length === 0 ? <tr><td colSpan="6" className="px-5 py-12 text-center text-sm text-slate-500">Data formasi belum tersedia.</td></tr> : rows.map((row, index) => <tr key={`${row.sumber}-${row.nama_jabatan}-${row.kuota}-${index}`} data-balance={row.sisa > 0 ? 'under' : row.sisa < 0 ? 'over' : 'filled'} className={`align-top transition hover:bg-slate-50 ${row.sumber === 'NonMaster' ? 'bg-amber-50/50' : ''}`}>
                                 <td className="px-5 py-4 text-center text-sm text-slate-500">{index + 1}.</td>
-                                <td className="px-5 py-4 font-semibold text-slate-800">{row.sumber === 'NonMaster' && <span className="mr-2 text-amber-600" title="Jabatan tidak terdaftar di master" aria-label="Jabatan tidak terdaftar di master">⚠</span>}{row.nama_jabatan}</td>
+                                <td className="formation-position px-5 py-4 font-semibold text-slate-800">{row.nama_jabatan}{row.sumber === 'NonMaster' && <span className="formation-nonmaster" title="Jabatan tidak terdaftar di master">Non-master</span>}</td>
                                 <td className="px-5 py-4 text-center text-sm font-bold text-slate-700">{row.kuota}</td>
-                                <td className="px-5 py-4 text-center text-sm font-bold text-slate-700"><span>{row.terisi}</span>{row.kuota > 0 && <span className="mx-auto mt-2 block h-1.5 max-w-24 overflow-hidden rounded-full bg-slate-200"><span className="block h-full rounded-full bg-blue-600" style={{ width: `${row.persentase}%` }} /></span>}</td>
-                                <td className={`px-5 py-4 text-center text-sm font-bold ${row.sisa < 0 ? 'text-amber-700' : row.sisa > 0 ? 'text-red-600' : 'text-emerald-700'}`}>{row.sisa < 0 ? `+${Math.abs(row.sisa)}` : row.sisa}</td>
-                                <td className="px-5 py-4"><span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${row.sisa > 0 ? 'bg-red-50 text-red-700' : row.sisa < 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>{row.status}</span></td>
+                                <td className="px-5 py-4 text-center text-sm font-bold text-slate-700"><div className="formation-occupancy" title={`${row.terisi} terisi dari ${row.kuota} kuota`}><span className="formation-filled-count">{row.terisi}</span>{row.kuota > 0 && <span className="formation-meter" aria-hidden="true"><span style={{ width: `${row.persentase}%` }} /></span>}</div></td>
+                                <td className="formation-balance px-5 py-4 text-center text-sm">{row.sisa < 0 ? `+${Math.abs(row.sisa)}` : row.sisa}</td>
+                                <td className="px-5 py-4"><span className="formation-status"><span className="formation-status-dot" aria-hidden="true" />{row.status}</span></td>
                             </tr>)}
                         </tbody>
                         <tfoot className="border-t border-slate-100 bg-slate-50 font-bold text-slate-700">

@@ -45,10 +45,16 @@ class SertifikasiController extends Controller
             });
 
         $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'sertifikasi');
+        $summaryCards = app(\App\Services\ListSummaryService::class)->cards($query, [
+            ['column' => 's.id_sertif', 'label' => 'Riwayat sertifikasi', 'unit' => 'catatan'],
+            ['column' => 's.id_peg', 'label' => 'Pegawai tersertifikasi', 'unit' => 'pegawai'],
+            ['column' => 's.sertifikasi', 'label' => 'Jenis sertifikasi', 'unit' => 'jenis'],
+        ]);
 
         $items = $query->select('s.*', 'p.nama as nama_pegawai', 'j.jabatan', 'k.kode_cabang', 'k.nama_kantor')->orderByDesc('s.tgl_sertifikat')->orderByDesc('s.id_sertif')->paginate(min(max($request->integer('per_page', 10), 1), 50))->withQueryString()->through(fn (TbSertifikasi $item): array => $this->present($item));
 
         return Inertia::render('Sertifikasi/Index', [
+            'summaryCards' => $summaryCards,
             'items' => $items,
             'years' => $this->years($unit),
             'types' => $this->types($unit),

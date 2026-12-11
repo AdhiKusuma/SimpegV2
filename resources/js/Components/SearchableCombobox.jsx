@@ -2,16 +2,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
+const defaultOptionValue = (option) => option.value ?? option;
+const defaultOptionLabel = (option) => option.label ?? option;
+
 export default function SearchableCombobox({
     id,
     name,
     label,
     value = '',
-    options = [],
+    options: sourceOptions = [],
     onChange,
-    optionValue = (option) => option.value ?? option,
-    optionLabel = (option) => option.label ?? option,
-    optionDescription,
+    optionValue: sourceOptionValue = defaultOptionValue,
+    optionLabel: sourceOptionLabel = defaultOptionLabel,
+    optionDescription: sourceOptionDescription,
+    emptyLabel,
     placeholder = 'Cari pilihan',
     emptyMessage = 'Pilihan tidak ditemukan.',
     required = false,
@@ -22,6 +26,15 @@ export default function SearchableCombobox({
     searchable = true,
     maxOptions = Infinity,
 }) {
+    const options = useMemo(() => emptyLabel === undefined || required || disabled ? sourceOptions : [
+        { __comboboxAll: true },
+        ...sourceOptions.filter((option) => String(sourceOptionValue(option)) !== ''),
+    ], [sourceOptions, sourceOptionValue, emptyLabel, required, disabled]);
+    const optionValue = (option) => option?.__comboboxAll ? '' : sourceOptionValue(option);
+    const optionLabel = (option) => option?.__comboboxAll ? emptyLabel : sourceOptionLabel(option);
+    const optionDescription = sourceOptionDescription
+        ? (option) => option?.__comboboxAll ? '' : sourceOptionDescription(option)
+        : undefined;
     const [internalValue, setInternalValue] = useState(String(value ?? ''));
     const [query, setQuery] = useState('');
     const [isOpen, setIsOpen] = useState(false);
@@ -35,7 +48,7 @@ export default function SearchableCombobox({
     const filteredOptions = useMemo(() => options.filter((option) => {
         const text = `${optionLabel(option)} ${optionValue(option)} ${optionDescription ? optionDescription(option) : ''}`.toLowerCase();
         return text.includes(query.trim().toLowerCase());
-    }).slice(0, maxOptions), [options, optionLabel, optionValue, query, maxOptions]);
+    }).slice(0, maxOptions + (options[0]?.__comboboxAll ? 1 : 0)), [options, optionLabel, optionValue, query, maxOptions]);
 
     useEffect(() => {
         if (!isControlled) setInternalValue(String(value ?? ''));

@@ -248,6 +248,7 @@ class PayrollController extends Controller
                 'imported_by_name' => $importedByName ?: $payrollImport->imported_by,
             ] : null,
             'canImport' => $this->canImportPayroll($request, $rbac),
+            'canManageTukinIndices' => ! $scope['restricted'] && $this->canImportPayroll($request, $rbac),
             'canEditMaster' => $rbac->can($request, 'payroll.master.edit'),
             'canClearHistory' => $canClearHistory,
             'payrollHistoryCount' => count($historyCleanupPlan['candidates']),
@@ -364,7 +365,6 @@ class PayrollController extends Controller
             'bulan' => ['required', 'integer', 'between:1,12'],
             'office' => ['nullable', 'string', 'max:20'],
             'mode' => ['nullable', 'in:real,75'],
-            'kpi' => ['nullable', 'numeric', 'between:0,1.05'],
         ]);
 
         $scope = $this->officeScope($request);
@@ -382,8 +382,7 @@ class PayrollController extends Controller
             ->orderByDesc('id')
             ->firstOrFail();
 
-        $kpi = isset($validated['kpi']) ? (float) $validated['kpi'] : null;
-        $rowsByMode = $tukin->rowsForImportBothModes($payrollImport, $scope, $officeCode, $kpi);
+        $rowsByMode = $tukin->rowsForImportBothModes($payrollImport, $scope, $officeCode);
         abort_if($rowsByMode['real'] === [], 404, 'Tidak ada data payroll untuk ekspor Tukin pada cakupan tersebut.');
 
         $path = $workbooks->exportTukin($rowsByMode['real'], $rowsByMode['75']);
@@ -435,6 +434,7 @@ class PayrollController extends Controller
         $rows = [['No', 'Kode Kantor', 'Nama Kantor', 'Kode Cabang', 'Jumlah Pegawai', ...array_column($fields, 1)]];
         $totalEmployees = 0;
         $totals = array_fill_keys(array_column($fields, 0), '0.00');
+        $branchDeductions = [];
 
         foreach ($summaryQuery->get() as $summary) {
             $office = $officeIndex->get((string) $summary->office_code);
@@ -452,6 +452,25 @@ class PayrollController extends Controller
                 $totals[$field] = $this->addAmounts($totals[$field], $value);
             }
             $rows[] = $row;
+            $branchCode = trim((string) ($office?->kode_cabang ?? ''));
+            if ($branchCode === '') {
+                $branchCode = preg_match('/^\d{6}$/', (string) $summary->office_code)
+                    ? substr((string) $summary->office_code, 0, 3)
+                    : (string) $summary->office_code;
+            }
+            $branchKey = 'branch:'.$branchCode;
+            if (! isset($branchDeductions[$branchKey])) {
+                $branchOffice = $officeIndex->get($branchCode.'000');
+                $branchDeductions[$branchKey] = [
+                    'code' => $branchCode,
+                    'name' => trim((string) ($branchOffice?->nama_kantor ?: 'Cabang '.$branchCode)),
+                    'amount' => '0.00',
+                ];
+            }
+            $branchDeductions[$branchKey]['amount'] = $this->addAmounts(
+                $branchDeductions[$branchKey]['amount'],
+                (string) $summary->angsuran_kredit,
+            );
         }
 
         if (count($rows) > 1) {
@@ -462,7 +481,19 @@ class PayrollController extends Controller
             $rows[] = $totalRow;
         }
 
-        $content = $xlsxExport->make($rows, 'Rekap Kantor', true);
+        ksort($branchDeductions, SORT_STRING);
+        $creditRows = [['No', 'Kode Cabang', 'Nama Cabang', 'Potongan Kredit (Rp)']];
+        foreach ($branchDeductions as $branch) {
+            $creditRows[] = [count($creditRows), $branch['code'], $branch['name'], (float) $branch['amount']];
+        }
+        if ($branchDeductions !== []) {
+            $creditRows[] = ['TOTAL', '', '', (float) $totals['angsuran_kredit']];
+        }
+
+        $content = $xlsxExport->makeSheets([
+            ['name' => 'Rekap Kantor', 'rows' => $rows, 'withBorders' => true],
+            ['name' => 'Potongan Kredit Cabang', 'rows' => $creditRows, 'withBorders' => true],
+        ]);
         $filename = sprintf('Rekap_Payroll_Kantor_%04d_%02d%s.xlsx', $validated['tahun'], $validated['bulan'], $officeCode !== '' ? '_'.$officeCode : '');
 
         return response()->streamDownload(static function () use ($content): void {

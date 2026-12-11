@@ -63,7 +63,13 @@ class PelanggaranController extends Controller
         $year = preg_match('/^\d{4}$/', $requestedYear) === 1 ? $requestedYear : '';
         $office = $request->string('kantor')->trim()->value();
         $recovery = $request->string('pemulihan')->trim()->value();
-        $items = $this->filteredPenaltyQuery($request, $search, $type, $year, $office, $recovery)
+        $query = $this->filteredPenaltyQuery($request, $search, $type, $year, $office, $recovery);
+        $summaryCards = app(\App\Services\ListSummaryService::class)->cards($query, [
+            ['column' => 'h.id_hukum', 'label' => 'Catatan pelanggaran', 'unit' => 'catatan'],
+            ['column' => 'h.id_peg', 'label' => 'Pegawai terkait', 'unit' => 'pegawai'],
+            ['column' => 'h.hukuman', 'label' => 'Jenis sanksi', 'unit' => 'jenis'],
+        ]);
+        $items = $query
             ->select('h.*', 'p.nama as nama_pegawai', 'k.nama_kantor')
             ->orderByDesc('h.tgl_sk')
             ->orderByDesc('h.id_hukum')
@@ -73,6 +79,7 @@ class PelanggaranController extends Controller
 
         return Inertia::render('Pelanggaran/Index', [
             'items' => $items,
+            'summaryCards' => $summaryCards,
             'types' => self::TYPES,
             'years' => TbHukuman::query()->whereNotNull('tgl_sk')->selectRaw('YEAR(tgl_sk) as tahun')->distinct()->orderByDesc('tahun')->pluck('tahun')->values(),
             'offices' => $this->filterOffices($request),

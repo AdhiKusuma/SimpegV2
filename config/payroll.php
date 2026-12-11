@@ -1,6 +1,8 @@
 <?php
 
 return [
+    // Initial reference values; saved payroll_tukin_indices override these
+    // for the same branch/month in the two-sheet XLSX export only.
     // TUKIN!A3:C31, workbook Gaji November 26 tukin 25%.
     // These are November indices (column C), not prior-month columns G/H
     // or column D, which divides an already fractional index by 100 again.

@@ -67,6 +67,12 @@ class DiklatController extends Controller
 
         $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'diklat');
 
+        $summaryCards = app(\App\Services\ListSummaryService::class)->cards($query, [
+            ['column' => 'd.id_diklat', 'label' => 'Riwayat diklat', 'unit' => 'catatan'],
+            ['column' => 'd.id_peg', 'label' => 'Pegawai peserta', 'unit' => 'pegawai'],
+            ['column' => 'j.unit_kerja', 'label' => 'Kantor peserta', 'unit' => 'kantor'],
+        ]);
+
         $items = $query
             ->select('d.*', 'p.nama as nama_pegawai', 'k.nama_kantor', 'm.pengembangan_sdm as master_diklat_name', 'm.pihak_pelaksana as master_penyelenggara', 'm.tgl_pengembangan_sdm as master_date')
             ->orderByDesc('d.date_reg')
@@ -90,6 +96,7 @@ class DiklatController extends Controller
 
         return Inertia::render('Diklat/Index', [
             'items' => $items,
+            'summaryCards' => $summaryCards,
             'years' => $this->years($unit),
             'trainingTypes' => $this->trainingTypes($unit),
             'offices' => $this->offices($unit),

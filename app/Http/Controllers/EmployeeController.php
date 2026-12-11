@@ -148,6 +148,12 @@ class EmployeeController extends Controller
             });
         }
 
+        $summaryCards = app(\App\Services\ListSummaryService::class)->cards($query, [
+            ['column' => 'p.id_peg', 'label' => 'Total pegawai', 'unit' => 'pegawai'],
+            ['column' => 'j.unit_kerja', 'label' => 'Kantor terwakili', 'unit' => 'kantor'],
+            ['column' => 'p.status_kepeg', 'label' => 'Status kepegawaian', 'unit' => 'jenis status'],
+        ]);
+
         $employees = $query
             ->select([
                 'p.id_peg',
@@ -187,12 +193,11 @@ class EmployeeController extends Controller
             ->orderBy('kode_kantor_detail')
             ->get(['kode_kantor_detail', 'nama_kantor', 'level', 'kode_cabang']);
 
-        $filterOptions = $office !== ''
-            ? $this->employeeFilterOptions($filterOptionsQuery, $division, $selectedOffice)
-            : ['divisions' => [], 'positions' => []];
+        $filterOptions = $this->employeeFilterOptions($filterOptionsQuery, $division, $selectedOffice);
 
         return Inertia::render('Employees/Index', [
             'employees' => $employees,
+            'summaryCards' => $summaryCards,
             'offices' => $offices,
             'divisions' => $filterOptions['divisions'],
             'positions' => $filterOptions['positions'],
@@ -220,10 +225,6 @@ class EmployeeController extends Controller
         $office = $request->string('kantor')->trim()->value();
         $division = $request->string('divisi')->trim()->value();
 
-        if ($office === '') {
-            return response()->json(['divisions' => [], 'positions' => []]);
-        }
-
         $query = $this->baseQuery($tab);
         $role = strtolower((string) $request->session()->get('hak_akses'));
         $unit = $role === 'kepala' ? $request->session()->get('kode_kantor') : null;
@@ -231,17 +232,17 @@ class EmployeeController extends Controller
 
         $selectedOffice = $this->resolveOfficeForFilter($office);
 
-        if (! $selectedOffice) {
+        if ($office !== '' && ! $selectedOffice) {
             return response()->json(['divisions' => [], 'positions' => []]);
         }
 
-        $officeCodes = $this->officeCodesForFilter($selectedOffice, $division);
-
-        if ($officeCodes === []) {
-            return response()->json(['divisions' => [], 'positions' => []]);
+        if ($office !== '') {
+            $officeCodes = $this->officeCodesForFilter($selectedOffice, $division);
+            if ($officeCodes === []) {
+                return response()->json(['divisions' => [], 'positions' => []]);
+            }
+            $query->whereIn('j.unit_kerja', $officeCodes);
         }
-
-        $query->whereIn('j.unit_kerja', $officeCodes);
 
         return response()->json($this->employeeFilterOptions($query, $division, $selectedOffice));
     }

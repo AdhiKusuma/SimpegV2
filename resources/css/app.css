@@ -38,6 +38,11 @@
 @import './workspace-refinement.css';
 @import './light-enterprise.css';
 @import './responsive-universal.css';
+@import './payroll-workspace.css';
+@import './list-summary.css';
+@import './search-dialog-contrast.css';
+@import './formation-table.css';
+@import './table-readability.css';
 
 @source '../js/**/*.jsx';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

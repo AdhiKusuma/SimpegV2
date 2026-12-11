@@ -4,13 +4,14 @@ import { useRef, useState } from 'react';
 import ExportDropdown from '../../Components/ExportDropdown';
 import IconAction from '../../Components/IconAction';
 import LegacyPageShell from '../../Components/LegacyPageShell';
+import ListSummaryCards from '../../Components/ListSummaryCards';
 import MobileFilterGroup from '../../Components/MobileFilterGroup';
 import SearchableCombobox from '../../Components/SearchableCombobox';
 import SelectCombobox from '../../Components/SelectCombobox';
 
 const ALL_DIVISIONS = '__all__';
 
-export default function EmployeesIndex({ employees, offices, divisions, positions, employmentStatuses, years, filters, canManage }) {
+export default function EmployeesIndex({ employees, offices, divisions, positions, employmentStatuses, years, filters, canManage, summaryCards = [] }) {
     const { flash } = usePage().props;
     const [officeValue, setOfficeValue] = useState(String(filters.kantor || ''));
     const [divisionValue, setDivisionValue] = useState(String(filters.divisi || ''));
@@ -33,11 +34,6 @@ export default function EmployeesIndex({ employees, offices, divisions, position
         setDivisionOptions([]);
         setPositionOptions([]);
         optionRequest.current?.abort();
-
-        if (!nextOffice) {
-            setLoadingOptions(false);
-            return;
-        }
 
         const controller = new AbortController();
         optionRequest.current = controller;
@@ -71,7 +67,7 @@ export default function EmployeesIndex({ employees, offices, divisions, position
         setPositionOptions([]);
         optionRequest.current?.abort();
 
-        if (!officeValue || !nextDivision) {
+        if (!nextDivision) {
             setLoadingOptions(false);
             return;
         }
@@ -99,9 +95,7 @@ export default function EmployeesIndex({ employees, offices, divisions, position
         }
     }
 
-    const divisionChoices = officeValue
-        ? [{ value: ALL_DIVISIONS, label: '-- Semua Unit/Divisi --' }, ...divisionOptions]
-        : divisionOptions;
+    const divisionChoices = [{ value: ALL_DIVISIONS, label: 'Semua unit / divisi' }, ...divisionOptions];
 
     function submit(event) {
         event.preventDefault();
@@ -141,8 +135,8 @@ export default function EmployeesIndex({ employees, offices, divisions, position
                                 <div className="simpeg-mobile-filter-search employees-index-filter-search"><label htmlFor="search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">Cari nama / ID pegawai</label><input id="search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" className="h-11 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" /></div>
                                 <div className="employees-index-filter-grid">
                                     <SearchableCombobox id="kantor" name="kantor" label="Kantor / Area" value={officeValue} onChange={changeOffice} options={offices} optionValue={(office) => office.kode_kantor_detail} optionLabel={(office) => office.nama_kantor || office.kode_kantor_detail} optionDescription={(office) => office.level || (/wilayah/i.test(office.nama_kantor || '') ? 'KANWIL' : '')} placeholder="Cari kantor atau area" maxOptions={offices.length} />
-                                    <SearchableCombobox id="employee-division" name="divisi" label="Divisi / Unit Kerja" value={divisionValue} onChange={changeDivision} options={divisionChoices} optionDescription={(option) => option.description || ''} placeholder={!officeValue ? 'Pilih kantor terlebih dahulu' : loadingOptions && divisionChoices.length === 0 ? 'Memuat unit kerja…' : 'Pilih unit/divisi'} disabled={!officeValue || (loadingOptions && divisionChoices.length === 0)} description={officeValue && divisionOptions.length === 0 && !loadingOptions ? 'Belum ada unit/divisi yang terdata untuk kantor ini.' : undefined} />
-                                    <SearchableCombobox id="employee-position" name="jabatan" label="Jabatan" value={positionValue} onChange={setPositionValue} options={positionOptions} placeholder={!officeValue ? 'Pilih kantor terlebih dahulu' : !divisionValue ? 'Pilih unit dulu' : loadingOptions ? 'Memuat jabatan…' : 'Cari jabatan'} disabled={!officeValue || !divisionValue || loadingOptions} />
+                                    <SearchableCombobox id="employee-division" name="divisi" label="Divisi / Unit Kerja" value={divisionValue} onChange={changeDivision} options={divisionChoices} optionDescription={(option) => option.description || ''} placeholder={loadingOptions ? 'Memuat unit kerja…' : 'Pilih unit/divisi'} disabled={loadingOptions} description={divisionOptions.length === 0 && !loadingOptions ? 'Belum ada unit/divisi dalam cakupan ini.' : undefined} />
+                                    <SearchableCombobox id="employee-position" name="jabatan" label="Jabatan" value={positionValue} onChange={setPositionValue} options={positionOptions} placeholder={!divisionValue ? 'Pilih unit dulu' : loadingOptions ? 'Memuat jabatan…' : 'Cari jabatan'} disabled={!divisionValue || loadingOptions} />
                                     <SelectCombobox id="employee-start-year" name="year" label="Tahun mulai kerja" value={filters.year} options={years} emptyLabel="Semua tahun" />
                                     <SelectCombobox id="employee-employment-status" name="status_kepeg" label="Status kepegawaian" value={filters.status_kepeg} options={employmentStatuses} emptyLabel="Semua status" />
 
@@ -153,8 +147,9 @@ export default function EmployeesIndex({ employees, offices, divisions, position
                     </form>
             </div>
 
+            <ListSummaryCards cards={summaryCards} />
             <section className="employees-index-page">
-                <div className="employees-index-table-card"><div className="employees-index-table-scroll simpeg-table-scroll overflow-x-auto"><table className="min-w-full text-left"><thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-4">Pegawai</th><th className="px-5 py-4">TTL</th><th className="px-5 py-4">Jabatan & Unit</th><th className="px-5 py-4">Mulai</th><th className="px-5 py-4">Kontak</th><th className="px-5 py-4 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{employees.data.length === 0 ? <tr><td colSpan="6" className="px-5 py-12 text-center text-sm text-slate-500">Data tidak ditemukan.</td></tr> : employees.data.map((employee) => <tr key={JSON.stringify([employee.id_peg, employee.jabatan, employee.kantor, employee.divisi])} className="align-top transition hover:bg-slate-50"><td className="px-5 py-4"><div className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-bold text-slate-800">{employee.nama || '-'}</span><span className="inline-block shrink-0 whitespace-nowrap rounded bg-slate-100 px-2 py-1 font-mono text-xs text-slate-500">{employee.id_peg}</span></div></td><td className="px-5 py-4 text-sm text-slate-600">{employee.ttl || '-'}</td><td className="px-5 py-4"><span className="block text-sm font-semibold text-slate-800">{employee.jabatan || 'Belum ada jabatan'}</span><span className="mt-1 block text-xs font-semibold text-blue-600">{employee.kantor || '-'}</span>{employee.divisi && <span className="mt-1 block text-xs text-slate-400">{employee.divisi}</span>}</td><td className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">{employee.tmt_kerja || '-'}</td><td className="px-5 py-4 text-sm text-slate-600">{employee.telp || '-'}</td><td className="px-5 py-4"><div className="flex justify-end gap-2"><IconAction variant="view" href={`/pegawai/${encodeURIComponent(employee.id_peg)}?tab=${encodeURIComponent(filters.tab || 'active')}`} label="Detail pegawai" />{canManage && <IconAction href={`/pegawai/${employee.id_peg}/edit`} label="Edit data pegawai" />}</div></td></tr>)}</tbody></table></div></div>
+                <div className="employees-index-table-card"><div className="employees-index-table-scroll simpeg-table-scroll overflow-x-auto"><table className="min-w-full text-left"><thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-4">Pegawai</th><th className="px-5 py-4">TTL</th><th className="px-5 py-4">Jabatan & Unit</th><th className="px-5 py-4">Mulai</th><th className="px-5 py-4">Kontak</th><th className="px-5 py-4 text-right" data-column="compact">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{employees.data.length === 0 ? <tr><td colSpan="6" className="px-5 py-12 text-center text-sm text-slate-500">Data tidak ditemukan.</td></tr> : employees.data.map((employee) => <tr key={JSON.stringify([employee.id_peg, employee.jabatan, employee.kantor, employee.divisi])} className="align-top transition hover:bg-slate-50"><td className="px-5 py-4"><div className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-bold text-slate-800">{employee.nama || '-'}</span><span className="inline-block shrink-0 whitespace-nowrap rounded bg-slate-100 px-2 py-1 font-mono text-xs text-slate-500">{employee.id_peg}</span></div></td><td className="px-5 py-4 text-sm text-slate-600">{employee.ttl || '-'}</td><td className="px-5 py-4"><span className="block text-sm font-semibold text-slate-800">{employee.jabatan || 'Belum ada jabatan'}</span><span className="mt-1 block text-xs font-semibold text-blue-600">{employee.kantor || '-'}</span>{employee.divisi && <span className="mt-1 block text-xs text-slate-400">{employee.divisi}</span>}</td><td className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">{employee.tmt_kerja || '-'}</td><td className="px-5 py-4 text-sm text-slate-600">{employee.telp || '-'}</td><td className="px-5 py-4"><div className="flex justify-end gap-2"><IconAction variant="view" href={`/pegawai/${encodeURIComponent(employee.id_peg)}?tab=${encodeURIComponent(filters.tab || 'active')}`} label="Detail pegawai" />{canManage && <IconAction href={`/pegawai/${employee.id_peg}/edit`} label="Edit data pegawai" />}</div></td></tr>)}</tbody></table></div></div>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-4 text-sm text-slate-500"><span>Menampilkan {employees.from || 0}–{employees.to || 0} dari {employees.total} data</span><div className="flex gap-2"><PageJumpControls paginator={employees} /></div></div>
             </section>
         </LegacyPageShell>

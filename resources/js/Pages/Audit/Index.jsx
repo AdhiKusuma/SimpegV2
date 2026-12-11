@@ -249,7 +249,7 @@ export default function AuditLogIndex({ logs, filters, modules, actions }) {
                                     <th>Waktu</th>
                                     <th>Pelaku</th>
                                     <th>Modul</th>
-                                    <th>Aksi</th>
+                                    <th data-column="compact">Aksi</th>
                                     <th>Deskripsi</th>
                                     <th>Entitas</th>
                                     <th>IP</th>

@@ -34,7 +34,7 @@ export default function OfficeIndex({ offices, filters }) {
                 <div className="overflow-x-auto">
                     <table className="min-w-full text-left">
                         <thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500">
-                            <tr><th className="px-5 py-4">Kode kantor</th><th className="px-5 py-4">Nama kantor</th><th className="px-5 py-4">Alamat</th><th className="px-5 py-4">Pegawai aktif</th><th className="px-5 py-4">Status</th><th className="px-5 py-4 text-right">Aksi</th></tr>
+                            <tr><th className="px-5 py-4">Kode kantor</th><th className="px-5 py-4">Nama kantor</th><th className="px-5 py-4">Alamat</th><th className="px-5 py-4">Pegawai aktif</th><th className="px-5 py-4" data-column="compact">Status</th><th className="px-5 py-4 text-right" data-column="compact">Aksi</th></tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {offices.data.length === 0 ? <tr><td colSpan="6" className="px-5 py-12 text-center text-sm text-slate-500">Data kantor tidak ditemukan.</td></tr> : offices.data.map((office) => <tr key={office.kode_kantor_detail} className="align-top transition hover:bg-slate-50">

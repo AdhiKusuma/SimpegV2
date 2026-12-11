@@ -1,0 +1,51 @@
+/* Compact formasi presentation, scoped to this report's table. */
+@layer utilities {
+    html body .simpeg-app-canvas main .simpeg-report-page .simpeg-formation-table {
+        table-layout: auto !important;
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        min-width: 48rem !important;
+        width: 100% !important;
+        --formation-status-ink: #187448;
+        --formation-status-bg: rgb(22 163 74 / 0.07);
+    }
+    html body .simpeg-app-canvas main .simpeg-report-page .simpeg-formation-table :is(th, td) {
+        padding: 0.7rem 1rem !important;
+        border-inline: 0 !important;
+        border-bottom: 1px solid var(--simpeg-border) !important;
+        vertical-align: middle !important;
+        font-size: 0.8125rem !important;
+        line-height: 1.5;
+        font-weight: 400 !important;
+        overflow-wrap: normal !important;
+        font-variant-numeric: tabular-nums;
+    }
+    html body .simpeg-app-canvas main .simpeg-report-page .simpeg-formation-table th {
+        color: var(--simpeg-muted) !important;
+        background: var(--simpeg-surface-alt) !important;
+        text-transform: none !important;
+        letter-spacing: normal !important;
+        font-weight: 500 !important;
+        white-space: nowrap;
+    }
+    html body .simpeg-app-canvas main .simpeg-report-page .simpeg-formation-table td { color: var(--simpeg-text) !important; }
+    html body .simpeg-app-canvas main .simpeg-report-page .simpeg-formation-table :is(th, td):first-child { width: 3.5rem; color: var(--simpeg-muted) !important; }
+    html body .simpeg-app-canvas main .simpeg-report-page .simpeg-formation-table .formation-position { min-width: 16rem; font-weight: 500 !important; }
+    html body .simpeg-app-canvas main .simpeg-report-page .simpeg-formation-table :is(th, td):nth-child(3),
+    html body .simpeg-app-canvas main .simpeg-report-page .simpeg-formation-table :is(th, td):nth-child(5) { min-width: 5rem; white-space: nowrap; }
+    html body .simpeg-app-canvas main .simpeg-report-page .simpeg-formation-table :is(th, td):nth-child(4) { min-width: 9rem; }
+    .simpeg-formation-table .formation-occupancy { display: flex; justify-content: center; align-items: center; gap: 0.6rem; min-height: 1.75rem; }
+    .simpeg-formation-table .formation-filled-count { min-width: 1.5rem; text-align: right; font-weight: 500; }
+    .simpeg-formation-table .formation-meter { display: block; width: 3rem; height: 0.25rem; border-radius: 1rem; overflow: hidden; background: var(--simpeg-track, #e4e7ec); }
+    .simpeg-formation-table .formation-meter > span { display: block; height: 100%; background: var(--simpeg-primary, #2563eb); border-radius: inherit; }
+    .simpeg-formation-table tr[data-balance='under'] { --formation-status-ink: #b54745; --formation-status-bg: rgb(220 38 38 / 0.06); }
+    .simpeg-formation-table tr[data-balance='over'] { --formation-status-ink: #946200; --formation-status-bg: rgb(217 119 6 / 0.07); }
+    .simpeg-formation-table .formation-status { display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 0.45rem; padding: 0.3rem 0.55rem; background: var(--formation-status-bg); color: var(--formation-status-ink); font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+    .formation-status-dot { width: 0.35rem; height: 0.35rem; flex-shrink: 0; border-radius: 50%; background: currentColor; }
+    html body .simpeg-app-canvas main .simpeg-report-page .simpeg-formation-table .formation-balance { color: var(--formation-status-ink) !important; font-weight: 500 !important; }
+    .simpeg-formation-table .formation-nonmaster { display: block; color: var(--simpeg-muted); font-size: 0.7rem; margin-top: 0.15rem; font-weight: 400; }
+    html body .simpeg-app-canvas main .simpeg-report-page .simpeg-formation-table tfoot td { background: var(--simpeg-surface-alt) !important; color: var(--simpeg-text) !important; font-weight: 600 !important; }
+    html.dark body .simpeg-formation-table tr[data-balance='filled'] { --formation-status-ink: #86d9ac; --formation-status-bg: rgb(22 163 74 / 0.13); }
+    html.dark body .simpeg-formation-table tr[data-balance='under'] { --formation-status-ink: #f4a7a2; --formation-status-bg: rgb(220 38 38 / 0.13); }
+    html.dark body .simpeg-formation-table tr[data-balance='over'] { --formation-status-ink: #ecc276; --formation-status-bg: rgb(217 119 6 / 0.13); }
+}

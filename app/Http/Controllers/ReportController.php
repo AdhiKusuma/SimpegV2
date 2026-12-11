@@ -33,6 +33,11 @@ class ReportController extends Controller
         $filters = $this->nominativeFilters($request);
         $query = $this->nominativeQuery($request, $filters);
         $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'nominative');
+        $summaryCards = app(\App\Services\ListSummaryService::class)->cards($query, [
+            ['column' => 'p.id_peg', 'label' => 'Pegawai aktif', 'unit' => 'pegawai'],
+            ['column' => 'j.unit_kerja', 'label' => 'Kantor terwakili', 'unit' => 'kantor'],
+            ['column' => 'education.jenjang', 'label' => 'Jenjang pendidikan', 'unit' => 'jenjang'],
+        ]);
         $items = $query
             ->select([
                 'p.id_peg',
@@ -51,6 +56,7 @@ class ReportController extends Controller
             ->through(fn ($item, int $index): array => $this->presentNominative($item, $index));
 
         return Inertia::render('Reports/Nominative', [
+            'summaryCards' => $summaryCards,
             'items' => $items,
             'offices' => $this->offices($request),
             'positions' => $this->positions($request),
@@ -108,6 +114,30 @@ class ReportController extends Controller
         }, 'laporan-nominatif-'.now()->format('Ymd_His').'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
+    }
+
+    public function exportNominativeDetail(Request $request, XlsxExportService $xlsxExport, DataImportExportController $details): SymfonyResponse
+    {
+        $this->ensureReportAccess($request);
+        $query = $this->nominativeQuery($request, $this->nominativeFilters($request));
+        app(\App\Services\ListFilterService::class)->apply($request, $query, 'nominative', false);
+
+        $employees = $query
+            ->leftJoin('tb_master_jabatan as detail_master', 'detail_master.kode_jabatan', '=', 'j.kode_jabatan')
+            ->select([
+                'p.*', 'j.jabatan', 'j.unit_kerja', 'k.nama_kantor', 'k.kode_cabang',
+                'detail_master.nama_unit_kerja', 'detail_master.nama_jabatan',
+                'detail_master.level as level_jabatan', 'detail_master.group_jabatan',
+            ])
+            ->distinct()
+            ->orderBy('p.nama')
+            ->get();
+
+        return $details->downloadEmployeeDetails(
+            $employees,
+            $xlsxExport,
+            'Detail_Nominatif_Pegawai_'.now()->format('Ymd_His').'.xlsx',
+        );
     }
 
     public function formation(Request $request): InertiaResponse
@@ -372,7 +402,17 @@ class ReportController extends Controller
             ->leftJoin('tb_kantor as k', 'j.unit_kerja', '=', 'k.kode_kantor_detail')
             ->leftJoin('tb_pendidikan as education', function ($join): void {
                 $join->on('p.id_peg', '=', 'education.id_peg')
-                    ->where('education.status', 'Akhir');
+                    ->where('education.id_pendidikan', '=', function ($latest): void {
+                        // Legacy rows also use "Lulus" or a blank status. Pick
+                        // one latest record consistently for page, filters and exports.
+                        $latest->select('latest_education.id_pendidikan')
+                            ->from('tb_pendidikan as latest_education')
+                            ->whereColumn('latest_education.id_peg', 'p.id_peg')
+                            ->orderByDesc('latest_education.tgl_ijazah')
+                            ->orderByDesc('latest_education.th_lulus')
+                            ->orderByDesc('latest_education.id_pendidikan')
+                            ->limit(1);
+                    });
             })
             ->where('p.status_aktif', 1)
             ->when($filters['jabatan'] !== '', fn (Builder $builder) => $builder->where('j.jabatan', $filters['jabatan']))
@@ -416,6 +456,12 @@ class ReportController extends Controller
             ->where('p.status_aktif', 1);
 
         $this->applyOfficeFilter($employeeQuery, $office);
+
+        $summaryCards = app(\App\Services\ListSummaryService::class)->cards($employeeQuery, [
+            ['column' => 'p.id_peg', 'label' => 'Pegawai aktif', 'unit' => 'pegawai'],
+            ['column' => 'j.unit_kerja', 'label' => 'Kantor terwakili', 'unit' => 'kantor'],
+            ['column' => 'p.status_kepeg', 'label' => 'Status kepegawaian', 'unit' => 'jenis status'],
+        ]);
 
         $employees = $employeeQuery
             ->select(['p.id_peg', 'p.tgl_lhr', 'p.jk', 'p.status_kepeg', 'j.jabatan'])
@@ -517,6 +563,7 @@ class ReportController extends Controller
 
         return [
             'ranges' => self::AGE_RANGES,
+            'summaryCards' => $summaryCards,
             'counts' => $counts,
             'categories' => $categories,
             'subtotals' => $subtotals,

@@ -1024,10 +1024,10 @@ html.dark body .simpeg-search-overlay .simpeg-search-close {
     background-color: transparent !important;
     border: 0 !important;
     box-shadow: none !important;
-    color: var(--simpeg-floating-ink, #F8FAFF) !important;
-    -webkit-text-fill-color: var(--simpeg-floating-ink, #F8FAFF) !important;
-    caret-color: var(--simpeg-floating-ink, #F8FAFF) !important;
-    color-scheme: dark;
+    color: var(--simpeg-text, #1d2939) !important;
+    -webkit-text-fill-color: var(--simpeg-text, #1d2939) !important;
+    caret-color: var(--simpeg-text, #1d2939) !important;
+    color-scheme: inherit;
 }
 
 html.dark body .simpeg-search-overlay .simpeg-search-close kbd {
@@ -2788,7 +2788,7 @@ html body .simpeg-login-page[data-login-appearance='focus'] .simpeg-login-clean-
  * floating dialog. The generic `.simpeg-text` utility can otherwise win for
  * the first completed word when the user types a space. */
 html.dark body .simpeg-app-canvas .simpeg-search-dialog-input > #global-employee-search,
-html body .simpeg-app-canvas:has(.simpeg-sidebar[data-sidebar-color="ink"]) .simpeg-search-dialog-input > #global-employee-search {
+html.dark body .simpeg-app-canvas:has(.simpeg-sidebar[data-sidebar-color="ink"]) .simpeg-search-dialog-input > #global-employee-search {
     color: #F8FAFF !important;
     -webkit-text-fill-color: #F8FAFF !important;
     caret-color: #F8FAFF !important;

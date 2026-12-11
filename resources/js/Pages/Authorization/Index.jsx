@@ -73,11 +73,11 @@ export default function AuthorizationIndex({ pending, filters }) {
                                 <th className="px-5 py-4">ID pegawai</th>
                                 <th className="px-5 py-4">Nama pegawai</th>
                                 <th className="px-5 py-4">Perubahan</th>
-                                <th className="px-5 py-4">Status</th>
+                                <th className="px-5 py-4" data-column="compact">Status</th>
                                 <th className="px-5 py-4">Diajukan oleh</th>
                                 <th className="px-5 py-4">Kantor</th>
-                                <th className="px-5 py-4">Tanggal</th>
-                                <th className="px-5 py-4 text-right">Aksi</th>
+                                <th className="px-5 py-4" data-column="compact">Tanggal</th>
+                                <th className="px-5 py-4 text-center" data-column="compact">Aksi</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -92,7 +92,7 @@ export default function AuthorizationIndex({ pending, filters }) {
                                     <td className="px-5 py-4 text-sm text-slate-700">{item.nama_user || '-'}</td>
                                     <td className="px-5 py-4 text-sm text-slate-700">{item.kantor_pemohon || '-'}</td>
                                     <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">{item.waktu || '-'}</td>
-                                    <td className="px-5 py-4 text-right"><IconAction variant="view" href={`/otorisasi/${item.id_edit}/detail`} label="Lihat detail otorisasi" /></td>
+                                    <td className="px-5 py-4"><div className="flex items-center justify-center"><IconAction variant="view" href={`/otorisasi/${item.id_edit}/detail`} label="Lihat detail otorisasi" /></div></td>
                                 </tr>
                             ))}
                         </tbody>

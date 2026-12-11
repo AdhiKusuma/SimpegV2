@@ -103,6 +103,11 @@ class BiayaPendidikanController extends Controller
         $realizedItems = $this->paginateCollection($realizedRows, $perPage, $request, 'realisasi_page');
 
         return Inertia::render('BiayaPendidikan/Index', [
+            'summaryCards' => [
+                ['label' => 'Kegiatan direncanakan', 'value' => $plannedRows->count(), 'unit' => 'kegiatan'],
+                ['label' => 'Kegiatan terealisasi', 'value' => $realizedRows->count(), 'unit' => 'kegiatan'],
+                ['label' => 'Realisasi biaya', 'value' => $realizedRows->sum('realisasi_biaya'), 'format' => 'currency'],
+            ],
             'items' => $plannedItems,
             'plannedItems' => $plannedItems,
             'realizedItems' => $realizedItems,

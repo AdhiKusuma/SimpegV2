@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -513,6 +514,13 @@ class DataImportExportController extends Controller
                 'mj.nama_jabatan as nama_jabatan',
             )
             ->get();
+
+        return $this->downloadEmployeeDetails($employees, $xlsxExport, 'Export_Detail_Pegawai_'.now()->format('Ymd_His').'.xlsx');
+    }
+
+    /** Shared detail layout. Callers supply an already authorized, filtered set. */
+    public function downloadEmployeeDetails(Collection $employees, XlsxExportService $xlsxExport, string $filename): StreamedResponse
+    {
         $employeeIds = $employees->pluck('id_peg')->filter()->values();
 
         $childrenCounts = $employeeIds->isEmpty()
@@ -589,7 +597,7 @@ class DataImportExportController extends Controller
             ];
         }
 
-        return $this->download($xlsxExport->make($rows, 'Detail Pegawai', true), 'Export_Detail_Pegawai_'.now()->format('Ymd_His').'.xlsx');
+        return $this->download($xlsxExport->make($rows, 'Detail Pegawai', true), $filename);
     }
 
     public function exportEmployeesPdf(Request $request, EmployeePdfService $employeePdf)

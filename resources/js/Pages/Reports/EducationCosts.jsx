@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import ExportDropdown from '../../Components/ExportDropdown';
 import LegacyPageShell from '../../Components/LegacyPageShell';
+import ListSummaryCards from '../../Components/ListSummaryCards';
 import MobileFilterGroup from '../../Components/MobileFilterGroup';
 import SelectCombobox from '../../Components/SelectCombobox';
 
@@ -44,12 +45,27 @@ export default function EducationCosts({ rows, years, filters, totals }) {
 
                 </form>
             </section>
+            <ListSummaryCards cards={[
+                { label: 'Kegiatan pendidikan', value: rows.length, unit: 'kegiatan' },
+                { label: 'Jumlah SDM tercatat', value: totals.peserta, unit: 'peserta' },
+                { label: 'Total biaya pendidikan', value: totals.biaya, format: 'currency' },
+            ]} />
+
 
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="overflow-x-auto">
-                    <table className="min-w-[980px] w-full text-left">
+                    <table className="simpeg-education-cost-table min-w-[980px] w-full text-left">
+                        <colgroup>
+                            <col className="simpeg-report-col-number" />
+                            <col className="simpeg-report-col-category" />
+                            <col />
+                            <col className="simpeg-report-col-provider" />
+                            <col className="simpeg-report-col-date" />
+                            <col className="simpeg-report-col-count" />
+                            <col className="simpeg-report-col-money" />
+                        </colgroup>
                         <thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500">
-                            <tr><th className="px-5 py-4 text-center font-semibold">No</th><th className="px-5 py-4 font-semibold">Kategori pengembangan</th><th className="px-5 py-4 font-semibold">Detail kegiatan</th><th className="px-5 py-4 font-semibold">Penyelenggara</th><th className="px-5 py-4 text-center font-semibold">Tanggal</th><th className="px-5 py-4 text-center font-semibold">Peserta</th><th className="px-5 py-4 text-right font-semibold">Total biaya</th></tr>
+                            <tr><th className="px-5 py-4 text-center font-semibold" data-column="compact">No</th><th className="px-5 py-4 font-semibold">Kategori pengembangan</th><th className="px-5 py-4 font-semibold">Detail kegiatan</th><th className="px-5 py-4 font-semibold">Penyelenggara</th><th className="px-5 py-4 text-center font-semibold" data-column="compact">Tanggal</th><th className="px-5 py-4 text-center font-semibold" data-column="compact">Peserta</th><th className="px-5 py-4 text-right font-semibold">Total biaya</th></tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {rows.length === 0 ? <tr><td colSpan="7" className="px-5 py-12 text-center text-sm text-slate-500">Data rekap tidak ditemukan.</td></tr> : rows.map((row, index) => <tr key={`${row.tanggal_export}-${row.pengembangan_sdm}-${index}`} className="align-top transition hover:bg-slate-50">

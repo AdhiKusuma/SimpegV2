@@ -49,7 +49,7 @@ export default function JabatanIndex({ items, units, positions, filters, canMana
                 <div className="overflow-x-auto">
                     <table className="min-w-full text-left">
                         <thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500">
-                            <tr><th className="px-5 py-4">Pegawai</th><th className="px-5 py-4">Jabatan</th><th className="px-5 py-4">Unit kerja</th><th className="px-5 py-4">Masa jabatan</th><th className="px-5 py-4">SK</th><th className="px-5 py-4">Status</th><th className="px-5 py-4 text-right">Aksi</th></tr>
+                            <tr><th className="px-5 py-4">Pegawai</th><th className="px-5 py-4">Jabatan</th><th className="px-5 py-4">Unit kerja</th><th className="px-5 py-4">Masa jabatan</th><th className="px-5 py-4">SK</th><th className="px-5 py-4" data-column="compact">Status</th><th className="px-5 py-4 text-right" data-column="compact">Aksi</th></tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {items.data.length === 0 ? <tr><td colSpan="7" className="px-5 py-12 text-center text-sm text-slate-500">Data jabatan aktif tidak ditemukan.</td></tr> : items.data.map((item) => <tr key={item.id_jab} className="align-top transition hover:bg-slate-50">

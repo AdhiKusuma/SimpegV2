@@ -53,6 +53,116 @@ class PayrollWorkflowTest extends TestCase
         $this->createSchema();
     }
 
+    public function test_tukin_indices_are_saved_per_branch_month_and_only_change_the_real_export(): void
+    {
+        (require database_path('migrations/2026_12_11_090000_create_payroll_tukin_indices_table.php'))->up();
+        $this->seedPayrollDirectory();
+        DB::table('tb_kantor')->insert(['kode_kantor_detail' => '003000', 'kode_cabang' => '003', 'nama_kantor' => 'Cabang Uji', 'level' => 'KC']);
+        $payload = ['tahun' => 2026, 'bulan' => 11, 'indices' => [
+            ['branch_code' => '000', 'percentage' => '80.25'],
+            ['branch_code' => '003', 'percentage' => '105'],
+        ]];
+        $this->withSession($this->adminSession())->put('/payroll/tukin-indices', $payload)->assertRedirect()->assertSessionHasNoErrors();
+        $indices = app(\App\Services\PayrollTukinIndexService::class);
+        $this->assertSame(0.8025, $indices->forPeriod(2026, 11)['000']);
+        $this->assertSame(1.05, $indices->forPeriod(2026, 11)['003']);
+        $this->assertSame([], $indices->forPeriod(2026, 12));
+        $payload['bulan'] = 12;
+        $payload['indices'] = [['branch_code' => '000', 'percentage' => 0]];
+        $this->withSession($this->adminSession())->put('/payroll/tukin-indices', $payload)->assertSessionHasNoErrors();
+        $this->assertSame(0.0, $indices->forPeriod(2026, 12)['000']);
+        $this->assertSame(0.8025, $indices->forPeriod(2026, 11)['000']);
+
+        $project = new \ReflectionMethod(\App\Services\PayrollTukinExportService::class, 'project');
+        $entry = (object) ['office_code' => '000100', 'tahun' => 2026, 'bulan' => 11, 'tunj_kinerja' => '1000000', 'tgl_gajian' => null];
+        $service = app(\App\Services\PayrollTukinExportService::class);
+        $real = $project->invoke($service, $entry, 'real', null);
+        $credit = $project->invoke($service, $entry, '75', null);
+        $this->assertSame('950625.00', $real['tunj_kinerja']);
+        $this->assertSame('750000.00', $credit['tunj_kinerja']);
+        $this->assertSame('1000000', $entry->tunj_kinerja);
+        // The PDF projection explicitly keeps its existing index contract.
+        $this->assertSame('987500.00', $project->invoke($service, $entry, 'real', 0.95, false)['tunj_kinerja']);
+        $this->assertDatabaseHas('payroll_tukin_indices', ['tahun' => 2026, 'bulan' => 11, 'branch_code' => '000', 'updated_by' => 'test-admin']);
+        $this->withSession($this->adminSession())->get('/payroll/tukin-indices?tahun=2026&bulan=11')
+            ->assertOk()->assertInertia(fn ($page) => $page->component('Payroll/TukinIndices')->where('branches.0.percentage', 80.25));
+    }
+
+    public function test_saved_indices_reach_both_xlsx_sheets_without_changing_regular_export(): void
+    {
+        (require database_path('migrations/2026_12_11_090000_create_payroll_tukin_indices_table.php'))->up();
+        $this->seedPayrollDirectory();
+        Schema::create('tb_pangkat', function (Blueprint $table): void {
+            $table->increments('id_pangkat'); $table->string('id_peg'); $table->string('gol')->nullable();
+        });
+        Schema::table('payroll_entries', fn (Blueprint $table) => $table->decimal('pengembalian_tunj_keluarga', 18, 2)->default(0));
+        $importId = DB::table('payroll_imports')->insertGetId([
+            'tahun' => 2026, 'bulan' => 11, 'source_filename' => 'test.xlsx', 'source_sha256' => str_repeat('a', 64), 'is_current' => true,
+        ]);
+        DB::table('payroll_entries')->insert([
+            'payroll_import_id' => $importId, 'employee_id' => 'TEST-0001', 'office_code' => '000000',
+            'source_row_number' => 1, 'gaji_pokok' => 1000000, 'tunj_kinerja' => 1000000,
+        ]);
+        $regularRows = function (): array {
+            $response = $this->withSession($this->adminSession())->get('/payroll/export?tahun=2026&bulan=11')->assertOk();
+            $path = $response->baseResponse->getFile()->getPathname();
+            try { return SimpleXLSX::parse($path)->rows(); } finally { @unlink($path); }
+        };
+        $before = $regularRows();
+        $this->withSession($this->adminSession())->put('/payroll/tukin-indices', [
+            'tahun' => 2026, 'bulan' => 11, 'indices' => [['branch_code' => '000', 'percentage' => 80]],
+        ])->assertSessionHasNoErrors();
+        // A stale global KPI query must not replace saved branch indices.
+        $response = $this->withSession($this->adminSession())->get('/payroll/export/tukin?tahun=2026&bulan=11&kpi=1.05')->assertOk();
+        $path = $response->baseResponse->getFile()->getPathname();
+        $zip = new ZipArchive;
+        try {
+            $this->assertTrue($zip->open($path));
+            foreach ([1, 2] as $sheet) {
+                $document = new DOMDocument;
+                $document->loadXML($zip->getFromName('xl/worksheets/sheet'.$sheet.'.xml'));
+                $xpath = new DOMXPath($document);
+                $xpath->registerNamespace('m', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+                $value = fn ($cell) => $xpath->evaluate('string(//m:c[@r="'.$cell.'"]/m:v)');
+                $this->assertSame('0.8', $value('AE7'));
+                $this->assertSame('950000', $value('R7'));
+                $this->assertSame('750000', $value('Q7'));
+                $this->assertSame($sheet === 1 ? '1950000' : '1750000', $value('V7'));
+            }
+        } finally { $zip->close(); @unlink($path); }
+        $this->assertSame($before, $regularRows());
+        $this->assertDatabaseHas('payroll_entries', ['payroll_import_id' => $importId, 'tunj_kinerja' => 1000000]);
+    }
+
+    public function test_tukin_indices_reject_invalid_percentages_unknown_branches_and_duplicate_branches(): void
+    {
+        (require database_path('migrations/2026_12_11_090000_create_payroll_tukin_indices_table.php'))->up();
+        $this->seedPayrollDirectory();
+        foreach ([-1, 105.01, 'abc', '95.123', null] as $percentage) {
+            $this->withSession($this->adminSession())->put('/payroll/tukin-indices', [
+                'tahun' => 2026, 'bulan' => 12, 'indices' => [['branch_code' => '000', 'percentage' => $percentage]],
+            ])->assertSessionHasErrors('indices.0.percentage');
+        }
+        $this->withSession($this->adminSession())->put('/payroll/tukin-indices', [
+            'tahun' => 2026, 'bulan' => 12, 'indices' => [['branch_code' => '999', 'percentage' => 95]],
+        ])->assertSessionHasErrors('indices.0.branch_code');
+        $this->withSession($this->adminSession())->put('/payroll/tukin-indices', [
+            'tahun' => 2026, 'bulan' => 12, 'indices' => [
+                ['branch_code' => '000', 'percentage' => 95], ['branch_code' => '000', 'percentage' => 90],
+            ],
+        ])->assertSessionHasErrors('indices.0.branch_code');
+        $this->assertDatabaseCount('payroll_tukin_indices', 0);
+    }
+
+    public function test_office_scoped_accounts_cannot_change_tukin_indices(): void
+    {
+        $this->seedPayrollDirectory();
+        DB::table('tb_user')->where('id_user', 'test-admin')->update(['hak_akses' => 'kepala']);
+        $session = ['id_user' => 'test-admin', 'hak_akses' => 'kepala', 'kode_kantor' => '000000'];
+        $this->withSession($session)->get('/payroll/tukin-indices?tahun=2026&bulan=11')->assertForbidden();
+        $this->withSession($session)->put('/payroll/tukin-indices', ['tahun' => 2026, 'bulan' => 11])->assertForbidden();
+    }
+
     public function test_admin_can_download_preview_import_filter_and_export_payroll(): void
     {
         Storage::fake('local');
@@ -152,6 +262,57 @@ class PayrollWorkflowTest extends TestCase
         $this->assertSame(1, $page->json('props.summaryRows.0.employee_count'));
         $this->assertSame('SIMPEG TEST', $page->json('props.entries.data.0.employee_name'));
         $this->assertSame('SIMPEG ADMIN', $page->json('props.payrollImport.imported_by_name'));
+    }
+
+    public function test_summary_export_adds_credit_deductions_per_branch_with_the_same_filters(): void
+    {
+        $this->seedPayrollDirectory();
+        DB::table('tb_kantor')->insert([
+            ['kode_kantor_detail' => '001000', 'kode_cabang' => '001', 'nama_kantor' => 'Cabang Satu', 'level' => 'KC'],
+            ['kode_kantor_detail' => '001100', 'kode_cabang' => '001', 'nama_kantor' => 'Kas Satu', 'level' => 'KK'],
+            ['kode_kantor_detail' => '002000', 'kode_cabang' => '002', 'nama_kantor' => 'Cabang Dua', 'level' => 'KC'],
+        ]);
+        $importId = DB::table('payroll_imports')->insertGetId([
+            'tahun' => 2026, 'bulan' => 10, 'source_filename' => 'synthetic.xlsx',
+            'source_sha256' => hash('sha256', 'credit-branch-test'), 'is_current' => true,
+        ]);
+        foreach (['000000' => '0.00', '001000' => '100000.25', '001100' => '50000.50', '002000' => '20000.00'] as $office => $credit) {
+            DB::table('payroll_office_summaries')->insert([
+                'payroll_import_id' => $importId, 'office_code' => $office,
+                'employee_count' => 1, 'angsuran_kredit' => $credit,
+            ]);
+        }
+
+        $response = $this->withSession($this->adminSession())->get('/payroll/export/rekap?tahun=2026&bulan=10');
+        $response->assertOk();
+        $workbook = SimpleXLSX::parseData($response->streamedContent());
+        $this->assertNotFalse($workbook);
+        $this->assertSame(['Rekap Kantor', 'Potongan Kredit Cabang'], $workbook->sheetNames());
+        $rows = $workbook->rows(0);
+        $this->assertSame('Kode Kantor', $rows[0][1]);
+        $this->assertCount(6, $rows);
+        $creditColumn = array_search('Angsuran Kredit', $rows[0], true);
+        $this->assertNotFalse($creditColumn);
+        $this->assertEquals(170000.75, $rows[5][$creditColumn]);
+        $credit = $workbook->rows(1);
+        $this->assertSame('000', $credit[1][1]);
+        $this->assertEquals(0, $credit[1][3]);
+        $this->assertSame('001', $credit[2][1]);
+        $this->assertSame('Cabang Satu', $credit[2][2]);
+        $this->assertEquals(150000.75, $credit[2][3]);
+        $this->assertEquals(20000, $credit[3][3]);
+        $this->assertSame('TOTAL', $credit[4][0]);
+        $this->assertEquals(170000.75, $credit[4][3]);
+
+        $filtered = $this->withSession($this->adminSession())->get('/payroll/export/rekap?tahun=2026&bulan=10&office=001100');
+        $filtered->assertOk();
+        $filteredWorkbook = SimpleXLSX::parseData($filtered->streamedContent());
+        $this->assertNotFalse($filteredWorkbook);
+        $filteredCredit = $filteredWorkbook->rows(1);
+        $this->assertCount(3, $filteredCredit);
+        $this->assertSame('001', $filteredCredit[1][1]);
+        $this->assertEquals(50000.50, $filteredCredit[1][3]);
+        $this->assertEquals(50000.50, $filteredCredit[2][3]);
     }
 
     public function test_employee_files_are_limited_to_own_current_payroll_entry(): void

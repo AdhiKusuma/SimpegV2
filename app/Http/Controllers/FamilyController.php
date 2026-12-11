@@ -95,6 +95,11 @@ class FamilyController extends Controller
         }
 
         $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'family');
+        $summaryCards = app(\App\Services\ListSummaryService::class)->cards($query, [
+            ['column' => 'f.'.$definition['key'], 'label' => $definition['label'], 'unit' => 'anggota keluarga'],
+            ['column' => 'f.id_peg', 'label' => 'Pegawai terkait', 'unit' => 'pegawai'],
+            ['column' => 'f.status_hub', 'label' => 'Hubungan keluarga', 'unit' => 'jenis hubungan'],
+        ]);
 
         $items = $query
             ->orderBy($definition['order'], $definition['order'] === 'f.tgl_lhr' ? 'asc' : 'desc')
@@ -108,6 +113,7 @@ class FamilyController extends Controller
         $canRequest = $role === 'user' && app(RbacService::class)->can($request, 'family.request');
 
         return Inertia::render('Family/Index', [
+            'summaryCards' => $summaryCards,
             'type' => $type,
             'label' => $definition['label'],
             'items' => $items,

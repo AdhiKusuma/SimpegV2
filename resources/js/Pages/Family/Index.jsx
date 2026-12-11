@@ -4,6 +4,7 @@ import PageJumpControls from '../../Components/PageJumpControls';
 import { useState } from 'react';
 import ExportDropdown from '../../Components/ExportDropdown';
 import LegacyPageShell from '../../Components/LegacyPageShell';
+import ListSummaryCards from '../../Components/ListSummaryCards';
 import MobileFilterGroup from '../../Components/MobileFilterGroup';
 
 const familyUrlTypes = { children: 'anak', spouses: 'suami-istri', parents: 'orang-tua' };
@@ -14,7 +15,7 @@ const statusStyles = {
     Ditolak: 'border-red-200 bg-red-50 text-red-800',
 };
 
-export default function FamilyIndex({ type, label, items, employee, filters, canManage, canRequest, canDelete, pendingRequests = [] }) {
+export default function FamilyIndex({ type, label, items, employee, filters, canManage, canRequest, canDelete, pendingRequests = [], summaryCards = [] }) {
     const { flash } = usePage().props;
     const [deleteTarget, setDeleteTarget] = useState(null);
     const deleteForm = useForm({ reason: '' });
@@ -71,7 +72,7 @@ export default function FamilyIndex({ type, label, items, employee, filters, can
                 <div className="mt-4 overflow-x-auto rounded-xl bg-white ring-1 ring-amber-100">
                     <table className="min-w-full text-left text-sm">
                         <thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500">
-                            <tr><th className="px-4 py-3">Pengajuan</th><th className="px-4 py-3">Nama</th><th className="px-4 py-3">Diajukan</th><th className="px-4 py-3">Status</th></tr>
+                            <tr><th className="px-4 py-3">Pengajuan</th><th className="px-4 py-3">Nama</th><th className="px-4 py-3">Diajukan</th><th className="px-4 py-3" data-column="compact">Status</th></tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {pendingRequests.map((request) => <tr key={request.id_edit}>
@@ -94,10 +95,12 @@ export default function FamilyIndex({ type, label, items, employee, filters, can
                     </MobileFilterGroup>
                 </form>
             </div>
+            <ListSummaryCards cards={summaryCards} />
+
             <section className="simpeg-table-surface overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="overflow-x-auto">
                     <table className="min-w-full text-left">
-                        <thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-4">Pegawai</th><th className="px-5 py-4">Nama</th><th className="px-5 py-4">TTL</th><th className="px-5 py-4">Hubungan</th><th className="px-5 py-4">Pendidikan / Pekerjaan</th>{canEdit && <th className="px-5 py-4 text-right">Aksi</th>}</tr></thead>
+                        <thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-4">Pegawai</th><th className="px-5 py-4">Nama</th><th className="px-5 py-4">TTL</th><th className="px-5 py-4">Hubungan</th><th className="px-5 py-4">Pendidikan / Pekerjaan</th>{canEdit && <th className="px-5 py-4 text-right" data-column="compact">Aksi</th>}</tr></thead>
                         <tbody className="divide-y divide-slate-100">
                             {items.data.length === 0 ? <tr><td colSpan={canEdit ? 6 : 5} className="px-5 py-12 text-center text-sm text-slate-500">Data tidak ditemukan.</td></tr> : items.data.map((item) => <tr key={item.id} className="align-top transition hover:bg-slate-50"><td className="px-5 py-4"><span className="block font-semibold text-slate-800">{item.nama_pegawai}</span><span className="mt-1 font-mono text-xs text-slate-500">{item.id_peg || '-'}</span></td><td className="px-5 py-4"><span className="block font-bold text-slate-800">{item.nama || '-'}</span>{item.nik && <span className="mt-1 block text-xs text-slate-500">NIK: {item.nik}</span>}</td><td className="px-5 py-4 text-sm text-slate-600">{item.ttl || '-'}</td><td className="px-5 py-4 text-sm text-slate-600">{item.status_hub || '-'}{type === 'children' && item.anak_ke && <span className="mt-1 block text-xs font-semibold text-blue-600">Anak ke-{item.anak_ke}</span>}</td><td className="px-5 py-4 text-sm text-slate-600"><span className="block">{item.pendidikan || '-'}</span><span className="mt-1 block text-xs text-slate-400">{item.pekerjaan || '-'}</span>{type === 'spouses' && item.hp && <span className="mt-1 block text-xs text-slate-400">HP: {item.hp}</span>}</td>{canEdit && <td className="whitespace-nowrap px-5 py-4 text-right"><IconAction href={withUid(`/keluarga/${familyPath}/${item.id}/edit`)} label={canRequest ? 'Ajukan ubah' : 'Edit'} className="mr-2" />{canDelete && <IconAction variant="delete" onClick={() => { setDeleteTarget(item); deleteForm.setData('reason', ''); }} label={canRequest ? 'Ajukan hapus' : 'Hapus'} />}</td>}</tr>)}
                         </tbody>

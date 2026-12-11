@@ -60,6 +60,45 @@ class AdditionalListFiltersTest extends TestCase
         $this->assertCount(1, $workbook->rows(), 'Export should contain only its header when no employees match.');
     }
 
+    public function test_nominative_detail_has_employee_detail_layout_and_respects_report_filters(): void
+    {
+        $employee = DB::table('tb_pegawai')->where('status_aktif', 1)->orderBy('id_peg')->first(['id_peg']);
+        $this->assertNotNull($employee);
+        $query = http_build_query(['search' => $employee->id_peg]);
+        $detailResponse = $this->withSession($this->admin)->get('/laporan/nominatif/export/detail?'.$query)->assertOk();
+        $detail = SimpleXLSX::parseData($detailResponse->streamedContent());
+        $this->assertNotFalse($detail);
+        $this->assertSame(['Detail Pegawai'], $detail->sheetNames());
+        $detailRows = $detail->rows();
+        $this->assertCount(28, $detailRows[0]);
+        $this->assertGreaterThan(1, count($detailRows));
+        $ordinaryResponse = $this->withSession($this->admin)->get('/pegawai/export/detail?'.$query)->assertOk();
+        $ordinary = SimpleXLSX::parseData($ordinaryResponse->streamedContent());
+        $this->assertNotFalse($ordinary);
+        $this->assertSame($ordinary->rows()[0], $detailRows[0]);
+        $reportResponse = $this->withSession($this->admin)->get('/laporan/nominatif/export?'.$query)->assertOk();
+        $report = SimpleXLSX::parseData($reportResponse->streamedContent());
+        $this->assertNotFalse($report);
+        $reportIds = array_column(array_slice($report->rows(), 1), 2);
+        $detailIds = array_column(array_slice($detailRows, 1), 1);
+        sort($reportIds);
+        sort($detailIds);
+        $this->assertSame($reportIds, $detailIds);
+
+        foreach (['jenjang', 'jenis_kelamin', 'kantor', 'jabatan', 'status_kepeg'] as $filter) {
+            $response = $this->withSession($this->admin)->get('/laporan/nominatif/export/detail?'.$filter.'=__no_match__')->assertOk();
+            $workbook = SimpleXLSX::parseData($response->streamedContent());
+            $this->assertNotFalse($workbook);
+            $this->assertCount(1, $workbook->rows());
+        }
+    }
+
+    public function test_nominative_detail_requires_report_access(): void
+    {
+        $this->withSession(['id_user' => 'user-demo', 'hak_akses' => 'user'])
+            ->get('/laporan/nominatif/export/detail')->assertForbidden();
+    }
+
     public function test_invalid_date_range_is_rejected(): void
     {
         $this->withSession($this->admin)->get('/cuti?tanggal_dari=2026-12-31&tanggal_sampai=2026-01-01')

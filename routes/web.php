@@ -69,6 +69,8 @@ Route::middleware('legacy.auth')->group(function () use ($familyTypePattern): vo
     Route::get('/dashboard/cabang', [DashboardController::class, 'branch'])->name('dashboard.cabang');
 
     Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
+    Route::get('/payroll/tukin-indices', [\App\Http\Controllers\PayrollTukinIndexController::class, 'index'])->name('payroll.tukin-indices.index');
+    Route::put('/payroll/tukin-indices', [\App\Http\Controllers\PayrollTukinIndexController::class, 'update'])->name('payroll.tukin-indices.update');
     Route::get('/payroll/edit', [PayrollMasterController::class, 'index'])->name('payroll.master.index');
     Route::get('/payroll/edit/create', [PayrollMasterController::class, 'create'])->name('payroll.master.create');
     Route::post('/payroll/edit', [PayrollMasterController::class, 'store'])->name('payroll.master.store');
@@ -318,6 +320,7 @@ Route::middleware('legacy.auth')->group(function () use ($familyTypePattern): vo
     Route::get('/kantor', [OfficeController::class, 'index'])->name('offices.index');
     Route::get('/kantor/{code}', [OfficeController::class, 'show'])->name('offices.show');
 
+    Route::get('/laporan/nominatif/export/detail', [ReportController::class, 'exportNominativeDetail'])->name('reports.nominative.export.detail');
     Route::get('/laporan/nominatif/export', [ReportController::class, 'exportNominative'])->name('reports.nominative.export');
     Route::get('/laporan/nominatif', [ReportController::class, 'nominative'])->name('reports.nominative');
     Route::get('/laporan/formasi/export', [ReportController::class, 'exportFormation'])->name('reports.formation.export');

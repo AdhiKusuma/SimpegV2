@@ -71,7 +71,7 @@ export default function PengangkatanIndex({ items, years, filters, canManage }) 
                                 <th className="whitespace-nowrap px-6 py-4 font-bold">Pengangkatan</th>
                                 <th className="whitespace-nowrap px-6 py-4 font-bold">Tanggal SK / Masa berlaku</th>
                                 <th className="whitespace-nowrap px-6 py-4 font-bold">Nomor SK</th>
-                                <th className="whitespace-nowrap px-6 py-4 font-bold">Aksi</th>
+                                <th className="whitespace-nowrap px-6 py-4 font-bold" data-column="compact">Aksi</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
