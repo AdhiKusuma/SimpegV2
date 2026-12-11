@@ -163,7 +163,7 @@ export default function Index({ filters, years = [], offices = [], summaryRows =
                 <h2 id="payroll-template-heading" className="simpeg-text font-medium">Template payroll</h2>
                 <p className="simpeg-muted mt-1 text-sm leading-6">Isi template resmi tanpa mengubah susunan kolom, lalu import untuk melihat pratinjau. Nama sheet boleh disesuaikan.</p>
                 </div>
-                <a href="/payroll/template" download className="simpeg-utility inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-medium focus:outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)]">
+                <a href={`/payroll/template?tahun=${filters.tahun}&bulan=${filters.bulan}`} download className="simpeg-utility inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-medium focus:outline-none focus:ring-4 focus:ring-[var(--simpeg-focus-ring)]">
                     <Download aria-hidden="true" className="h-4 w-4" /> Unduh template XLSX
                 </a>
             </section>}

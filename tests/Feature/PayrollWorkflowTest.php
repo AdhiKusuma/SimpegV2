@@ -163,6 +163,114 @@ class PayrollWorkflowTest extends TestCase
         $this->withSession($session)->put('/payroll/tukin-indices', ['tahun' => 2026, 'bulan' => 11])->assertForbidden();
     }
 
+    public function test_import_template_has_database_dropdown_and_preserves_accounts_and_missing_master_values(): void
+    {
+        $this->seedPayrollDirectory();
+        $this->seedSalaryMaster();
+        DB::table('tb_pegawai')->insert([
+            ['id_peg' => 'TEST-0002', 'nama' => 'TANPA MASTER', 'status_kepeg' => 'Kontrak', 'status_aktif' => '1'],
+            ['id_peg' => 'TEST-0003', 'nama' => 'NONAKTIF', 'status_kepeg' => 'Tetap', 'status_aktif' => '0'],
+        ]);
+        foreach (['TEST-0002', 'TEST-0003'] as $id) {
+            DB::table('tb_jabatan')->insert(['id_peg' => $id, 'jabatan' => 'Staf Uji', 'unit_kerja' => '000000', 'status_jab' => 'Aktif']);
+        }
+        $response = $this->withSession($this->adminSession())->get('/payroll/template?tahun=2026&bulan=11');
+        $response->assertOk();
+        $path = $response->baseResponse->getFile()->getPathname();
+        $zip = new ZipArchive;
+        try {
+            $book = SimpleXLSX::parse($path);
+            $this->assertNotFalse($book);
+            $rows = $book->rows(2);
+            $this->assertSame('TEST-0001', $rows[2][0]);
+            $this->assertSame('000000', $rows[2][1]);
+            $this->assertSame('', $rows[2][3]);
+            $this->assertSame('', $rows[2][4]);
+            $this->assertSame('000000', $rows[2][7]);
+            $this->assertSame('Tetap', $rows[2][8]);
+            $this->assertEquals(1200000, $rows[2][13]);
+            $this->assertEquals(0, $rows[2][14]);
+            $this->assertSame('TEST-0002', $rows[3][0]);
+            $this->assertSame('', $rows[3][4]);
+            $this->assertSame('', $rows[3][13]);
+            $this->assertSame('25-11-2026', $rows[1][37]);
+            $this->assertNotContains('TEST-0003', array_column($rows, 0));
+            $exampleRows = $book->rows(1);
+            $this->assertSame('TEST-0001', $exampleRows[2][2]);
+            $this->assertSame('00123456789', $exampleRows[2][4]);
+            $this->assertEquals(1200000, $exampleRows[2][13]);
+            $this->assertEquals(1200000, $exampleRows[2][25]);
+            $this->assertEquals(1200000, $exampleRows[2][32]);
+            $this->assertSame('25-11-2026', $exampleRows[2][35]);
+            $this->assertSame('PANDUAN PENGISIAN TEMPLATE PAYROLL', $exampleRows[4][0]);
+            $this->assertStringContainsString('Referensi Pegawai!AL2', $exampleRows[11][0]);
+            $this->assertTrue($zip->open($path) === true);
+            $workbook = new DOMDocument;
+            $workbook->loadXML($zip->getFromName('xl/workbook.xml'));
+            $xp = new DOMXPath($workbook);
+            $xp->registerNamespace('m', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+            $this->assertSame("'Referensi Pegawai'!\$A\$3:\$A\$4", $xp->evaluate('string(//m:definedName[@name="PayrollEmployeeIds"])'));
+            $rels = new DOMDocument;
+            $rels->loadXML($zip->getFromName('xl/_rels/workbook.xml.rels'));
+            $rid = $xp->query('//m:sheet[@name="Template Import"]')->item(0)->getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+            foreach ($rels->documentElement->childNodes as $rel) {
+                if ($rel instanceof \DOMElement && $rel->getAttribute('Id') === $rid) {
+                    $target = $rel->getAttribute('Target');
+                    $sheetPath = str_starts_with($target, '/') ? ltrim($target, '/') : 'xl/'.$target;
+                }
+            }
+            $sheet = new DOMDocument;
+            $sheet->loadXML($zip->getFromName($sheetPath));
+            $sx = new DOMXPath($sheet);
+            $sx->registerNamespace('m', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+            $this->assertSame('C3:C502', $sx->evaluate('string(//m:dataValidation/@sqref)'));
+            $this->assertSame('PayrollEmployeeIds', $sx->evaluate('string(//m:dataValidation/m:formula1)'));
+            $formula = fn ($cell) => $sx->evaluate('string(//m:c[@r="'.$cell.'"]/m:f)');
+            $this->assertSame('IF($C3="","",SUM(J3,N3:Y3))', $formula('Z3'));
+            $this->assertSame('IF($C3="","",SUM(AA3:AE3))', $formula('AF3'));
+            $this->assertSame('IF($C502="","",Z502-AF502)', $formula('AG502'));
+            $this->assertStringContainsString(',14,FALSE)', $formula('N3'));
+            $this->assertSame('', $formula('E3'));
+            $this->assertSame('', $formula('AH3'));
+            $this->assertSame('IF(LEN("R"&E3)<4,"",MID("R"&E3,2,3))', $formula('D3'));
+            $this->assertSame('IF(LEN("R"&E502)<4,"",MID("R"&E502,2,3))', $formula('D502'));
+            $this->assertStringContainsString("INDEX('Referensi Pegawai'!\$B\$3:\$B\$4", $formula('B3'));
+            $this->assertSame('D3', $sx->evaluate('string(//m:pane/@topLeftCell)'));
+            $this->assertSame('', $formula('C3'));
+            $this->assertSame('1', $xp->evaluate('string(//m:calcPr/@fullCalcOnLoad)'));
+            $exampleXml = new DOMDocument;
+            $exampleXml->loadXML($zip->getFromName('xl/worksheets/sheet2.xml'));
+            $ex = new DOMXPath($exampleXml);
+            $ex->registerNamespace('m', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+            $this->assertSame('C3', $ex->evaluate('string(//m:dataValidation/@sqref)'));
+            $this->assertSame($formula('N3'), $ex->evaluate('string(//m:c[@r="N3"]/m:f)'));
+            $this->assertDatabaseCount('payroll_imports', 0);
+        } finally {
+            $zip->close();
+            @unlink($path);
+        }
+    }
+
+    public function test_import_reference_respects_office_scope_and_latest_active_assignment(): void
+    {
+        $this->seedPayrollDirectory();
+        $this->seedSalaryMaster();
+        DB::table('tb_kantor')->insert(['kode_kantor_detail' => '001000', 'kode_cabang' => '001', 'nama_kantor' => 'Cabang Uji']);
+        DB::table('tb_jabatan')->insert(['id_peg' => 'TEST-0001', 'jabatan' => 'Jabatan Terbaru', 'unit_kerja' => '001000', 'status_jab' => 'Aktif', 'tmt_jabatan' => '2026-02-01']);
+        DB::table('tb_jabatan')->insert(['id_peg' => 'TEST-0001', 'jabatan' => 'Histori Terlambat Input', 'unit_kerja' => '000000', 'status_jab' => 'Aktif', 'tmt_jabatan' => '2025-01-01']);
+        $service = app(\App\Services\PayrollImportReferenceService::class);
+        $this->assertSame([], $service->rows(['restricted' => true, 'codes' => ['000000']]));
+        $scoped = $service->rows(['restricted' => true, 'codes' => ['001000']]);
+        $this->assertCount(1, $scoped);
+        $this->assertSame('Jabatan Terbaru', $scoped[0][6]);
+        $this->assertSame('001000', $scoped[0][1]);
+        $this->assertSame('001000', $scoped[0][7]);
+        $this->assertSame('Tetap', $scoped[0][8]);
+        $this->assertNull($scoped[0][4], 'Master kantor lain tidak boleh bocor dalam template terbatas.');
+        $this->assertSame([], $service->rows(['restricted' => true, 'codes' => []]));
+        $this->assertCount(1, $service->rows(['restricted' => false]));
+    }
+
     public function test_admin_can_download_preview_import_filter_and_export_payroll(): void
     {
         Storage::fake('local');
@@ -175,13 +283,13 @@ class PayrollWorkflowTest extends TestCase
         $this->assertInstanceOf(BinaryFileResponse::class, $template->baseResponse);
         $templatePath = $template->baseResponse->getFile()->getPathname();
         try {
-            $this->assertSame(['Template Import', 'Contoh Pengisian'], $this->workbookSheetNames($templatePath, 2));
+            $this->assertSame(['Template Import', 'Contoh Pengisian', 'Referensi Pegawai'], $this->workbookSheetNames($templatePath, 3));
             $templateWorkbook = SimpleXLSX::parse($templatePath);
             $this->assertNotFalse($templateWorkbook, 'Template import payroll harus dapat dibaca.');
             $exampleSheetIndex = array_search('Contoh Pengisian', $templateWorkbook->sheetNames(), true);
             $this->assertNotFalse($exampleSheetIndex);
             $exampleRows = $templateWorkbook->rows($exampleSheetIndex);
-            $this->assertSame('CONTOH-001', (string) ($exampleRows[2][2] ?? ''));
+            $this->assertSame('TEST-0001', (string) ($exampleRows[2][2] ?? ''));
         } finally {
             @unlink($templatePath);
         }

@@ -241,6 +241,101 @@
         background: var(--simpeg-table-header);
     }
 
+    .payroll-import-page .simpeg-import-step-label {
+        font-weight: 500;
+        letter-spacing: 0.04em;
+    }
+
+    .payroll-import-download {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        border: 1px solid var(--simpeg-primary-border);
+        border-radius: 0.875rem;
+        background: var(--simpeg-primary-soft);
+        padding: 1rem;
+    }
+
+    .payroll-import-guide {
+        display: grid;
+        gap: 1rem;
+        margin: 1.25rem 0;
+        padding: 0;
+        list-style: none;
+        color: var(--simpeg-muted);
+        font-size: 0.8125rem;
+        line-height: 1.6;
+    }
+
+    .payroll-import-guide li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .payroll-import-guide li > div { min-width: 0; }
+    .payroll-import-guide li p + p { margin-top: 0.2rem; }
+
+    .payroll-import-guide-number {
+        display: inline-flex;
+        width: 1.5rem;
+        height: 1.5rem;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--simpeg-card-soft);
+        color: var(--simpeg-muted);
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .payroll-import-details {
+        border-top: 1px solid var(--simpeg-border);
+        padding-top: 0.875rem;
+    }
+
+    .payroll-import-details summary {
+        width: fit-content;
+        cursor: pointer;
+        color: var(--simpeg-muted);
+        font-size: 0.8125rem;
+        line-height: 1.6;
+    }
+
+    .payroll-import-details summary:focus-visible {
+        border-radius: 0.25rem;
+        outline: 2px solid var(--simpeg-primary);
+        outline-offset: 4px;
+    }
+
+    .payroll-import-details[open] summary { margin-bottom: 0.75rem; }
+
+    .payroll-import-page .simpeg-import-dropzone {
+        min-height: 7rem;
+        padding: 1rem;
+    }
+
+    .payroll-import-schedule {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.625rem;
+        color: var(--simpeg-muted);
+        font-size: 0.75rem;
+        line-height: 1.6;
+    }
+
+    @media (max-width: 639px) {
+        .payroll-import-download {
+            align-items: stretch;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .payroll-import-submit { width: 100%; }
+    }
+
     @media (max-width: 767px) {
         .simpeg-import-header {
             align-items: flex-start;

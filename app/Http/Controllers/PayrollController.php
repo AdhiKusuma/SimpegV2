@@ -10,6 +10,8 @@ use App\Models\PayrollOfficeSummary;
 use App\Models\PayrollSalaryMaster;
 use App\Services\NotificationService;
 use App\Services\PayrollEntryValidationService;
+use App\Services\PayrollImportReferenceService;
+use App\Services\PayrollImportTemplateService;
 use App\Services\PayrollPublicationService;
 use App\Services\PayrollTukinExportService;
 use App\Services\PayrollWorkbookService;
@@ -290,10 +292,19 @@ class PayrollController extends Controller
         );
     }
 
-    public function downloadTemplate(Request $request, RbacService $rbac, PayrollWorkbookService $workbooks): BinaryFileResponse
+    public function downloadTemplate(Request $request, RbacService $rbac, PayrollWorkbookService $workbooks, PayrollImportReferenceService $references, PayrollImportTemplateService $templates): BinaryFileResponse
     {
         $this->authorizePayrollImport($request, $rbac);
-        $path = $workbooks->template();
+        $validated = $request->validate([
+            'tahun' => ['nullable', 'integer', 'between:2000,2100'],
+            'bulan' => ['nullable', 'integer', 'between:1,12'],
+        ]);
+        $path = $templates->create(
+            $references->rows($this->officeScope($request)),
+            (int) ($validated['tahun'] ?? now()->year),
+            (int) ($validated['bulan'] ?? now()->month),
+            $workbooks,
+        );
 
         return response()->download($path, 'Template_Import_Payroll.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

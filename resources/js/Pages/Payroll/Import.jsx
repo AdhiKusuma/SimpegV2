@@ -97,7 +97,7 @@ export default function Import({ preview, filters, willRequireApproval = false, 
     return (
         <LegacyPageShell title="Import data payroll">
             <Head title="Import data payroll" />
-            <div className="simpeg-import-page mx-auto max-w-[1400px]">
+            <div className="simpeg-import-page payroll-import-page mx-auto max-w-[1400px]">
                 <header className="simpeg-import-header">
                     <div className="simpeg-import-heading">
                         <Link href="/payroll" className="mb-5 inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 transition hover:text-blue-700"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Kembali ke payroll</Link>
@@ -116,31 +116,41 @@ export default function Import({ preview, filters, willRequireApproval = false, 
 
                 {flash.error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{flash.error}</div>}
 
-                <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2">
                     <section className="simpeg-import-card">
                         <div className="simpeg-import-card-heading">
                             <span className="simpeg-import-card-icon"><FileSpreadsheet className="h-5 w-5" aria-hidden="true" /></span>
-                            <div><p className="simpeg-import-step-label">Langkah 1</p><h2 className="simpeg-text mt-1 text-lg font-bold">Siapkan template</h2><p className="simpeg-muted mt-1 text-sm leading-5">Gunakan template payroll resmi agar kolom dan nominal terbaca konsisten.</p></div>
+                            <div><p className="simpeg-import-step-label">Langkah 1</p><h2 className="simpeg-text mt-1 text-lg font-semibold">Siapkan template</h2><p className="simpeg-muted mt-1 text-sm leading-5">Unduh template, lalu lengkapi data payroll.</p></div>
                         </div>
                         <div className="simpeg-import-card-body">
-                            <div className="simpeg-import-template-card">
+                            <div className="payroll-import-download">
                                 <div className="min-w-0">
-                                    <p className="simpeg-text text-sm font-bold">Format file XLSX</p>
-                                    <ul className="simpeg-import-template-list">
-                                        <li>Nama lembar kerja boleh disesuaikan.</li>
-                                        <li>ID Pegawai menjadi kunci pencocokan data.</li>
-                                        <li>Nominal dan rekening tetap divalidasi sebelum simpan.</li>
-                                    </ul>
+                                    <p className="simpeg-text text-sm font-semibold">Template payroll</p>
+                                    <p className="simpeg-muted mt-1 text-xs leading-5">XLSX · {months[Number(upload.data.bulan) - 1]} {upload.data.tahun}</p>
                                 </div>
-                                <a href="/payroll/template" download className="simpeg-action-primary inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold"><Download className="h-4 w-4" aria-hidden="true" />Unduh template</a>
+                                <a href={`/payroll/template?tahun=${upload.data.tahun}&bulan=${upload.data.bulan}`} download className="simpeg-action-primary inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium"><Download className="h-4 w-4" aria-hidden="true" />Unduh template</a>
                             </div>
+                            <ol className="payroll-import-guide" aria-label="Panduan mengisi template">
+                                <li><span className="payroll-import-guide-number" aria-hidden="true">1</span><div><p className="simpeg-text font-medium">Pilih pegawai di kolom C</p><p>Kantor, unit kerja, status, dan nominal master terisi dari referensi database.</p></div></li>
+                                <li><span className="payroll-import-guide-number" aria-hidden="true">2</span><div><p className="simpeg-text font-medium">Isi rekening di kolom E</p><p>Diisi manual. Kode kantor rekening di D otomatis dari tiga digit awal.</p></div></li>
+                                <li><span className="payroll-import-guide-number" aria-hidden="true">3</span><div><p className="simpeg-text font-medium">Periksa nominal, lalu simpan</p><p>Lengkapi data kosong dan sesuaikan nominal bulanan. Simpan XLSX di Excel agar formula terhitung.</p></div></li>
+                            </ol>
+                            <details className="payroll-import-details">
+                                <summary>Ketentuan &amp; tanggal gajian</summary>
+                                <div className="simpeg-muted space-y-2 text-xs leading-5">
+                                    <p>Tanggal gajian awal tanggal 25 pada periode yang dipilih. Ubah di Referensi Pegawai!AL2 bila perlu.</p>
+                                    <p>Referensi mengikuti database dan akses akun saat diunduh. Unduh ulang bila data master berubah.</p>
+                                    <p>Nama sheet boleh disesuaikan; pertahankan susunan kolom dan sheet referensi. Panduan lengkap tersedia di Contoh Pengisian.</p>
+                                    <p>Nominal dan rekening akan divalidasi pada preview sebelum disimpan.</p>
+                                </div>
+                            </details>
                         </div>
                     </section>
 
                     <section className="simpeg-import-card">
                         <div className="simpeg-import-card-heading">
                             <span className="simpeg-import-card-icon"><UploadCloud className="h-5 w-5" aria-hidden="true" /></span>
-                            <div><p className="simpeg-import-step-label">Langkah 2</p><h2 className="simpeg-text mt-1 text-lg font-bold">Unggah file payroll</h2><p className="simpeg-muted mt-1 text-sm leading-5">Tentukan periode dan pilih file XLSX yang akan diperiksa.</p></div>
+                            <div><p className="simpeg-import-step-label">Langkah 2</p><h2 className="simpeg-text mt-1 text-lg font-semibold">Unggah file payroll</h2><p className="simpeg-muted mt-1 text-sm leading-5">Pilih periode yang sama dengan data pada file.</p></div>
                         </div>
                         <div className="simpeg-import-card-body">
                             <form onSubmit={submitPreview} className="space-y-4">
@@ -156,17 +166,17 @@ export default function Import({ preview, filters, willRequireApproval = false, 
                                         {upload.errors.bulan && <p role="alert" className="mt-1 text-xs text-red-600">{upload.errors.bulan}</p>}
                                     </div>
                                 </div>
-                                <div className="simpeg-card-soft flex items-start gap-3 rounded-xl border p-3">
-                                    <CalendarClock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                                    <div><p className="simpeg-text text-sm font-semibold">Pengiriman otomatis sesuai tanggal gajian</p><p className="simpeg-muted mt-1 text-xs leading-5">Tanggal gajian akan diperiksa terlebih dahulu. Slip dikirim otomatis pukul 08.00 WIB setelah payroll aktif.</p></div>
-                                </div>
                                 <label htmlFor="payroll-file" className={`simpeg-import-dropzone ${upload.data.file_xlsx ? 'simpeg-import-dropzone--selected' : ''}`}>
                                     <span className="simpeg-import-dropzone-icon"><UploadCloud className="h-6 w-6" aria-hidden="true" /></span>
-                                    <span className="min-w-0"><span className="simpeg-import-file-name simpeg-text block text-sm font-bold">{upload.data.file_xlsx?.name || 'Pilih file payroll XLSX dari perangkat'}</span><span className="simpeg-muted mt-1 block text-xs">{upload.data.file_xlsx ? `${(upload.data.file_xlsx.size / 1024 / 1024).toFixed(2)} MB · Siap diperiksa` : 'Format .xlsx · Maksimal 20 MB'}</span></span>
+                                    <span className="min-w-0"><span className="simpeg-import-file-name simpeg-text block text-sm font-medium">{upload.data.file_xlsx?.name || 'Pilih file payroll'}</span><span className="simpeg-muted mt-1 block text-xs">{upload.data.file_xlsx ? `${(upload.data.file_xlsx.size / 1024 / 1024).toFixed(2)} MB · Siap diperiksa` : 'XLSX · Maksimal 20 MB'}</span></span>
                                     <input id="payroll-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required onChange={handleFileChange} className="sr-only" />
                                 </label>
                                 {upload.errors.file_xlsx && <p role="alert" className="text-xs text-red-600">{upload.errors.file_xlsx}</p>}
-                                <button type="submit" disabled={upload.processing} className="simpeg-action-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60"><UploadCloud className="h-4 w-4" aria-hidden="true" />{upload.processing ? 'Memeriksa file…' : 'Periksa dan tampilkan preview'}</button>
+                                <div className="payroll-import-schedule">
+                                    <CalendarClock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                                    <p>Slip dikirim otomatis pukul 08.00 WIB sesuai tanggal gajian, setelah payroll aktif. Tanggal diperiksa saat preview.</p>
+                                </div>
+                                <button type="submit" disabled={upload.processing} className="simpeg-action-primary payroll-import-submit inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"><UploadCloud className="h-4 w-4" aria-hidden="true" />{upload.processing ? 'Memeriksa file…' : 'Periksa dan tampilkan preview'}</button>
                             </form>
                         </div>
                     </section>
