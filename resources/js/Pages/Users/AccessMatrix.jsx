@@ -146,9 +146,9 @@ function RoleModal({ editingRole, permissionCatalog, form, permissionSearch, set
                                 onChange={togglePermissions}
                                 label={term ? 'Pilih hasil' : 'Pilih semua'}
                             />
-                            <label className="simpeg-role-modal__search">
+                            <label className="simpeg-role-modal__search simpeg-search-control">
                                 <Search className="h-4 w-4" aria-hidden="true" />
-                                <input value={permissionSearch} onChange={(event) => setPermissionSearch(event.target.value)} placeholder="Cari permission" />
+                                <input className="simpeg-search-input" aria-label="Cari permission" value={permissionSearch} onChange={(event) => setPermissionSearch(event.target.value)} placeholder="Cari permission" />
                             </label>
                         </div>
                     </div>
@@ -261,9 +261,9 @@ function RoleManagement({ roles, permissionCatalog }) {
 
                 <section className="simpeg-role-table-card">
                     <div className="simpeg-role-toolbar">
-                        <label className="simpeg-role-search">
+                        <label className="simpeg-role-search simpeg-search-control">
                             <Search className="h-4 w-4" aria-hidden="true" />
-                            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari role atau deskripsi" aria-label="Cari role" />
+                            <input className="simpeg-search-input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari role atau deskripsi" aria-label="Cari role" />
                         </label>
                         <span>{formatCount(roles.length)} role terdaftar</span>
                     </div>
@@ -433,7 +433,7 @@ function SpecialAccessMatrix({ available, subjects, selected, matrix }) {
                             <div className={'simpeg-access-matrix__layout' + (searchTerm ? ' is-searching' : '')}>
                                 {!searchTerm && <aside className="simpeg-access-matrix__sidebar"><p className="simpeg-access-matrix__sidebar-title">Kategori menu</p><div className="simpeg-access-matrix__categories">{Object.entries(groups).map(([group, permissions]) => <button key={group} type="button" className={'simpeg-access-matrix__category' + (group === activeGroupName ? ' is-active' : '')} onClick={() => setActiveGroup(group)}><span>{group}</span><span className="simpeg-access-matrix__category-count">{permissions.filter((permission) => form.data.permissions.includes(permission.code)).length}/{permissions.length}</span></button>)}</div></aside>}
                                 <div className="simpeg-access-matrix__content">
-                                    <div className="simpeg-access-matrix__tools"><label className="simpeg-access-matrix__search-field"><span>Cari menu</span><span className="simpeg-access-matrix__search-control"><Search className="simpeg-access-matrix__search-icon" aria-hidden="true" /><input type="search" value={permissionSearch} onChange={(event) => setPermissionSearch(event.target.value)} placeholder="Nama menu atau kategori" /></span></label></div>
+                                    <div className="simpeg-access-matrix__tools"><label className="simpeg-access-matrix__search-field"><span>Cari menu</span><span className="simpeg-access-matrix__search-control simpeg-search-control"><Search className="simpeg-access-matrix__search-icon" aria-hidden="true" /><input className="simpeg-search-input" aria-label="Cari menu" type="search" value={permissionSearch} onChange={(event) => setPermissionSearch(event.target.value)} placeholder="Nama menu atau kategori" /></span></label></div>
                                     <div className="simpeg-access-matrix__table-scroll"><table className="simpeg-access-matrix__table"><thead><tr><th>Menu</th><th>Akses</th></tr></thead>{visibleGroups.map(([group, permissions]) => <tbody key={group}><tr className="simpeg-access-matrix__table-group"><th colSpan="2"><span>{group}</span></th></tr>{permissions.map((permission) => { const checked = form.data.permissions.includes(permission.code); return <tr key={permission.code} className={checked ? 'is-checked' : ''}><th>{permission.label}</th><td><input type="checkbox" checked={checked} onChange={(event) => togglePermission(permission.code, event.target.checked)} className="simpeg-access-matrix__checkbox" /></td></tr>; })}</tbody>)}</table></div>
                                 </div>
                             </div>

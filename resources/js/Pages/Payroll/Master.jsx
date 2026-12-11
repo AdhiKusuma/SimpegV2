@@ -1,11 +1,12 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowUpRight, Banknote, CalendarClock, FileSpreadsheet, Search, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Banknote, CalendarClock, FileSpreadsheet, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ExportDropdown from '../../Components/ExportDropdown';
 import IconAction from '../../Components/IconAction';
 import LegacyPageShell from '../../Components/LegacyPageShell';
 import MobileFilterGroup from '../../Components/MobileFilterGroup';
 import SelectCombobox from '../../Components/SelectCombobox';
+import SearchField from '../../Components/SearchField';
 import { formatRupiah } from '../../lib/payrollMoney';
 
 function pageLabel(label) {
@@ -157,11 +158,7 @@ export default function Master({ masters, masterCount = 0, filters = {}, canEdit
             <section className="simpeg-card mb-5 rounded-2xl border p-4 shadow-sm sm:p-5">
                 <form onSubmit={search} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid min-w-0 gap-4">
                     <MobileFilterGroup id="payroll-master-mobile-filters" activeCount={Number(Boolean(filters.search))}>
-                        <label className="simpeg-mobile-filter-search simpeg-input flex min-h-11 min-w-0 items-center gap-2 rounded-xl border px-3">
-                            <Search aria-hidden="true" className="simpeg-subtle h-4 w-4 shrink-0" />
-                            <span className="sr-only">Cari pegawai</span>
-                            <input name="search" defaultValue={filters.search || ''} placeholder="Cari nama atau ID pegawai" className="simpeg-text min-w-0 flex-1 bg-transparent text-sm outline-none" />
-                        </label>
+                        <SearchField id="payroll-master-search" name="search" label="Cari pegawai" defaultValue={filters.search || ''} placeholder="Cari nama atau ID pegawai" />
 
                     </MobileFilterGroup>
 

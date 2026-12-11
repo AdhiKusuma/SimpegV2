@@ -1,0 +1,70 @@
+/* A composite search field has one surface and one focus indicator. */
+@layer utilities {
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 0.625rem !important;
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0 !important;
+        height: 2.75rem !important;
+        min-height: 2.75rem !important;
+        margin: 0 !important;
+        padding: 0 0.875rem !important;
+        border: 1px solid var(--simpeg-border, #d7e0eb) !important;
+        border-radius: 0.625rem !important;
+        background: var(--simpeg-input, #fff) !important;
+        color: var(--simpeg-text, #173459) !important;
+        box-shadow: none !important;
+        outline: none !important;
+        letter-spacing: normal !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control:focus-within {
+        border-color: #7ba6e1 !important;
+        outline: 2px solid #7ba6e1 !important;
+        outline-offset: 2px !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control > svg {
+        position: static !important;
+        display: block !important;
+        flex: 0 0 1.125rem !important;
+        width: 1.125rem !important;
+        height: 1.125rem !important;
+        margin: 0 !important;
+        transform: none !important;
+        color: var(--simpeg-subtle, #718198) !important;
+        pointer-events: none;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control > input.simpeg-search-input,
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control > input.simpeg-search-input:is(:focus, :focus-visible) {
+        display: block !important;
+        flex: 1 1 0% !important;
+        box-sizing: border-box !important;
+        width: 0 !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        color: var(--simpeg-text, #173459) !important;
+        -webkit-text-fill-color: var(--simpeg-text, #173459) !important;
+        font-size: 0.875rem !important;
+        font-weight: 400 !important;
+        line-height: 1.5 !important;
+        letter-spacing: normal !important;
+        outline: none !important;
+        box-shadow: none !important;
+        --tw-ring-shadow: 0 0 #0000;
+        --tw-ring-offset-shadow: 0 0 #0000;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control > input.simpeg-search-input::placeholder {
+        color: var(--simpeg-subtle, #718198) !important;
+        -webkit-text-fill-color: var(--simpeg-subtle, #718198) !important;
+        opacity: 1;
+    }
+}

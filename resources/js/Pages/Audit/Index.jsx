@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import LegacyPageShell from '../../Components/LegacyPageShell';
 import MobileFilterGroup from '../../Components/MobileFilterGroup';
 import SelectCombobox from '../../Components/SelectCombobox';
+import SearchField from '../../Components/SearchField';
 
 const roleLabels = {
     admin: 'Admin',
@@ -217,13 +218,7 @@ export default function AuditLogIndex({ logs, filters, modules, actions }) {
                 <section className="simpeg-audit-filter-card simpeg-filter-shell" aria-label="Filter audit log">
                     <form onSubmit={applyFilters} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel simpeg-audit-filter-grid">
                         <MobileFilterGroup id="audit-mobile-filters" activeCount={Object.values(form).filter((value) => String(value || '').trim() !== '').length}>
-                            <div className="simpeg-audit-search-field">
-                                <label htmlFor="audit-search">Cari aktivitas</label>
-                                <div className="simpeg-audit-search-control">
-                                    <Search className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                                    <input id="audit-search" type="search" value={form.search || ''} onChange={(event) => updateField('search', event.target.value)} placeholder="Pelaku, deskripsi, entitas" />
-                                </div>
-                            </div>
+                            <SearchField id="audit-search" label="Cari aktivitas" value={form.search || ''} onChange={(event) => updateField('search', event.target.value)} placeholder="Pelaku, deskripsi, entitas" />
                             <SelectCombobox id="audit-module" label="Modul" value={form.module || ''} options={modules.map((module) => ({ value: module, label: module }))} emptyLabel="Semua modul" placeholder="Semua modul" onChange={(value) => updateField('module', value)} />
                             <SelectCombobox id="audit-action" label="Aksi" value={form.action || ''} options={actions.map((action) => ({ value: action, label: action }))} emptyLabel="Semua aksi" placeholder="Semua aksi" onChange={(value) => updateField('action', value)} />
                             <div className="simpeg-audit-date-field">

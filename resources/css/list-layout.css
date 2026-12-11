@@ -97,7 +97,7 @@ html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filt
     grid-column: 1 !important;
 }
 
-html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid :is(input:not([type='hidden']), select, [role='combobox']) {
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid :is(input:not([type='hidden']):not(.simpeg-search-input), select, [role='combobox']) {
     box-sizing: border-box !important;
     width: 100% !important;
     min-width: 0 !important;
@@ -122,7 +122,7 @@ html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filt
     -webkit-text-fill-color: #718198 !important;
     opacity: 1;
 }
-html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid :is(input, [role='combobox']):focus-visible {
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid :is(input:not(.simpeg-search-input), [role='combobox']):focus-visible {
     outline: 2px solid #7ba6e1 !important;
     outline-offset: 2px !important;
 }
