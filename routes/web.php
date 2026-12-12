@@ -132,6 +132,7 @@ Route::middleware('legacy.auth')->group(function () use ($familyTypePattern): vo
     Route::get('/pegawai', [EmployeeController::class, 'index'])->name('employees.index');
     Route::get('/pegawai/export', [DataImportExportController::class, 'exportEmployees'])->name('employees.export');
     Route::get('/pegawai/export/detail', [DataImportExportController::class, 'exportEmployeesDetail'])->name('employees.export.detail');
+    Route::get('/pegawai/export/import', [DataImportExportController::class, 'exportEmployeesImport'])->name('employees.export.import');
     Route::get('/pegawai/export/pdf', [DataImportExportController::class, 'exportEmployeesPdf'])->name('employees.export.pdf');
     Route::get('/pegawai/filter-options', [EmployeeController::class, 'filterOptions'])->name('employees.filter-options');
     Route::get('/pegawai/create', [EmployeeController::class, 'create'])->name('employees.create');

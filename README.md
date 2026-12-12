@@ -255,6 +255,22 @@ Import pegawai tersedia dari menu Data Pegawai > Import Excel. Gunakan template 
 
 Repository ini berisi aplikasi SIMPEG Refactor mandiri; deploy dengan document root diarahkan ke folder `public/`.
 
+## Efisiensi template payroll dan pembersihan preview
+
+Template import payroll menulis baris worksheet melalui file sementara, sehingga seluruh baris dan salinan sheet contoh tidak ditahan di RAM sekaligus. File sementara dibersihkan setelah workbook selesai dibuat, termasuk saat proses gagal. Dropdown, formula, header, dan referensi database tetap mengikuti alur import yang sama.
+
+Statistik masa kerja dan pendidikan dashboard dihitung dengan agregasi SQL. Hasilnya tetap membaca database terbaru dan mengikuti filter kantor; tidak ada penundaan pembaruan akibat cache lintas request.
+
+Upload foto pegawai/profil baru otomatis diperkecil maksimal 600 piksel pada sisi terpanjang dan dikompres ke WebP jika GD server mendukungnya. Server tanpa encoder WebP tetap menyimpan JPEG; `PROFILE_PHOTO_FORMAT=jpeg` juga tersedia sebagai mode kompatibilitas. JPG, PNG, GIF, dan WebP diterima sebagai input. Foto lama tetap dapat dibaca dan tidak dikonversi massal. Pengajuan perubahan foto tetap mengikuti proses persetujuan yang sama.
+
+Scheduler menjalankan `imports:prune-previews --execute --hours=24 --batch=500` setiap hari pukul 03.30 menurut zona waktu aplikasi. Pastikan cron Laravel `schedule:run` yang sudah digunakan server tetap aktif. Pembersihan hanya mencakup file XLSX bernama UUID di direktori preview import yang ditentukan; file kurang dari 24 jam, subdirektori, dokumen pegawai, dan riwayat payroll tidak dihapus. Tidak ada migration tambahan untuk perubahan ini.
+
+Untuk memeriksa kandidat tanpa menghapus file:
+
+```bash
+php artisan imports:prune-previews
+```
+
 ## Deploy
 
 Deployment menggunakan release terpisah dan symlink `current`. Dengan pola ini, folder repository bukan document root, file `.env` dan data runtime tidak ikut tertimpa, serta release baru tidak diaktifkan sebelum dependency dan struktur Laravel lolos pemeriksaan.

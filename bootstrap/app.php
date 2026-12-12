@@ -43,6 +43,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $schedule->command('audit:prune --execute --batch=1000')
             ->dailyAt('03:00')
             ->withoutOverlapping(10);
+        $schedule->command('imports:prune-previews --execute --hours=24 --batch=500')
+            ->dailyAt('03:30')
+            ->withoutOverlapping(10);
         $schedule->command('payroll:dispatch-publications --limit=100')
             ->everyMinute()
             ->withoutOverlapping(10);

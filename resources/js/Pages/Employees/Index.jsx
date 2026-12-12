@@ -115,6 +115,7 @@ export default function EmployeesIndex({ employees, offices, divisions, position
                 </div>
                 <div className="employees-index-export-box" aria-label="Aksi data pegawai">
                     <ExportDropdown items={[
+                        { href: withFilters('/pegawai/export/import'), label: 'Export pegawai (format import)' },
                         { href: withFilters('/pegawai/export'), label: 'Export XLSX' },
                         { href: withFilters('/pegawai/export/detail'), label: 'Export detail XLSX' },
                         { href: withFilters('/pegawai/export/pdf'), label: 'Cetak / simpan PDF', target: '_blank' },

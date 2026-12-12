@@ -13,6 +13,7 @@ use App\Models\Legacy\TbPendidikan;
 use App\Models\Legacy\TbSertifikasi;
 use App\Models\Legacy\TbSuamiIstri;
 use App\Services\EmployeePdfService;
+use App\Services\EmployeeImportTemplateService;
 use App\Services\ImportPreviewService;
 use App\Services\XlsxExportService;
 use App\Services\XlsxImportService;
@@ -86,7 +87,10 @@ class DataImportExportController extends Controller
     /** @var array<string, array<int, string>> */
     private array $tableColumns = [];
 
-    public function __construct(private readonly XlsxImportService $xlsxImport) {}
+    public function __construct(
+        private readonly XlsxImportService $xlsxImport,
+        private readonly EmployeeImportTemplateService $employeeImportTemplate,
+    ) {}
 
     public function form(Request $request, string $resource, ?string $type = null): Response
     {
@@ -494,6 +498,50 @@ class DataImportExportController extends Controller
         }
 
         return $this->download($xlsxExport->make($rows, 'Pegawai', true), 'Export_Pegawai_'.now()->format('Ymd_His').'.xlsx');
+    }
+
+    /**
+     * Export current employee data using the exact first-sheet contract read
+     * by EmployeeController::parseEmployeeImport(). The ordinary employee
+     * export above remains unchanged for existing consumers.
+     */
+    public function exportEmployeesImport(Request $request, XlsxExportService $xlsxExport): StreamedResponse
+    {
+        $this->ensureStaff($request);
+        $rows = [];
+
+        foreach ($this->employeeExportQuery($request)->get() as $item) {
+            $rows[] = [
+                $item->id_peg,
+                $item->nik,
+                $item->nama,
+                $item->tempat_lhr,
+                $this->dateText($item->tgl_lhr),
+                $item->agama,
+                $item->jk,
+                $item->gol_darah,
+                $item->status_nikah,
+                $item->status_kepeg,
+                $item->alamat,
+                $item->telp,
+                $item->email,
+                $this->dateText($item->tmt_kerja),
+                $this->dateText($item->tgl_pensiun),
+                $item->bpjstk,
+                $item->bpjskes,
+            ];
+        }
+
+        $content = $xlsxExport->makeImportData(
+            $this->employeeImportTemplate->headers(),
+            $rows,
+            $this->employeeImportTemplate->title(),
+            $this->employeeImportTemplate->examples(),
+            $this->employeeImportTemplate->lists(),
+            $this->employeeImportTemplate->validations(),
+        );
+
+        return $this->download($content, 'Export_Import_Pegawai_'.now()->format('Ymd_His').'.xlsx');
     }
 
     /**

@@ -10,7 +10,7 @@ use RuntimeException;
 class ProfileImageService
 {
     /**
-     * Normalize a profile image to a small JPEG before it is persisted.
+     * Resize and encode a profile image as WebP, with JPEG compatibility fallback.
      *
      * The original upload is never copied to the application storage. This
      * keeps profile photos predictable even when the source is a large PNG or
@@ -42,15 +42,16 @@ class ProfileImageService
             throw new RuntimeException('Canvas foto profil tidak dapat dibuat.');
         }
 
-        // JPEG tidak menyimpan transparansi. Latar putih menjaga PNG/GIF tetap
-        // terbaca dan menghindari area hitam pada foto dengan alpha channel.
+        // Preserve the existing white-background appearance in both formats.
         $white = imagecolorallocate($canvas, 255, 255, 255);
         imagefill($canvas, 0, 0, $white);
         imagecopyresampled($canvas, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
 
         $directory = rtrim($directory, DIRECTORY_SEPARATOR);
         File::ensureDirectoryExists($directory, 0755);
-        $filename = $baseName.'.jpg';
+        $useWebp = strtolower((string) config('uploads.profile_photo.format', 'webp')) === 'webp'
+            && function_exists('imagewebp') && (gd_info()['WebP Support'] ?? false);
+        $filename = $baseName.($useWebp ? '.webp' : '.jpg');
         $destination = $directory.DIRECTORY_SEPARATOR.$filename;
         $temporary = tempnam(sys_get_temp_dir(), 'simpeg-profile-');
         if ($temporary === false) {
@@ -63,10 +64,12 @@ class ProfileImageService
             $saved = false;
 
             for ($currentQuality = $quality; $currentQuality >= 55; $currentQuality -= 5) {
-                if (! imagejpeg($canvas, $temporary, $currentQuality)) {
+                $encoded = $useWebp ? imagewebp($canvas, $temporary, $currentQuality) : imagejpeg($canvas, $temporary, $currentQuality);
+                if (! $encoded) {
                     continue;
                 }
 
+                clearstatcache(true, $temporary);
                 $saved = true;
                 if ((int) filesize($temporary) <= $targetBytes || $currentQuality === 55) {
                     break;
@@ -97,6 +100,7 @@ class ProfileImageService
             'image/jpeg' => @imagecreatefromjpeg($path),
             'image/png' => @imagecreatefrompng($path),
             'image/gif' => @imagecreatefromgif($path),
+            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
             default => false,
         };
     }

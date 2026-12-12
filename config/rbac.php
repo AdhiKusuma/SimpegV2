@@ -129,6 +129,7 @@ return [
         'employees.photo' => 'employees.view',
         'employees.export' => 'employees.view',
         'employees.export.detail' => 'employees.view',
+        'employees.export.import' => 'employees.view',
         'employees.export.pdf' => 'employees.view',
         'employees.create' => 'employees.manage',
         'employees.store' => 'employees.manage',

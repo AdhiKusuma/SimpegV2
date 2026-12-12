@@ -20,6 +20,8 @@ class PayrollImportTemplateService
     {
         $path = $workbooks->template();
         $zip = new ZipArchive;
+        $streams = [];
+        $scratch = [];
         try {
             if ($zip->open($path) !== true) {
                 throw new RuntimeException('Template payroll tidak dapat dibuka.');
@@ -52,13 +54,16 @@ class PayrollImportTemplateService
                 throw new RuntimeException('Sheet template atau contoh payroll tidak tersedia.');
             }
             $template = $this->xml($zip, $sourcePath);
-            $ref = clone $template;
             $xp = $this->xpath($template);
             $data = $xp->query('/m:worksheet/m:sheetData')->item(0);
             $styleRow = $xp->query('m:row[@r="3"]', $data)->item(0);
             $styleRow = $styleRow ? clone $styleRow : null;
             $this->clearRows($template);
-            $this->clearRows($ref);
+            $ref = clone $template;
+            $templateRows = $this->rowStream();
+            $streams[] = $templateRows;
+            $referenceRows = $this->rowStream();
+            $streams[] = $referenceRows;
             $refXp = $this->xpath($ref);
             $refData = $refXp->query('/m:worksheet/m:sheetData')->item(0);
             $this->text($this->cell($ref, $refData, 1, 'A'), 'REFERENSI PEGAWAI');
@@ -66,10 +71,16 @@ class PayrollImportTemplateService
             $this->text($this->cell($ref, $refData, 1, 'AL'), 'Tanggal gajian (ubah sesuai periode)');
             $date = sprintf('25-%02d-%04d', $month, $year);
             $this->text($this->cell($ref, $refData, 2, 'AL'), $date);
+            $referenceNotes = [
+                4 => 'Identitas: data pegawai dan jabatan aktif. Nominal: master payroll tersimpan. Rekening diisi manual.',
+                5 => 'Nominal kosong berarti master payroll belum tersedia. Isi sebelum import.',
+                6 => 'Edit nominal bulanan di Template Import, simpan Excel, lalu unggah sesuai periode.',
+                7 => 'Masa kerja tidak diisi otomatis. Jumlah keluarga mengikuti data keluarga, bukan dasar perhitungan tunjangan.',
+            ];
             $numeric = array_merge(range(9, 12), range(13, 24), range(26, 30));
             foreach ($employees as $index => $employee) {
                 $rowNumber = $index + 3;
-                $this->row($ref, $refData, $rowNumber, $styleRow);
+                $row = $this->row($ref, $refData, $rowNumber, $styleRow);
                 foreach ($employee as $col => $value) {
                     $cell = $this->cell($ref, $refData, $rowNumber, $this->column($col + 1));
                     if ($value !== null && in_array($col, $numeric, true)) {
@@ -79,16 +90,24 @@ class PayrollImportTemplateService
                         $this->text($cell, (string) ($value ?? ''));
                     }
                 }
+                if (isset($referenceNotes[$rowNumber])) {
+                    $this->text($this->cell($ref, $refData, $rowNumber, 'AL'), $referenceNotes[$rowNumber]);
+                }
+                $this->writeRow($ref, $row, $referenceRows);
             }
-            $this->text($this->cell($ref, $refData, 4, 'AL'), 'Identitas: data pegawai dan jabatan aktif. Nominal: master payroll tersimpan. Rekening diisi manual.');
-            $this->text($this->cell($ref, $refData, 5, 'AL'), 'Nominal kosong berarti master payroll belum tersedia. Isi sebelum import.');
-            $this->text($this->cell($ref, $refData, 6, 'AL'), 'Edit nominal bulanan di Template Import, simpan Excel, lalu unggah sesuai periode.');
-            $this->text($this->cell($ref, $refData, 7, 'AL'), 'Masa kerja tidak diisi otomatis. Jumlah keluarga mengikuti data keluarga, bukan dasar perhitungan tunjangan.');
+            foreach ($referenceNotes as $number => $note) {
+                if ($number > count($employees) + 2) {
+                    $cell = $this->cell($ref, $refData, $number, 'AL');
+                    $this->text($cell, $note);
+                    $this->writeRow($ref, $cell->parentNode, $referenceRows);
+                }
+            }
             $lastReference = max(3, count($employees) + 2);
             $lastInput = max(502, count($employees) + 102);
             $lookup = "'Referensi Pegawai'!\$A\$3:\$AJ\$$lastReference";
+            $exampleRow = null;
             for ($rowNumber = 3; $rowNumber <= $lastInput; $rowNumber++) {
-                $this->row($template, $data, $rowNumber, $styleRow);
+                $row = $this->row($template, $data, $rowNumber, $styleRow);
                 for ($col = 1; $col <= 36; $col++) {
                     $column = $this->column($col);
                     $cell = $this->cell($template, $data, $rowNumber, $column);
@@ -123,6 +142,8 @@ class PayrollImportTemplateService
                     $cell->appendChild($expression);
                     $cell->appendChild($template->createElementNS(self::NS, 'v', ''));
                 }
+                if ($rowNumber === 3) { $exampleRow = clone $row; }
+                $this->writeRow($template, $row, $templateRows);
             }
             $this->text($this->cell($template, $data, 1, 'A'), 'DATA PEGAWAI');
             $this->dimension($template, 'A1:AJ'.$lastInput);
@@ -141,13 +162,20 @@ class PayrollImportTemplateService
                 $this->insertBeforeTail($template, $validation);
             }
             $this->addReferenceMetadata($workbook, $relations, $types, $lastReference);
-            $example = $this->example($template, $employees, $date);
-            foreach (['xl/workbook.xml' => $workbook, 'xl/_rels/workbook.xml.rels' => $relations, '[Content_Types].xml' => $types, 'xl/styles.xml' => $styles, $sourcePath => $template, $examplePath => $example, 'xl/worksheets/payroll-reference.xml' => $ref] as $part => $doc) {
+            $example = $this->example($template, $exampleRow, $employees, $date);
+            foreach (['xl/workbook.xml' => $workbook, 'xl/_rels/workbook.xml.rels' => $relations, '[Content_Types].xml' => $types, 'xl/styles.xml' => $styles, $examplePath => $example] as $part => $doc) {
                 if (! $zip->addFromString($part, $doc->saveXML(), ZipArchive::FL_OVERWRITE)) {
                     throw new RuntimeException('Template payroll tidak dapat disimpan.');
                 }
             }
-            $zip->close();
+            foreach ([$sourcePath => [$template, $templateRows], 'xl/worksheets/payroll-reference.xml' => [$ref, $referenceRows]] as $part => [$layout, $rows]) {
+                $file = $this->worksheetFile($layout, $rows);
+                $scratch[] = $file;
+                if (! $zip->addFile($file, $part)) {
+                    throw new RuntimeException('Template payroll tidak dapat disimpan.');
+                }
+            }
+            if (! $zip->close()) { throw new RuntimeException('Template payroll tidak dapat disimpan.'); }
             return $path;
         } catch (\Throwable $exception) {
             if ($zip->status === ZipArchive::ER_OK) {
@@ -155,7 +183,56 @@ class PayrollImportTemplateService
             }
             @unlink($path);
             throw $exception;
+        } finally {
+            foreach ($streams as $stream) { fclose($stream); }
+            foreach ($scratch as $file) { @unlink($file); }
         }
+    }
+
+    /** @return resource */
+    private function rowStream()
+    {
+        $stream = tmpfile();
+        if ($stream === false) { throw new RuntimeException('File sementara payroll tidak dapat dibuat.'); }
+        return $stream;
+    }
+
+    private function writeRow(DOMDocument $doc, DOMElement $row, $stream): void
+    {
+        $this->write($stream, $doc->saveXML($row));
+        $row->parentNode->removeChild($row);
+    }
+
+    private function write($stream, string $value): void
+    {
+        $length = strlen($value);
+        for ($offset = 0; $offset < $length; $offset += $written) {
+            $written = fwrite($stream, substr($value, $offset));
+            if ($written === false || $written === 0) { throw new RuntimeException('File sementara payroll tidak dapat ditulis.'); }
+        }
+    }
+
+    private function worksheetFile(DOMDocument $layout, $rows): string
+    {
+        $data = $this->xpath($layout)->query('/m:worksheet/m:sheetData')->item(0);
+        $marker = $layout->createComment('simpeg-payroll-streamed-rows');
+        $data->appendChild($marker);
+        [$before, $after] = explode('<!--simpeg-payroll-streamed-rows-->', $layout->saveXML(), 2);
+        $data->removeChild($marker);
+        $file = tempnam(sys_get_temp_dir(), 'simpeg-payroll-sheet-');
+        if ($file === false) { throw new RuntimeException('File sementara payroll tidak dapat dibuat.'); }
+        $output = fopen($file, 'wb');
+        if ($output === false) { @unlink($file); throw new RuntimeException('File sementara payroll tidak dapat dibuka.'); }
+        try {
+            $this->write($output, $before);
+            rewind($rows);
+            if (stream_copy_to_stream($rows, $output) === false) { throw new RuntimeException('Isi sheet payroll tidak dapat disimpan.'); }
+            $this->write($output, $after);
+            return $file;
+        } catch (\Throwable $exception) {
+            @unlink($file);
+            throw $exception;
+        } finally { fclose($output); }
     }
 
     /** Text input format preserves leading zeros in manually entered accounts. */
@@ -171,16 +248,12 @@ class PayrollImportTemplateService
         return $id;
     }
 
-    private function example(DOMDocument $template, array $employees, string $date): DOMDocument
+    private function example(DOMDocument $template, DOMElement $exampleRow, array $employees, string $date): DOMDocument
     {
         $example = clone $template;
         $xp = $this->xpath($example);
         $data = $xp->query('/m:worksheet/m:sheetData')->item(0);
-        foreach (iterator_to_array($xp->query('m:row', $data)) as $row) {
-            if ((int) $row->getAttribute('r') > 3) {
-                $data->removeChild($row);
-            }
-        }
+        $data->appendChild($example->importNode($exampleRow, true));
         // Prefer a complete saved master for the worked example; all candidates
         // already belong to the downloader's allowed employee scope.
         $sample = $employees[0] ?? null;

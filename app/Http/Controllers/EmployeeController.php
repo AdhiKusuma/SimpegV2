@@ -17,6 +17,7 @@ use App\Models\Legacy\TbSertifikasi;
 use App\Models\Legacy\TbSuamiIstri;
 use App\Models\Legacy\TbUser;
 use App\Services\EmployeeAccessService;
+use App\Services\EmployeeImportTemplateService;
 use App\Services\ImportPreviewService;
 use App\Services\ProfileImageService;
 use App\Services\XlsxExportService;
@@ -42,29 +43,10 @@ class EmployeeController extends Controller
 
     private const EMPLOYMENT_STATUS_OPTIONS = ['Tetap', 'Calon Pegawai', 'Kontrak', 'Outsourcing'];
 
-    private const IMPORT_HEADERS = [
-        'ID Pegawai (Wajib)',
-        'NIK',
-        'Nama Lengkap',
-        'Tempat Lahir',
-        'Tgl Lahir (DD-MM-YY)',
-        'Agama',
-        'Jenis Kelamin',
-        'Gol Darah',
-        'Status Nikah',
-        'Status Kepegawaian',
-        'Alamat',
-        'No Telp',
-        'Email',
-        'TMT Kerja (DD-MM-YY)',
-        'Tgl Pensiun (DD-MM-YY - Opsional)',
-        'No BPJS TK',
-        'No BPJS Kes',
-    ];
-
     public function __construct(
         private readonly ProfileImageService $profileImages,
         private readonly EmployeeAccessService $employeeAccess,
+        private readonly EmployeeImportTemplateService $employeeImportTemplate,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -344,23 +326,11 @@ class EmployeeController extends Controller
         $this->ensureAdmin($request);
 
         $content = $xlsxExport->makeTemplate(
-            self::IMPORT_HEADERS,
-            'Template Import Pegawai',
-            [['CONTOH-001', '1234567890123456', 'Contoh Nama Pegawai', 'Semarang', '20-11-1990', 'Islam', 'Laki-laki', 'O', 'Belum Menikah', 'Tetap', 'Jl. Contoh No. 1', '081234567890', 'contoh@example.com', '20-11-2025', '-', '123456789012', '123456789012']],
-            [
-                'agama' => ['title' => 'Agama', 'values' => ['Islam', 'Protestan', 'Katolik', 'Hindu', 'Budha', 'KongHuCu']],
-                'jenis_kelamin' => ['title' => 'Jenis kelamin', 'values' => ['Laki-laki', 'Perempuan']],
-                'gol_darah' => ['title' => 'Golongan darah', 'values' => ['-', 'A', 'B', 'AB', 'O']],
-                'status_nikah' => ['title' => 'Status pernikahan', 'values' => ['Menikah', 'Belum Menikah', 'Janda', 'Duda']],
-                'status_kepegawaian' => ['title' => 'Status kepegawaian', 'values' => ['Tetap', 'Calon Pegawai', 'Kontrak', 'Outsourcing']],
-            ],
-            [
-                ['column' => 'F', 'list' => 'agama'],
-                ['column' => 'G', 'list' => 'jenis_kelamin'],
-                ['column' => 'H', 'list' => 'gol_darah'],
-                ['column' => 'I', 'list' => 'status_nikah'],
-                ['column' => 'J', 'list' => 'status_kepegawaian'],
-            ],
+            $this->employeeImportTemplate->headers(),
+            $this->employeeImportTemplate->title(),
+            $this->employeeImportTemplate->examples(),
+            $this->employeeImportTemplate->lists(),
+            $this->employeeImportTemplate->validations(),
         );
 
         return response()->streamDownload(static function () use ($content): void {
@@ -898,7 +868,7 @@ class EmployeeController extends Controller
 
         $paths = [public_path('uploads/pegawai/'.$filename)];
         if (pathinfo($filename, PATHINFO_EXTENSION) === '') {
-            foreach (['jpg', 'jpeg', 'png', 'gif'] as $extension) {
+            foreach (['jpg', 'jpeg', 'png', 'gif', 'webp'] as $extension) {
                 $paths[] = public_path('uploads/pegawai/'.$filename.'.'.$extension);
             }
         }
@@ -970,7 +940,7 @@ class EmployeeController extends Controller
         }
 
         $normalisedHeader = array_map(fn (string $value): string => $this->normaliseImportHeader($value), $header);
-        $expectedHeader = array_map(fn (string $value): string => $this->normaliseImportHeader($value), self::IMPORT_HEADERS);
+        $expectedHeader = array_map(fn (string $value): string => $this->normaliseImportHeader($value), $this->employeeImportTemplate->headers());
         if ($normalisedHeader !== $expectedHeader) {
             throw ValidationException::withMessages(['file_xlsx' => 'Header XLSX tidak sesuai Template_Import_Pegawai_V2.xlsx. Unduh template resmi lalu isi tanpa mengubah nama kolom.']);
         }
@@ -1170,7 +1140,7 @@ class EmployeeController extends Controller
             'email' => ['required', 'email', 'max:64'],
             'bpjstk' => ['nullable', 'string', 'max:12', SimpegFieldRules::DIGITS_ONLY],
             'bpjskes' => ['nullable', 'string', 'max:12', SimpegFieldRules::DIGITS_ONLY],
-            'foto' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif', 'max:'.(int) config('uploads.profile_photo.max_upload_kb', 1024)],
+            'foto' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:'.(int) config('uploads.profile_photo.max_upload_kb', 1024)],
         ];
         $rules['id_peg'] = array_values(array_filter($rules['id_peg']));
 

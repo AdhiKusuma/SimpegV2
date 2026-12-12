@@ -58,6 +58,39 @@ class XlsxExportService
         array $lists = [],
         array $validations = [],
     ): string {
+        return $this->makeImportWorkbook($headers, [], $sheetName, $examples, $lists, $validations);
+    }
+
+    /**
+     * Build a workbook whose first sheet contains real rows that can be sent
+     * back through the matching import parser. Supporting example and lookup
+     * sheets follow the same structure as the regular import template.
+     *
+     * @param array<int, string> $headers
+     * @param array<int, array<int, mixed>> $rows
+     * @param array<int, array<int, mixed>> $examples
+     * @param array<string, array<int, mixed>|array{title?: string, values: array<int, mixed>}> $lists
+     * @param array<int, array{column: string, list: string, sqref?: string, prompt?: string}> $validations
+     */
+    public function makeImportData(
+        array $headers,
+        array $rows,
+        string $sheetName,
+        array $examples = [],
+        array $lists = [],
+        array $validations = [],
+    ): string {
+        return $this->makeImportWorkbook($headers, $rows, $sheetName, $examples, $lists, $validations);
+    }
+
+    private function makeImportWorkbook(
+        array $headers,
+        array $dataRows,
+        string $sheetName,
+        array $examples,
+        array $lists,
+        array $validations,
+    ): string {
         $headers = array_values($headers);
         $listDefinitions = $this->normaliseListDefinitions($lists);
         $definedNames = [];
@@ -111,7 +144,7 @@ class XlsxExportService
         $sheets = [
             [
                 'name' => $sheetName,
-                'rows' => [$headers],
+                'rows' => array_merge([$headers], array_map('array_values', $dataRows)),
                 'withBorders' => true,
                 'validations' => $templateValidations,
             ],

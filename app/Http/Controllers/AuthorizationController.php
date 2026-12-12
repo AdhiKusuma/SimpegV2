@@ -460,7 +460,7 @@ class AuthorizationController extends Controller
             $directory = public_path('uploads/pegawai');
             File::ensureDirectoryExists($directory, 0755);
             $extension = strtolower(pathinfo($pendingName, PATHINFO_EXTENSION));
-            abort_unless(in_array($extension, ['jpg', 'jpeg', 'png', 'gif'], true), 422);
+            abort_unless(in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true), 422);
             $safeId = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $pending->id_peg);
             $newPhoto = 'foto_'.$safeId.'_'.now()->format('YmdHisv').'_'.Str::lower(Str::random(6)).'.'.$extension;
             File::copy(Storage::disk('local')->path($pendingPath), $directory.'/'.$newPhoto);

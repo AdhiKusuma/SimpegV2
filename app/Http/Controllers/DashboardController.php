@@ -206,26 +206,23 @@ class DashboardController extends Controller
 
     private function tenureStats(?string $unit): array
     {
-        return collect($this->tenureRanges())->map(function (array $range, string $key) use ($unit): array {
-            $query = TbPegawai::query()
-                ->from('tb_pegawai as p')
-                ->join('tb_jabatan as j', 'p.id_peg', '=', 'j.id_peg')
-                ->where('p.status_aktif', 1)
-                ->where('j.status_jab', 'Aktif')
-                ->whereNotNull('p.tmt_kerja');
+        $ranges = $this->tenureRanges();
+        $query = $this->activeEmployeeQuery($unit)->whereNotNull('p.tmt_kerja');
+        foreach (array_values($ranges) as $index => $range) {
+            $bounds = $range['max'] === null
+                ? 'TIMESTAMPDIFF(YEAR, p.tmt_kerja, CURDATE()) >= ?'
+                : 'TIMESTAMPDIFF(YEAR, p.tmt_kerja, CURDATE()) BETWEEN ? AND ?';
+            $query->selectRaw('COUNT(DISTINCT CASE WHEN '.$bounds.' THEN p.id_peg END) as tenure_'.$index,
+                $range['max'] === null ? [$range['min']] : [$range['min'], $range['max']]);
+        }
+        $totals = $query->toBase()->first();
 
-            $query->whereRaw(
-                $range['max'] === null
-                    ? 'TIMESTAMPDIFF(YEAR, p.tmt_kerja, CURDATE()) >= ?'
-                    : 'TIMESTAMPDIFF(YEAR, p.tmt_kerja, CURDATE()) BETWEEN ? AND ?',
-                $range['max'] === null ? [$range['min']] : [$range['min'], $range['max']],
-            );
-            $this->applyUnitFilter($query, $unit);
-
+        return collect($ranges)->map(function (array $range, string $key) use ($ranges, $totals): array {
+            $index = array_search($key, array_keys($ranges), true);
             return [
                 'key' => $key,
                 'label' => $range['label'],
-                'value' => $query->distinct()->count('p.id_peg'),
+                'value' => (int) ($totals->{'tenure_'.$index} ?? 0),
                 'tone' => $range['tone'],
             ];
         })->values()->all();
@@ -442,31 +439,20 @@ class DashboardController extends Controller
     private function educationStats(?string $unit): array
     {
         $levels = ['S3', 'S2', 'S1', 'D4', 'D3', 'D2', 'D1', 'SMA', 'SMK', 'SMP', 'SD'];
-        $rank = array_flip($levels);
-        $highest = [];
-
-        $rows = $this->activeEmployeeQuery($unit)
+        $cases = implode(' ', array_map(static fn (int $rank): string => 'WHEN ? THEN '.$rank, array_keys($levels)));
+        // Rank once per employee in SQL; duplicate active assignments must not
+        // multiply employees or make a lower education level replace a higher one.
+        $highest = $this->activeEmployeeQuery($unit)
             ->leftJoin('tb_pendidikan as edu', 'edu.id_peg', '=', 'p.id_peg')
-            ->select(['p.id_peg', 'edu.jenjang'])
-            ->orderBy('p.id_peg')
-            ->orderBy('edu.id_pendidikan')
+            ->select('p.id_peg')
+            ->selectRaw('MIN(CASE UPPER(TRIM(edu.jenjang)) '.$cases.' ELSE '.count($levels).' END) as level_rank', $levels)
+            ->groupBy('p.id_peg')
             ->toBase();
-
-        $rows->chunk(500, function ($chunk) use (&$highest, $rank): void {
-            foreach ($chunk as $row) {
-                $id = (string) $row->id_peg;
-                $highest[$id] ??= null;
-                $level = strtoupper(trim((string) $row->jenjang));
-
-                if (isset($rank[$level]) && ($highest[$id] === null || $rank[$level] < $rank[$highest[$id]])) {
-                    $highest[$id] = $level;
-                }
-            }
-        });
-
+        $totals = $highest->newQuery()->fromSub($highest, 'employee_education')
+            ->selectRaw('level_rank, COUNT(*) as total')->groupBy('level_rank')->pluck('total', 'level_rank');
         $counts = array_fill_keys([...$levels, 'Belum Input'], 0);
-        foreach ($highest as $level) {
-            $counts[$level ?? 'Belum Input']++;
+        foreach ([...$levels, 'Belum Input'] as $rank => $label) {
+            $counts[$label] = (int) ($totals[$rank] ?? 0);
         }
 
         $counts = array_filter($counts, static fn (int $value): bool => $value > 0);

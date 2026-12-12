@@ -107,7 +107,7 @@ class ProfileController extends Controller
             'email' => ['nullable', 'email', 'max:100'],
             'status_kepeg' => ['nullable', 'string', 'max:30'],
             'request_comment' => ['nullable', 'string', 'max:500'],
-            'foto' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif', 'max:'.(int) config('uploads.profile_photo.max_upload_kb', 1024)],
+            'foto' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:'.(int) config('uploads.profile_photo.max_upload_kb', 1024)],
         ]);
 
         $employee = TbPegawai::query()->where('id_peg', $employeeId)->firstOrFail();
@@ -186,7 +186,7 @@ class ProfileController extends Controller
             'telp' => ['nullable', 'digits_between:1,13'],
             'email' => ['nullable', 'email', 'max:100'],
             'status_kepeg' => ['nullable', 'string', 'max:30'],
-            'foto' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif', 'max:'.(int) config('uploads.profile_photo.max_upload_kb', 1024)],
+            'foto' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:'.(int) config('uploads.profile_photo.max_upload_kb', 1024)],
         ]);
 
         $employee = TbPegawai::query()->where('id_peg', $employeeId)->firstOrFail();

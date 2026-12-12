@@ -2,6 +2,8 @@
 
 return [
     'profile_photo' => [
+        // WebP untuk upload baru; JPEG digunakan jika GD tidak mendukung WebP.
+        'format' => env('PROFILE_PHOTO_FORMAT', 'webp'),
         // Batas file sebelum diproses agar request tidak menerima file besar.
         'max_upload_kb' => (int) env('PROFILE_PHOTO_MAX_UPLOAD_KB', 1024),
 
