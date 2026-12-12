@@ -1012,7 +1012,7 @@ class EmployeeController extends Controller
             'status_nikah' => mb_substr($values[8] ?? '', 0, 18),
             'status_kepeg' => mb_substr($values[9] ?? '', 0, 24),
             'alamat' => mb_substr($values[10] ?? '', 0, 255),
-            'telp' => $this->importedDigits($values[11] ?? '', 13),
+            'telp' => $this->importedPhone($values[11] ?? ''),
             'email' => mb_substr($values[12] ?? '', 0, 64),
             'tmt_kerja' => $this->parseImportDate($values[13] ?? ''),
             'tgl_pensiun' => $retirementDate,
@@ -1026,6 +1026,23 @@ class EmployeeController extends Controller
         $value = trim($value);
 
         return $value === '-' ? '' : mb_substr($value, 0, $maxLength);
+    }
+
+    private function importedPhone(string $value, int $maxLength = 13): string
+    {
+        $value = trim($value);
+        if ($value === '' || $value === '-') {
+            return '';
+        }
+
+        $value = (string) preg_replace('/[\s().-]+/', '', $value);
+        if (str_starts_with($value, '+62')) {
+            $value = '0'.substr($value, 3);
+        } elseif (str_starts_with($value, '62')) {
+            $value = '0'.substr($value, 2);
+        }
+
+        return mb_substr($value, 0, $maxLength);
     }
 
     private function importMatchKey(?string $name, ?string $nik): string
@@ -1051,7 +1068,9 @@ class EmployeeController extends Controller
             15 => ['No. BPJS Ketenagakerjaan', 12, false],
             16 => ['No. BPJS Kesehatan', 12, false],
         ] as $index => [$label, $maxLength, $required]) {
-            $value = trim((string) ($values[$index] ?? ''));
+            $value = $index === 11
+                ? $this->importedPhone((string) ($values[$index] ?? ''))
+                : trim((string) ($values[$index] ?? ''));
             if ($value === '' || $value === '-') {
                 if ($required) {
                     $errors[] = "{$label} wajib diisi";
