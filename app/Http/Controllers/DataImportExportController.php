@@ -128,6 +128,10 @@ class DataImportExportController extends Controller
             'columns' => array_values($config['columns']),
             'rows' => $prepared,
             'preview' => array_slice($prepared, 0, 25),
+            'invalid_preview' => array_slice(array_values(array_filter(
+                $prepared,
+                fn (array $row): bool => $row['errors'] !== [],
+            )), 0, 100),
             'total' => count($prepared),
             'invalid_count' => $invalid,
         ];

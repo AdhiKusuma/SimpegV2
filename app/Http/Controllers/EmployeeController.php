@@ -360,6 +360,10 @@ class EmployeeController extends Controller
             'columns' => $parsed['header'],
             'rows' => $rows,
             'preview' => array_slice($rows, 0, 15),
+            'invalid_preview' => array_slice(array_values(array_filter(
+                $rows,
+                fn (array $row): bool => $row['status'] === 'invalid',
+            )), 0, 100),
             'total' => count($rows),
             'invalid_count' => count($invalidRows),
             'invalid_rows' => $invalidRows,
