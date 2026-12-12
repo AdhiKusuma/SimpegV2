@@ -1063,7 +1063,7 @@ class EmployeeController extends Controller
             8 => ['Status nikah', 18, false],
             9 => ['Status kepegawaian', 24, true],
             10 => ['Alamat', 255, true],
-            11 => ['No. telepon / WA', 13, true],
+            11 => ['No. telepon / WA', 13, false],
             12 => ['Email', 64, true],
             15 => ['No. BPJS Ketenagakerjaan', 12, false],
             16 => ['No. BPJS Kesehatan', 12, false],

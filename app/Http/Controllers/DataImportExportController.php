@@ -527,7 +527,7 @@ class DataImportExportController extends Controller
                 $item->status_nikah,
                 $item->status_kepeg,
                 $item->alamat,
-                $item->telp,
+                $this->normalisePhoneForImport((string) $item->telp),
                 $item->email,
                 $this->dateText($item->tmt_kerja),
                 $this->dateText($item->tgl_pensiun),
@@ -546,6 +546,24 @@ class DataImportExportController extends Controller
         );
 
         return $this->download($content, 'Export_Import_Pegawai_'.now()->format('Ymd_His').'.xlsx');
+    }
+
+    private function normalisePhoneForImport(string $value): string
+    {
+        $value = trim($value);
+        if ($value === '' || $value === '-') {
+            return '';
+        }
+
+        $value = (string) preg_replace('/[\s().-]+/', '', $value);
+        if (str_starts_with($value, '+62')) {
+            return '0'.substr($value, 3);
+        }
+        if (str_starts_with($value, '62')) {
+            return '0'.substr($value, 2);
+        }
+
+        return $value;
     }
 
     /**
