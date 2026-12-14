@@ -9,7 +9,7 @@ use RuntimeException;
 
 class ImportEmployeeDump extends Command
 {
-    protected $signature = 'simpeg:import-pegawai-dump {file : Path to the SQL dump} {--apply : Save changes after preview} {--compare-related : Compare kantor and jabatan only} {--sync-jabatan : Merge jabatan from dump}';
+    protected $signature = 'simpeg:import-pegawai-dump {file : Path to the SQL dump} {--apply : Save changes after preview} {--compare-related : Compare kantor and jabatan only} {--sync-jabatan : Merge jabatan from dump} {--sync-kantor : Merge offices from dump}';
 
     protected $description = 'Merge tb_pegawai from a Navicat SQL dump without changing table structure';
 
@@ -31,6 +31,9 @@ class ImportEmployeeDump extends Command
         }
         if ($this->option('sync-jabatan')) {
             return $this->syncJabatan($path);
+        }
+        if ($this->option('sync-kantor')) {
+            return $this->syncKantor($path);
         }
 
         $targetColumns = array_flip(DB::getSchemaBuilder()->getColumnListing('tb_pegawai'));
@@ -140,7 +143,102 @@ class ImportEmployeeDump extends Command
         return self::SUCCESS;
     }
 
-    private function parseValues(string $source): array
+    private function syncKantor(string $path): int
+    {
+        $rows = [];
+        $stream = fopen($path, 'rb');
+        if ($stream === false) {
+            throw new RuntimeException('Gagal membuka dump SQL.');
+        }
+        try {
+            while (($line = fgets($stream)) !== false) {
+                if (! str_starts_with($line, 'INSERT INTO `tb_kantor` ')) {
+                    continue;
+                }
+                if (! preg_match('/^INSERT INTO `tb_kantor` \((.*?)\) VALUES \((.*)\);\s*$/s', $line, $matches)) {
+                    throw new RuntimeException('Format INSERT tb_kantor tidak dikenali.');
+                }
+                $columns = array_map(fn (string $name): string => trim($name, ' `'), explode(',', $matches[1]));
+                $values = $this->parseValues($matches[2]);
+                if (count($columns) !== count($values)) {
+                    throw new RuntimeException('Jumlah kolom tb_kantor tidak sesuai.');
+                }
+                $row = array_combine($columns, $values);
+                $id = (string) ($row['kode_kantor_detail'] ?? '');
+                if ($id === '' || isset($rows[$id])) {
+                    throw new RuntimeException('Kode kantor kosong atau ganda: '.$id);
+                }
+                $rows[$id] = $row;
+            }
+        } finally {
+            fclose($stream);
+        }
+        if ($rows === []) {
+            throw new RuntimeException('Dump tidak berisi tb_kantor.');
+        }
+        $targetColumns = array_flip(DB::getSchemaBuilder()->getColumnListing('tb_kantor'));
+        $unknown = array_diff_key(reset($rows), $targetColumns);
+        if ($unknown !== []) {
+            throw new RuntimeException('Kolom kantor tidak tersedia: '.implode(', ', array_keys($unknown)));
+        }
+        $existing = DB::table('tb_kantor')->get()->keyBy('kode_kantor_detail');
+        $updates = 0;
+        $inserts = 0;
+        foreach ($rows as $id => $row) {
+            if (! isset($existing[$id])) {
+                $inserts++;
+
+                continue;
+            }
+            foreach ($row as $column => $value) {
+                if ((string) $existing[$id]->{$column} !== (string) $value) {
+                    $updates++;
+                    break;
+                }
+            }
+        }
+        $this->table(['Dump', 'Perlu diperbarui', 'Perlu ditambah', 'Lokal dipertahankan'], [[
+            count($rows), $updates, $inserts, $existing->count() - count($rows) + $inserts,
+        ]]);
+        if (! $this->option('apply')) {
+            $this->info('Pratinjau saja. Jalankan dengan --sync-kantor --apply untuk menyimpan.');
+
+            return self::SUCCESS;
+        }
+
+        $backupDir = storage_path('app/private/migration-backups');
+        if (! is_dir($backupDir) && ! mkdir($backupDir, 0700, true) && ! is_dir($backupDir)) {
+            throw new RuntimeException('Gagal membuat direktori cadangan.');
+        }
+        $backupPath = $backupDir.'/tb_kantor_'.now()->format('Ymd_His').'_'.Str::random(8).'.jsonl';
+        $backup = fopen($backupPath, 'xb');
+        if ($backup === false) {
+            throw new RuntimeException('Gagal membuat cadangan tb_kantor.');
+        }
+        chmod($backupPath, 0600);
+        try {
+            foreach ($existing as $record) {
+                $encoded = json_encode($record, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";
+                if (fwrite($backup, $encoded) !== strlen($encoded)) {
+                    throw new RuntimeException('Cadangan tb_kantor tidak lengkap.');
+                }
+            }
+        } finally {
+            fclose($backup);
+        }
+        $this->info('Cadangan tersimpan: '.$backupPath);
+
+        DB::transaction(function () use ($rows): void {
+            foreach ($rows as $id => $row) {
+                DB::table('tb_kantor')->updateOrInsert(['kode_kantor_detail' => $id], $row);
+            }
+        });
+        $this->info('Sinkronisasi tb_kantor selesai.');
+
+        return self::SUCCESS;
+    }
+
+    public function parseValues(string $source): array
     {
         $values = [];
         $length = strlen($source);
@@ -157,6 +255,7 @@ class ImportEmployeeDump extends Command
                         if ($position < $length && $source[$position] === "'") {
                             $value .= "'";
                             $position++;
+
                             continue;
                         }
                         break;
