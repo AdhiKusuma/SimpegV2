@@ -97,7 +97,7 @@ class ImportBusinessDump extends Command
                 if ($orphan > 0) {
                     throw new RuntimeException($table.' memiliki '.$orphan.' baris tanpa pegawai tujuan; migrasi dihentikan.');
                 }
-                $localCount = $this->countOwnedRows($table, array_keys($sourceEmployees));
+                $localCount = $this->countOwnedRows($table, array_map('strval', array_keys($sourceEmployees)));
                 $report[] = [$table, count($source[$table]), $localCount, 'ganti sesuai ID pegawai'];
             } elseif (isset(self::FULL_REPLACE[$table])) {
                 $report[] = [$table, count($source[$table]), DB::table($table)->count(), 'ganti seluruh riwayat pengangkatan'];
@@ -164,7 +164,9 @@ class ImportBusinessDump extends Command
             }
         }
         foreach (self::OWNED as $table => $key) {
-            foreach (array_chunk(array_keys($sourceEmployees), 500) as $chunk) {
+            // Numeric-looking employee IDs become integer array keys in PHP. Bind
+            // every ID as text so MySQL never compares the varchar column numerically.
+            foreach (array_chunk(array_map('strval', array_keys($sourceEmployees)), 500) as $chunk) {
                 DB::table($table)->whereIn('id_peg', $chunk)->delete();
             }
             $nextSpouseId = (int) DB::table('tb_suamiistri')
