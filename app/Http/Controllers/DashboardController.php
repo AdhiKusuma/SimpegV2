@@ -155,17 +155,21 @@ class DashboardController extends Controller
 
         $punishments = TbHukuman::query()
             ->from('tb_hukuman as h')
-            ->join('tb_jabatan as j', 'h.id_peg', '=', 'j.id_peg')
-            ->whereYear('h.tgl_sk', $year)
-            ->where('j.status_jab', 'Aktif');
-        $this->applyUnitFilter($punishments, $unit);
+            ->whereYear('h.tgl_sk', $year);
 
         $training = TbDiklat::query()
             ->from('tb_diklat as d')
-            ->join('tb_jabatan as j', 'd.id_peg', '=', 'j.id_peg')
-            ->where('d.tahun', (string) $year)
-            ->where('j.status_jab', 'Aktif');
-        $this->applyUnitFilter($training, $unit);
+            ->where('d.tahun', (string) $year);
+        if ($unit !== null) {
+            $punishments->join('tb_jabatan as j', function ($join): void {
+                $join->on('h.id_peg', '=', 'j.id_peg')->where('j.status_jab', 'Aktif');
+            });
+            $training->join('tb_jabatan as j', function ($join): void {
+                $join->on('d.id_peg', '=', 'j.id_peg')->where('j.status_jab', 'Aktif');
+            });
+            $this->applyUnitFilter($punishments, $unit);
+            $this->applyUnitFilter($training, $unit);
+        }
 
         return [
             'unit' => $unit,
@@ -195,7 +199,8 @@ class DashboardController extends Controller
                 [
                     'key' => 'training',
                     'label' => "Diklat ($year)",
-                    'value' => $training->distinct()->count('d.id_peg'),
+                    // Production card counts distinct training programs, not participants.
+                    'value' => $training->distinct()->count('d.diklat'),
                     'tone' => 'green',
                     'href' => '/diklat',
                 ],

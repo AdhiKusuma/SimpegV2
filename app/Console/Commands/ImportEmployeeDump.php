@@ -418,6 +418,7 @@ class ImportEmployeeDump extends Command
         $officeCodes = array_fill_keys(DB::table('tb_kantor')->pluck('kode_kantor_detail')->all(), true);
         $missingEmployees = [];
         $missingOffices = [];
+        $historicalOffices = [];
         $sourceEmployees = [];
         foreach ($source as $row) {
             $id = (string) $row['id_peg'];
@@ -427,12 +428,20 @@ class ImportEmployeeDump extends Command
             }
             $office = trim((string) ($row['unit_kerja'] ?? ''));
             if ($office !== '' && ! isset($officeCodes[$office])) {
-                $missingOffices[$office] = true;
+                if (strcasecmp((string) ($row['status_jab'] ?? ''), 'Aktif') === 0) {
+                    $missingOffices[$office] = true;
+                } else {
+                    $historicalOffices[$office] = true;
+                }
             }
         }
         $this->table(['Riwayat sumber', 'Pegawai terkait', 'ID pegawai tak ada', 'Kode unit kerja tak ada'], [[
             count($source), count($sourceEmployees), count($missingEmployees), count($missingOffices),
         ]]);
+        if ($historicalOffices !== []) {
+            $this->warn('Kode unit kerja historis nonaktif tanpa master dipertahankan apa adanya: '
+                .implode(', ', array_keys($historicalOffices)));
+        }
         if ($missingEmployees !== [] || $missingOffices !== []) {
             $this->error('Ada referensi yang belum tersedia. Contoh ID: '.implode(', ', array_slice(array_keys($missingEmployees), 0, 8)));
             $this->error('Contoh unit: '.implode(', ', array_slice(array_keys($missingOffices), 0, 8)));
