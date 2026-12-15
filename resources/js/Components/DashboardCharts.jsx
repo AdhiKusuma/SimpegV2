@@ -880,7 +880,12 @@ function EmployeeTrendChart({ data = {}, unit }) {
                     {filterOpen && <ChartFilterPanel id="employee-trend" label="Filter tren pegawai">{trendControls}</ChartFilterPanel>}
                 </div>
                 <TrendLegend series={trendSeries} />
-                <p className="simpeg-muted mb-3 text-xs">Masuk berdasarkan TMT kerja; keluar berdasarkan TMT purna/penonaktifan. Pegawai tanpa TMT kerja belum masuk tren. Status bulanan dihitung dari tanggal tersebut dan status terakhir pegawai.</p>
+                <p
+                    className="simpeg-muted mb-3 text-xs leading-4"
+                    title="Pegawai masuk berdasarkan TMT kerja. Pegawai keluar berdasarkan TMT purna atau penonaktifan. Pegawai tanpa TMT kerja tidak masuk tren."
+                >
+                    TMT efektif · data tanpa TMT dikecualikan dari tren.
+                </p>
                 <CombinedEmployeeTrendPlot
                     labels={labels}
                     series={trendSeries}
