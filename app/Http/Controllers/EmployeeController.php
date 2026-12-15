@@ -490,7 +490,26 @@ class EmployeeController extends Controller
                     ->where('j.status_jab', 'Aktif');
             })
             ->leftJoin('tb_kantor as k', 'j.unit_kerja', '=', 'k.kode_kantor_detail')
-            ->leftJoin('tb_master_jabatan as mj', 'j.kode_jabatan', '=', 'mj.kode_jabatan');
+            ->leftJoin('tb_master_jabatan as mj', function ($join): void {
+                // Manual assignments use tb_ref_jabatan codes, whose namespace
+                // differs from tb_master_jabatan. Resolve a populated job name
+                // within its office scope instead of trusting a colliding code.
+                $join->on('mj.kode_jabatan', '=', DB::raw('(SELECT resolved.kode_jabatan
+                    FROM tb_master_jabatan AS resolved
+                    WHERE (
+                        (NULLIF(TRIM(j.jabatan), \'\') IS NOT NULL
+                            AND LOWER(TRIM(resolved.nama_jabatan)) = LOWER(TRIM(j.jabatan))
+                            AND UPPER(TRIM(resolved.lingkup)) = CASE
+                                WHEN UPPER(TRIM(k.level)) IN (\'KP\', \'KANWIL\') THEN UPPER(TRIM(k.level))
+                                WHEN k.kode_cabang = \'000\' THEN \'KP\'
+                                ELSE \'KC\'
+                            END)
+                        OR (NULLIF(TRIM(j.jabatan), \'\') IS NULL
+                            AND resolved.kode_jabatan = j.kode_jabatan)
+                    )
+                    ORDER BY resolved.kode_jabatan
+                    LIMIT 1)'));
+            });
 
         if ($tab === 'purna') {
             $latestMutation = TbMutasi::query()
@@ -835,7 +854,7 @@ class EmployeeController extends Controller
             'id_peg' => $employee->id_peg,
             'nama' => $employee->nama,
             'ttl' => trim(implode(', ', array_filter([$employee->tempat_lhr, $this->formatDate($employee->tgl_lhr)]))),
-            'jabatan' => $employee->master_jabatan ?: $employee->jabatan,
+            'jabatan' => trim((string) $employee->jabatan) ?: $employee->master_jabatan,
             'kantor' => $employee->nama_kantor,
             'divisi' => $employee->divisi,
             'tmt_kerja' => $this->formatDate($employee->tmt_kerja),
