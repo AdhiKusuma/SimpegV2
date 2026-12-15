@@ -32,8 +32,8 @@ const dashboardYearOptions = (() => {
 const statMeta = {
     employees: { icon: UsersRound, kicker: 'Data aktif', badge: 'success' },
     inactive: { icon: Activity, kicker: 'Perubahan status', badge: 'warning' },
-    punishments: { icon: ShieldAlert, kicker: 'Catatan tahun berjalan', badge: 'danger' },
-    training: { icon: GraduationCap, kicker: 'Peserta tahun berjalan', badge: 'info' },
+    punishments: { icon: ShieldAlert, kicker: 'Pegawai dengan pelanggaran', badge: 'danger' },
+    training: { icon: GraduationCap, kicker: 'Program diklat unik', badge: 'info' },
 };
 
 function StatCard({ stat }) {
@@ -63,7 +63,7 @@ function StatCard({ stat }) {
     );
 }
 
-function TenureSummaryCard({ tenure, maximumTenure, onSelectTenure }) {
+function TenureSummaryCard({ tenure, tenureMissing, maximumTenure, onSelectTenure }) {
     return (
         <Card className="simpeg-dashboard-tenure-card lg:col-span-12" aria-labelledby="tenure-title">
             <CardHeader className="simpeg-dashboard-card-header flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -77,6 +77,7 @@ function TenureSummaryCard({ tenure, maximumTenure, onSelectTenure }) {
                 </Link>
             </CardHeader>
             <CardContent className="simpeg-dashboard-card-content">
+                {tenureMissing > 0 && <p className="simpeg-muted mt-3 text-sm">{new Intl.NumberFormat('id-ID').format(tenureMissing)} pegawai aktif belum memiliki TMT kerja dan belum masuk distribusi masa kerja.</p>}
                 <div className="simpeg-dashboard-tenure-grid mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {tenure.map((item) => {
                         const value = Number(item.value) || 0;
@@ -133,7 +134,7 @@ function DeferredDashboardCharts({ charts, retirement, executivePositions, struc
     );
 }
 
-export default function Dashboard({ stats = [], tenure = [], year, unit, offices = [], filters = {}, charts = {}, retirement = [], executivePositions = [], structuralPositions = [], dashboardLocked = false, canSelectOffice = !dashboardLocked }) {
+export default function Dashboard({ stats = [], tenure = [], tenureMissing = 0, year, unit, offices = [], filters = {}, charts = {}, retirement = [], executivePositions = [], structuralPositions = [], dashboardLocked = false, canSelectOffice = !dashboardLocked }) {
     const { auth, flash } = usePage().props;
     const user = auth?.user ?? {};
     const displayName = user.nama_user || 'Pengguna SIMPEG';
@@ -146,6 +147,7 @@ export default function Dashboard({ stats = [], tenure = [], year, unit, offices
     const tenureDialogRef = useRef(null);
     const maximumTenure = Math.max(...tenure.map((item) => Number(item.value) || 0), 1);
     const selectedUnit = String(filters.unit_kerja ?? unit ?? '');
+    const selectedOffice = offices.find((office) => String(office.kode) === selectedUnit);
     const selectedYear = String(year || new Date().getFullYear());
     const dashboardLabel = dashboardLocked ? 'Dashboard wilayah' : 'Dashboard';
 
@@ -293,7 +295,7 @@ export default function Dashboard({ stats = [], tenure = [], year, unit, offices
                     structuralPositions={structuralPositions}
                     year={year}
                     unit={selectedUnit}
-                    tenureSummary={<TenureSummaryCard tenure={tenure} maximumTenure={maximumTenure} onSelectTenure={openTenureEmployees} />}
+                    tenureSummary={<TenureSummaryCard tenure={tenure} tenureMissing={tenureMissing} maximumTenure={maximumTenure} onSelectTenure={openTenureEmployees} />}
                 />
 
             </div>

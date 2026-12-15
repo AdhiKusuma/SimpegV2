@@ -563,7 +563,7 @@ function ViolationChart({ data, unit }) {
             preview
             className="simpeg-dashboard-summary-chart-card simpeg-dashboard-violation-chart-card lg:col-span-6"
             title="Tren Pelanggaran"
-            description={`Jumlah pelanggaran per bulan pada tahun ${selectedYear}.`}
+            description={`Jumlah kejadian pelanggaran per bulan pada tahun ${selectedYear}. Satu pegawai dapat memiliki lebih dari satu kejadian.`}
             icon={ShieldAlert}
             actions={<ChartFilterButton id="violation" open={filterOpen} onClick={() => setFilterOpen((current) => !current)} disabled={loading} />}
         >
@@ -797,6 +797,9 @@ function EmployeeTrendChart({ data = {}, unit }) {
     useEffect(() => {
         const initialYear = String(data?.year || '');
         if (!selectedYear || selectedYear === initialYear) {
+            setTrend(data);
+            setLoading(false);
+            setError('');
             return undefined;
         }
 
@@ -824,7 +827,7 @@ function EmployeeTrendChart({ data = {}, unit }) {
             });
 
         return () => controller.abort();
-    }, [data?.year, selectedYear, unit]);
+    }, [data, selectedYear, unit]);
 
     const years = useMemo(() => Array.from(new Set(asList(data?.years).concat(asList(trend?.years)).map(Number).filter(Boolean))).sort((a, b) => b - a).map(String), [data?.years, trend?.years]);
     const yearOptions = years.map((item) => ({ value: item, label: item }));
@@ -877,6 +880,7 @@ function EmployeeTrendChart({ data = {}, unit }) {
                     {filterOpen && <ChartFilterPanel id="employee-trend" label="Filter tren pegawai">{trendControls}</ChartFilterPanel>}
                 </div>
                 <TrendLegend series={trendSeries} />
+                <p className="simpeg-muted mb-3 text-xs">Masuk berdasarkan TMT kerja; keluar berdasarkan TMT purna/penonaktifan. Pegawai tanpa TMT kerja belum masuk tren. Status bulanan dihitung dari tanggal tersebut dan status terakhir pegawai.</p>
                 <CombinedEmployeeTrendPlot
                     labels={labels}
                     series={trendSeries}

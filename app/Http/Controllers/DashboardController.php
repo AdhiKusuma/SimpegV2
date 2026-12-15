@@ -153,21 +153,15 @@ class DashboardController extends Controller
             ->whereYear('m.tgl_mutasi', $year);
         $this->applyUnitFilter($inactiveEmployees, $unit);
 
-        $punishments = TbHukuman::query()
-            ->from('tb_hukuman as h')
-            ->whereYear('h.tgl_sk', $year);
+        $punishments = $this->punishmentQuery($unit, $year);
 
         $training = TbDiklat::query()
             ->from('tb_diklat as d')
             ->where('d.tahun', (string) $year);
         if ($unit !== null) {
-            $punishments->join('tb_jabatan as j', function ($join): void {
-                $join->on('h.id_peg', '=', 'j.id_peg')->where('j.status_jab', 'Aktif');
-            });
             $training->join('tb_jabatan as j', function ($join): void {
                 $join->on('d.id_peg', '=', 'j.id_peg')->where('j.status_jab', 'Aktif');
             });
-            $this->applyUnitFilter($punishments, $unit);
             $this->applyUnitFilter($training, $unit);
         }
 
@@ -206,6 +200,8 @@ class DashboardController extends Controller
                 ],
             ],
             'tenure' => $this->tenureStats($unit),
+            'tenureMissing' => $this->activeEmployeeQuery($unit)
+                ->whereNull('p.tmt_kerja')->distinct()->count('p.id_peg'),
         ];
     }
 
@@ -236,7 +232,7 @@ class DashboardController extends Controller
     private function tenureRanges(): array
     {
         return [
-            'under-10' => ['label' => '< 10 Tahun', 'min' => 0, 'max' => 10, 'tone' => 'cyan'],
+            'under-10' => ['label' => '0 - 10 Tahun', 'min' => 0, 'max' => 10, 'tone' => 'cyan'],
             '11-20' => ['label' => '11 - 20 Tahun', 'min' => 11, 'max' => 20, 'tone' => 'green'],
             '21-30' => ['label' => '21 - 30 Tahun', 'min' => 21, 'max' => 30, 'tone' => 'amber'],
             'over-30' => ['label' => '> 30 Tahun', 'min' => 31, 'max' => null, 'tone' => 'red'],
@@ -272,6 +268,7 @@ class DashboardController extends Controller
 
         $employeesQuery = TbPegawai::query()
             ->from('tb_pegawai as p')
+            ->whereIn('p.status_aktif', [1, 3])
             ->whereNotNull('p.tmt_kerja')
             ->select(['p.id_peg', 'p.tmt_kerja', 'p.status_aktif']);
         $this->applyTrendEmployeeScope($employeesQuery, $unit);
@@ -289,6 +286,7 @@ class DashboardController extends Controller
                     $exitDates = TbMutasi::query()
                         ->from('tb_mutasi as m')
                         ->whereIn('m.id_peg', $employeeIds->all())
+                        ->whereIn('m.jns_mutasi', ['Pensiun', 'Pensiun Dini', 'Meninggal Dunia', 'Pengunduran Diri', 'PTDH', 'Pemberhentian Lainnya'])
                         ->whereNotNull('m.tmt')
                         ->selectRaw('m.id_peg, MAX(m.tmt) as exit_date')
                         ->groupBy('m.id_peg')
@@ -382,17 +380,21 @@ class DashboardController extends Controller
             ->groupBy('p.jk')
             ->get();
 
-        $counts = ['Laki-laki' => 0, 'Perempuan' => 0];
+        $counts = ['Laki-laki' => 0, 'Perempuan' => 0, 'Belum diketahui' => 0];
 
         foreach ($rows as $row) {
             $gender = strtoupper(trim((string) $row->jk));
-            $label = in_array($gender, ['L', 'LAKI-LAKI', 'PRIA'], true)
+            $label = in_array($gender, ['L', 'LAKI-LAKI', 'PRIA', 'MALE'], true)
                 ? 'Laki-laki'
-                : (in_array($gender, ['P', 'PEREMPUAN', 'WANITA'], true) ? 'Perempuan' : null);
+                : (in_array($gender, ['P', 'PEREMPUAN', 'WANITA', 'FEMALE'], true) ? 'Perempuan' : 'Belum diketahui');
 
             if ($label !== null) {
                 $counts[$label] += (int) $row->total;
             }
+        }
+
+        if ($counts['Belum diketahui'] === 0) {
+            unset($counts['Belum diketahui']);
         }
 
         return [
@@ -473,15 +475,10 @@ class DashboardController extends Controller
         $labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         $values = array_fill(0, 12, 0);
 
-        $query = TbHukuman::query()
-            ->from('tb_hukuman as h')
-            ->join('tb_jabatan as j', 'h.id_peg', '=', 'j.id_peg')
-            ->whereYear('h.tgl_sk', $year)
-            ->where('j.status_jab', 'Aktif');
-        $this->applyUnitFilter($query, $unit);
+        $query = $this->punishmentQuery($unit, $year);
 
         $rows = $query
-            ->selectRaw('MONTH(h.tgl_sk) as month, COUNT(h.id_hukum) as total')
+            ->selectRaw('MONTH(h.tgl_sk) as month, COUNT(DISTINCT h.id_hukum) as total')
             ->groupByRaw('MONTH(h.tgl_sk)')
             ->orderBy('month')
             ->get();
@@ -494,6 +491,23 @@ class DashboardController extends Controller
         }
 
         return ['labels' => $labels, 'values' => $values, 'year' => $year];
+    }
+
+    private function punishmentQuery(?string $unit, int $year): Builder
+    {
+        $query = TbHukuman::query()
+            ->from('tb_hukuman as h')
+            ->whereYear('h.tgl_sk', $year);
+
+        if ($unit !== null) {
+            $query->whereExists(function ($jobs) use ($unit): void {
+                $jobs->selectRaw('1')->from('tb_jabatan as j')
+                    ->whereColumn('j.id_peg', 'h.id_peg')->where('j.status_jab', 'Aktif');
+                $this->applyUnitFilter($jobs, $unit);
+            });
+        }
+
+        return $query;
     }
 
     private function dashboardOffices(Request $request): array
