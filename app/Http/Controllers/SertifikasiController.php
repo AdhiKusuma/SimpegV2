@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\EmployeePositionMapping;
+
 use App\Models\Legacy\TbKantor;
 use App\Models\Legacy\TbPegawai;
 use App\Models\Legacy\TbRecycleBin;
@@ -35,7 +37,7 @@ class SertifikasiController extends Controller
             ->leftJoin('tb_kantor as k', 'j.unit_kerja', '=', 'k.kode_kantor_detail')
             ->when($year !== '', fn (Builder $builder) => $builder->whereYear('s.tgl_sertifikat', (int) $year))
             ->when($type !== '', fn (Builder $builder) => $builder->where('s.sertifikasi', $type))
-            ->when($office !== '', fn (Builder $builder) => $builder->where('j.unit_kerja', $office))
+            ->when($office !== '', fn (Builder $builder) => $builder->whereIn('j.unit_kerja', EmployeePositionMapping::officeCodes($office)))
             ->when($unit !== '', fn (Builder $builder) => $builder->where('j.unit_kerja', $unit))
             ->when($search !== '', function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";

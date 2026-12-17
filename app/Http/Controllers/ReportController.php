@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\EmployeePositionMapping;
+
 use App\Models\Legacy\TbBiayaPendidikan;
 use App\Models\Legacy\TbDiklat;
 use App\Models\Legacy\TbHukuman;
@@ -751,7 +753,7 @@ class ReportController extends Controller
                     ->where('j.status_jab', 'Aktif');
 
                 if ($office !== '' && $office !== 'PUSAT') {
-                    $join->where('j.unit_kerja', $office);
+                    $join->whereIn('j.unit_kerja', EmployeePositionMapping::officeCodes($office));
                 }
             })
             ->leftJoin('tb_pegawai as p', function ($join): void {
@@ -762,7 +764,15 @@ class ReportController extends Controller
         if ($office === 'PUSAT') {
             $masterQuery->whereIn('m.lingkup', ['KP', 'KANWIL']);
         } elseif ($office !== '') {
-            $masterQuery->where('m.lingkup', 'KC');
+            $selectedOffice = TbKantor::query()->whereIn('kode_kantor_detail', EmployeePositionMapping::officeCodes($office))->first();
+            $level = strtoupper(trim((string) $selectedOffice?->level));
+            $name = strtoupper(trim((string) $selectedOffice?->nama_kantor));
+            $scope = match (true) {
+                $level === 'KP' => 'KP',
+                in_array($level, ['KANWIL', 'KW', 'WILAYAH'], true), str_contains($name, 'WILAYAH'), str_contains($name, 'KANWIL') => 'KANWIL',
+                default => 'KC',
+            };
+            $masterQuery->whereRaw('UPPER(TRIM(m.lingkup)) = ?', [$scope]);
         }
 
         $masterRows = $masterQuery
@@ -781,7 +791,7 @@ class ReportController extends Controller
             ->leftJoin('tb_ref_jabatan as m', 'm.kode_jabatan', '=', 'j.kode_jabatan')
             ->whereNull('m.kode_jabatan')
             ->where('j.status_jab', 'Aktif')
-            ->when($office !== '' && $office !== 'PUSAT', fn (Builder $builder) => $builder->where('j.unit_kerja', $office));
+            ->when($office !== '' && $office !== 'PUSAT', fn (Builder $builder) => $builder->whereIn('j.unit_kerja', EmployeePositionMapping::officeCodes($office)));
 
         $nonMasterRows = $nonMasterQuery
             ->select('j.jabatan')
@@ -851,7 +861,12 @@ class ReportController extends Controller
         $unit = $role === 'kepala' ? (string) $request->session()->get('kode_kantor') : '';
 
         return TbKantor::query()
-            ->whereIn('level', ['KP', 'KANWIL', 'KC'])
+            ->where(function (Builder $query): void {
+                $query->whereIn('level', ['KP', 'KANWIL', 'KC'])
+                    ->orWhere(function (Builder $regional): void {
+                        $regional->whereNull('level')->whereRaw("UPPER(TRIM(nama_kantor)) LIKE 'KANTOR WILAYAH%'");
+                    });
+            })
             ->when($unit !== '', fn (Builder $builder) => $builder->where('kode_kantor_detail', $unit))
             ->orderBy('kode_kantor_detail')
             ->get(['kode_kantor_detail', 'nama_kantor', 'level'])

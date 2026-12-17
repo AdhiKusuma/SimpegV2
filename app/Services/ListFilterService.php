@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\EmployeePositionMapping;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -77,11 +78,10 @@ class ListFilterService
             $status = $request->string('filter_status_kepeg')->trim()->value();
             $employees = (clone $base)->reorder()->select($employeeColumn)->toBase();
             $positions = DB::table('tb_jabatan as filter_j')
-                ->leftJoin('tb_master_jabatan as filter_m', 'filter_m.kode_jabatan', '=', 'filter_j.kode_jabatan')
-                ->leftJoin('tb_kantor as filter_k', 'filter_k.kode_kantor_detail', '=', 'filter_j.unit_kerja')
                 ->where('filter_j.status_jab', 'Aktif')
                 ->when($scopeOffice !== '', fn ($q) => $q->where('filter_j.unit_kerja', $scopeOffice))
                 ->whereIn('filter_j.id_peg', $employees);
+            EmployeePositionMapping::joinMaster($positions, 'filter_j', 'filter_m', 'filter_k');
             if ($withOptions) {
                 $relations = (clone $positions)->select('filter_j.unit_kerja as kantor', 'filter_m.nama_unit_kerja as divisi', 'filter_j.jabatan as jabatan', 'filter_k.nama_kantor')->distinct()->get();
                 if ($includeOffice) {
@@ -107,11 +107,11 @@ class ListFilterService
             if (($includeOffice && $office !== '') || $division !== '' || $position !== '') {
                 $query->whereExists(function ($scope) use ($employeeColumn, $office, $division, $position): void {
                     $scope->selectRaw('1')->from('tb_jabatan as filter_scope')
-                        ->leftJoin('tb_master_jabatan as filter_master', 'filter_master.kode_jabatan', '=', 'filter_scope.kode_jabatan')
                         ->whereColumn('filter_scope.id_peg', $employeeColumn)->where('filter_scope.status_jab', 'Aktif')
-                        ->when($office !== '', fn ($q) => $q->where('filter_scope.unit_kerja', $office))
+                        ->when($office !== '', fn ($q) => $q->whereIn('filter_scope.unit_kerja', EmployeePositionMapping::officeCodes($office)))
                         ->when($division !== '', fn ($q) => $q->where('filter_master.nama_unit_kerja', $division))
                         ->when($position !== '', fn ($q) => $q->where('filter_scope.jabatan', $position));
+                    EmployeePositionMapping::joinMaster($scope, 'filter_scope', 'filter_master', 'filter_office');
                 });
             }
             if ($status !== '') {

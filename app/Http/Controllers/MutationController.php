@@ -11,6 +11,7 @@ use App\Models\Legacy\TbRecycleBin;
 use App\Services\ImportPreviewService;
 use App\Services\XlsxExportService;
 use App\Services\XlsxImportService;
+use App\Support\EmployeePositionMapping;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
@@ -218,32 +219,32 @@ class MutationController extends Controller
                     $scope->selectRaw('1')
                         ->from('tb_jabatan as j_filter')
                         ->whereColumn('j_filter.id_peg', 'm.id_peg')
-                        ->where('j_filter.unit_kerja', $office);
+                        ->whereIn('j_filter.unit_kerja', EmployeePositionMapping::officeCodes($office));
                 });
             })
-            ->when($division !== '', function (Builder $builder) use ($division): void {
+            ->when($division !== '', function (Builder $builder) use ($division, $office): void {
                 $selectedDivision = $this->normalizeMutationDivision($division);
 
                 $builder->whereExists(function (QueryBuilder $scope) use ($selectedDivision, $office): void {
                     $scope->selectRaw('1')
                         ->from('tb_jabatan as j_filter')
-                        ->leftJoin('tb_master_jabatan as mj_filter', 'j_filter.kode_jabatan', '=', 'mj_filter.kode_jabatan')
                         ->whereColumn('j_filter.id_peg', 'm.id_peg')
-                        ->when($office !== '', fn (QueryBuilder $query) => $query->where('j_filter.unit_kerja', $office))
+                        ->when($office !== '', fn (QueryBuilder $query) => $query->whereIn('j_filter.unit_kerja', EmployeePositionMapping::officeCodes($office)))
                         ->whereRaw('TRIM(mj_filter.nama_unit_kerja) = ?', [$selectedDivision]);
+                    EmployeePositionMapping::joinMaster($scope, 'j_filter', 'mj_filter', 'division_office');
                 });
             })
-            ->when($position !== '', function (Builder $builder) use ($position): void {
+            ->when($position !== '', function (Builder $builder) use ($position, $office): void {
                 $builder->whereExists(function (QueryBuilder $scope) use ($position, $office): void {
                     $scope->selectRaw('1')
                         ->from('tb_jabatan as j_filter')
-                        ->leftJoin('tb_master_jabatan as mj_filter', 'j_filter.kode_jabatan', '=', 'mj_filter.kode_jabatan')
                         ->whereColumn('j_filter.id_peg', 'm.id_peg')
-                        ->when($office !== '', fn (QueryBuilder $query) => $query->where('j_filter.unit_kerja', $office))
+                        ->when($office !== '', fn (QueryBuilder $query) => $query->whereIn('j_filter.unit_kerja', EmployeePositionMapping::officeCodes($office)))
                         ->where(function (QueryBuilder $positionScope) use ($position): void {
                             $positionScope->whereRaw('TRIM(mj_filter.nama_jabatan) = ?', [$position])
                                 ->orWhereRaw('TRIM(j_filter.jabatan) = ?', [$position]);
                         });
+                    EmployeePositionMapping::joinMaster($scope, 'j_filter', 'mj_filter', 'position_office');
                 });
             })
             ->when($search !== '', function (Builder $builder) use ($search): void {
@@ -298,8 +299,9 @@ class MutationController extends Controller
                 $scope->selectRaw('1')
                     ->from('tb_jabatan as j_filter')
                     ->join('tb_mutasi as m_filter', 'm_filter.id_peg', '=', 'j_filter.id_peg')
-                    ->whereColumn('j_filter.kode_jabatan', 'mj.kode_jabatan')
-                    ->when($office !== '', fn (QueryBuilder $query) => $query->where('j_filter.unit_kerja', $office));
+                    ->when($office !== '', fn (QueryBuilder $query) => $query->whereIn('j_filter.unit_kerja', EmployeePositionMapping::officeCodes($office)));
+                EmployeePositionMapping::joinMaster($scope, 'j_filter', 'resolved_master', 'division_office');
+                $scope->whereColumn('resolved_master.kode_jabatan', 'mj.kode_jabatan');
             })
             ->selectRaw('TRIM(mj.nama_unit_kerja) as value')
             ->distinct()
@@ -325,8 +327,9 @@ class MutationController extends Controller
                     $scope->selectRaw('1')
                         ->from('tb_jabatan as j_filter')
                         ->join('tb_mutasi as m_filter', 'm_filter.id_peg', '=', 'j_filter.id_peg')
-                        ->whereColumn('j_filter.kode_jabatan', 'mj.kode_jabatan')
-                        ->when($office !== '', fn (QueryBuilder $query) => $query->where('j_filter.unit_kerja', $office));
+                        ->when($office !== '', fn (QueryBuilder $query) => $query->whereIn('j_filter.unit_kerja', EmployeePositionMapping::officeCodes($office)));
+                    EmployeePositionMapping::joinMaster($scope, 'j_filter', 'resolved_master', 'position_office');
+                    $scope->whereColumn('resolved_master.kode_jabatan', 'mj.kode_jabatan');
                 })
                 ->selectRaw('TRIM(mj.nama_jabatan) as value')
                 ->distinct()

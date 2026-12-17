@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\EmployeePositionMapping;
+
 use App\Models\Legacy\TbBiayaPendidikan;
 use App\Models\Legacy\TbDiklat;
 use App\Models\Legacy\TbKantor;
@@ -50,7 +52,7 @@ class DiklatController extends Controller
                     $scope->where('d.diklat', $training)->orWhere('m.pengembangan_sdm', $training);
                 });
             })
-            ->when($office !== '', fn (Builder $builder) => $builder->where('j.unit_kerja', $office))
+            ->when($office !== '', fn (Builder $builder) => $builder->whereIn('j.unit_kerja', EmployeePositionMapping::officeCodes($office)))
             ->when($unit !== '', fn (Builder $builder) => $builder->where('j.unit_kerja', $unit))
             ->when($search !== '', function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";

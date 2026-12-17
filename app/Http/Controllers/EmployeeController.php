@@ -22,6 +22,7 @@ use App\Services\ImportPreviewService;
 use App\Services\ProfileImageService;
 use App\Services\XlsxExportService;
 use App\Support\SimpegFieldRules;
+use App\Support\EmployeePositionMapping;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -487,31 +488,8 @@ class EmployeeController extends Controller
             ->leftJoin('tb_jabatan as j', function ($join): void {
                 $join->on('p.id_peg', '=', 'j.id_peg')
                     ->where('j.status_jab', 'Aktif');
-            })
-            ->leftJoin('tb_kantor as k', 'j.unit_kerja', '=', 'k.kode_kantor_detail')
-            ->leftJoin('tb_master_jabatan as mj', function ($join): void {
-                // Manual assignments use tb_ref_jabatan codes, whose namespace
-                // differs from tb_master_jabatan. Resolve a populated job name
-                // within its office scope instead of trusting a colliding code.
-                $join->on('mj.kode_jabatan', '=', DB::raw('(SELECT resolved.kode_jabatan
-                    FROM tb_master_jabatan AS resolved
-                    WHERE (
-                        (NULLIF(TRIM(j.jabatan), \'\') IS NOT NULL
-                            AND LOWER(TRIM(resolved.nama_jabatan)) = LOWER(TRIM(j.jabatan))
-                            AND UPPER(TRIM(resolved.lingkup)) = CASE
-                                WHEN UPPER(TRIM(k.level)) IN (\'KP\', \'KANWIL\') THEN UPPER(TRIM(k.level))
-                                WHEN UPPER(TRIM(k.level)) IN (\'KW\', \'WILAYAH\')
-                                    OR UPPER(TRIM(k.nama_kantor)) LIKE \'%WILAYAH%\'
-                                    OR UPPER(TRIM(k.nama_kantor)) LIKE \'%KANWIL%\' THEN \'KANWIL\'
-                                WHEN k.kode_cabang = \'000\' THEN \'KP\'
-                                ELSE \'KC\'
-                            END)
-                        OR (NULLIF(TRIM(j.jabatan), \'\') IS NULL
-                            AND resolved.kode_jabatan = j.kode_jabatan)
-                    )
-                    ORDER BY resolved.kode_jabatan
-                    LIMIT 1)'));
             });
+        EmployeePositionMapping::joinMaster($query, 'j', 'mj', 'k');
 
         if ($tab === 'purna') {
             $latestMutation = TbMutasi::query()
@@ -684,12 +662,12 @@ class EmployeeController extends Controller
             $unit = trim(substr($division, strlen('unit:')));
             $allowedUnits = $this->physicalUnitCodesForOffice($selectedOffice);
 
-            return in_array($unit, $allowedUnits, true) ? [$unit] : [];
+            return in_array($unit, $allowedUnits, true) ? EmployeePositionMapping::officeCodes($unit) : [];
         }
 
         // A selected office must match exactly. A branch's physical units
         // are widened only after the user explicitly selects a unit option.
-        return [trim((string) $selectedOffice->kode_kantor_detail)];
+        return EmployeePositionMapping::officeCodes((string) $selectedOffice->kode_kantor_detail);
     }
 
     private function isBranchOffice(?TbKantor $office): bool
@@ -759,7 +737,7 @@ class EmployeeController extends Controller
     private function applyDivisionFilter(Builder $query, string $division, array $masterScopes = []): Builder
     {
         if (str_starts_with($division, 'unit:')) {
-            return $query->where('j.unit_kerja', trim(substr($division, strlen('unit:'))));
+            return $query->whereIn('j.unit_kerja', EmployeePositionMapping::officeCodes(substr($division, strlen('unit:'))));
         }
 
         if (str_starts_with($division, 'division:')) {

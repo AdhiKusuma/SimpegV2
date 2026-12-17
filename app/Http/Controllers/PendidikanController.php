@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\EmployeePositionMapping;
+
 use App\Models\Legacy\TbKantor;
 use App\Models\Legacy\TbPegawai;
 use App\Models\Legacy\TbPendidikan;
@@ -42,7 +44,7 @@ class PendidikanController extends Controller
             ->when($uid !== '', fn (Builder $builder) => $builder->where('edu.id_peg', $uid))
             ->when($year !== '', fn (Builder $builder) => $builder->where('edu.th_lulus', $year))
             ->when($level !== '', fn (Builder $builder) => $builder->where('edu.jenjang', $level))
-            ->when($office !== '', fn (Builder $builder) => $builder->where('j.unit_kerja', $office))
+            ->when($office !== '', fn (Builder $builder) => $builder->whereIn('j.unit_kerja', EmployeePositionMapping::officeCodes($office)))
             ->when($unit !== '', fn (Builder $builder) => $builder->where('j.unit_kerja', $unit))
             ->when($search !== '', function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";
