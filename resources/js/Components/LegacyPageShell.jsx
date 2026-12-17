@@ -37,6 +37,7 @@ import ProfileAvatar from './ProfileAvatar';
 import SessionTimeoutIndicator from './SessionTimeoutIndicator';
 import SectionTabs from './SectionTabs';
 import ThemeToggle, { applyAppearancePreferences, applyConfiguredTheme } from './ThemeToggle';
+import { navigationSearchContext } from '../lib/navigationSearch';
 
 const navItem = (href, label, icon, options = {}) => ({ href, label, icon, permission: permissionForHref(href), ...options });
 
@@ -424,7 +425,12 @@ export default function LegacyPageShell({ title, children }) {
     const [profileOpen, setProfileOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
-    const [globalSearch, setGlobalSearch] = useState('');
+    const [globalSearch, setGlobalSearch] = useState(page.props.filters?.search || '');
+    const searchContext = navigationSearchContext(url, page.props.filters, title);
+    useEffect(() => {
+        setGlobalSearch(page.props.filters?.search || '');
+        setSearchOpen(false);
+    }, [url, page.props.filters?.search]);
     const [isDarkTheme, setIsDarkTheme] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
 
     useEffect(() => {
@@ -442,6 +448,7 @@ export default function LegacyPageShell({ title, children }) {
     const user = auth?.user ?? {};
     const permissions = user.permissions || [];
     const canSearchEmployees = permissions.includes('employees.view');
+    const canSearchPage = searchContext.contextual || canSearchEmployees;
     const canViewNotifications = permissions.includes('notifications.view');
     const canViewOwnPayslip = permissions.includes('profile.view') && Boolean(user.id_pegawai) && user.hak_akses !== 'user';
     const unreadCount = Number(notificationSummary?.unread_count || 0);
@@ -599,16 +606,14 @@ export default function LegacyPageShell({ title, children }) {
 
     function submitGlobalSearch(event) {
         event.preventDefault();
-        if (!canSearchEmployees) {
+        if (!canSearchPage) {
             return;
         }
 
         const query = globalSearch.trim();
 
-        if (query) {
-            setSearchOpen(false);
-            router.get('/pegawai', { search: query }, { preserveState: true, preserveScroll: true });
-        }
+        setSearchOpen(false);
+        router.get(searchContext.target, { ...searchContext.params, search: query }, { preserveState: false, preserveScroll: true });
     }
 
     const sidebar = (
@@ -671,7 +676,11 @@ export default function LegacyPageShell({ title, children }) {
 
                     <div className="simpeg-shell-content min-w-0 flex-1">
                     <header className={`simpeg-header sticky top-0 z-30 border-b backdrop-blur-xl ${notificationsOpen || profileOpen ? 'simpeg-header-popover-open' : ''}`}>
-                        <div className="mx-auto flex min-h-[4.75rem] min-w-0 max-w-[1600px] items-center gap-3 px-3 sm:px-6 lg:px-8">
+                        <div className="simpeg-header-inner mx-auto flex min-h-[4.75rem] min-w-0 max-w-[1600px] items-center gap-3 px-3 sm:px-6 lg:px-8">
+                            <div className="simpeg-mobile-page-context hidden min-w-0">
+                                <p className="simpeg-muted text-xs">SIMPEG</p>
+                                <p className="simpeg-text truncate text-sm font-semibold">{pageLabel}</p>
+                            </div>
                             <Button type="button" variant="outline" size="icon" className="simpeg-mobile-header-menu simpeg-utility shrink-0 lg:hidden" onClick={() => setMobileNavOpen(true)} aria-expanded={mobileNavOpen} aria-controls="primary-navigation" aria-label="Buka navigasi">
                                 <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
                             </Button>
@@ -685,12 +694,12 @@ export default function LegacyPageShell({ title, children }) {
 
                             <LiveDateTime />
 
-                            {canSearchEmployees && <button type="button" className="simpeg-search-trigger min-w-0 max-w-xl flex-1" onClick={() => { setProfileOpen(false); setNotificationsOpen(false); setSearchOpen(true); }} aria-label="Buka pencarian pegawai">
+                            {canSearchPage && <button type="button" className="simpeg-search-trigger min-w-0 max-w-xl flex-1" onClick={() => { setProfileOpen(false); setNotificationsOpen(false); setSearchOpen(true); }} aria-label={`Buka pencarian ${searchContext.label}`}>
                                 <Search className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                                <span className={`min-w-0 flex-1 truncate text-left ${globalSearch ? '' : 'simpeg-search-placeholder'}`}>{globalSearch || 'Cari nama / ID pegawai'}</span>
+                                <span className={`min-w-0 flex-1 truncate text-left ${globalSearch ? '' : 'simpeg-search-placeholder'}`}>{globalSearch || searchContext.placeholder}</span>
                             </button>}
 
-                            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+                            <div className="simpeg-header-actions ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
                             <SessionTimeoutIndicator timeoutSeconds={sessionTimeoutSeconds} expiresAt={sessionExpiresAt} />
                             <ThemeToggle defaultTheme={appConfig?.defaultTheme} allowUserTheme={appConfig?.allowUserTheme !== false} />
 
@@ -814,19 +823,19 @@ export default function LegacyPageShell({ title, children }) {
                     <span className="simpeg-mobile-bottom-nav-label">Menu</span>
                 </button>
             </nav>
-            {canSearchEmployees && searchOpen && <div className="simpeg-search-overlay" onClick={(event) => { if (event.target === event.currentTarget) setSearchOpen(false); }}>
+            {canSearchPage && searchOpen && <div className="simpeg-search-overlay" onClick={(event) => { if (event.target === event.currentTarget) setSearchOpen(false); }}>
                 <div className="simpeg-search-dialog" role="dialog" aria-modal="true" aria-labelledby="global-search-title">
-                    <p id="global-search-title" className="sr-only">Cari nama atau ID pegawai</p>
+                    <p id="global-search-title" className="sr-only">Pencarian {searchContext.label}</p>
                     <form onSubmit={submitGlobalSearch}>
                         <div className="simpeg-search-dialog-input">
                             <Search className="h-5 w-5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                            <label className="sr-only" htmlFor="global-employee-search">Cari nama atau ID pegawai</label>
-                            <Input unstyled autoFocus spellCheck={false} autoComplete="off" id="global-employee-search" type="search" value={globalSearch} onChange={(event) => setGlobalSearch(event.target.value)} placeholder="Cari nama atau ID pegawai" aria-label="Cari nama atau ID pegawai" className="simpeg-text min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-[var(--simpeg-subtle)]" />
+                            <label className="sr-only" htmlFor="global-employee-search">{searchContext.placeholder}</label>
+                            <Input unstyled autoFocus spellCheck={false} autoComplete="off" id="global-employee-search" type="search" value={globalSearch} onChange={(event) => setGlobalSearch(event.target.value)} placeholder={searchContext.placeholder} aria-label={searchContext.placeholder} className="simpeg-text min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-[var(--simpeg-subtle)]" />
                             <button type="button" className="simpeg-search-close" onClick={() => setSearchOpen(false)} aria-label="Tutup pencarian"><kbd>Esc</kbd></button>
                         </div>
                     </form>
                     <div className="simpeg-search-dialog-footer">
-                        <span>Masukkan nama atau ID pegawai.</span>
+                        <span>Mencari di {searchContext.label} sesuai tab dan filter aktif.</span>
                         <span className="hidden sm:inline">Enter untuk mencari · Esc untuk menutup</span>
                     </div>
                 </div>

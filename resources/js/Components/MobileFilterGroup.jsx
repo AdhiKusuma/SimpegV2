@@ -1,6 +1,7 @@
-import { SlidersHorizontal } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import { router, usePage } from '@inertiajs/react';
 import SearchableCombobox from './SearchableCombobox';
+import SearchField from './SearchField';
 import { Children, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // Pages supply fields in both flat and grouped layouts. Keep labelled fields
@@ -24,6 +25,10 @@ function filterFields(children) {
 
 export default function MobileFilterGroup({ id, activeCount = 0, children, toggleClassName = '', fieldsClassName = '' }) {
     const { additionalFilters = [], errors = {} } = usePage().props;
+    const fields = filterFields(children);
+    const searchFields = fields.filter((field) => isValidElement(field) && field.type === SearchField);
+    const panelFields = fields.filter((field) => !isValidElement(field) || field.type !== SearchField);
+    activeCount = Math.max(0, activeCount - searchFields.filter((field) => Boolean(field.props.value ?? field.props.defaultValue)).length);
     const appliedValues = JSON.stringify(additionalFilters.map(({ name, value }) => [name, value]));
     const [draftValues, setDraftValues] = useState(() => Object.fromEntries(JSON.parse(appliedValues)));
     useEffect(() => { setDraftValues(Object.fromEntries(JSON.parse(appliedValues))); }, [appliedValues]);
@@ -99,7 +104,7 @@ export default function MobileFilterGroup({ id, activeCount = 0, children, toggl
 
         flatten(form, {
             display: 'grid',
-            'grid-template-columns': 'minmax(0, 1fr)',
+            'grid-template-columns': searchFields.length ? 'minmax(0, 1fr) auto' : 'minmax(0, 1fr)',
             'box-sizing': 'border-box',
             width: '100%',
             'max-width': '100%',
@@ -119,14 +124,21 @@ export default function MobileFilterGroup({ id, activeCount = 0, children, toggl
         // implicit grid track even when the form declares only one column;
         // the panel's 1 / -1 span then stops before that extra track.
         flatten(toggle, {
-            'grid-column': '1 / -1',
+            'grid-column': searchFields.length ? '2' : '1 / -1',
             'grid-row': '1',
             'justify-self': 'end',
         });
-    }, []);
+    }, [searchFields.length]);
 
     return (
         <>
+            {searchFields.length > 0 && <div className="simpeg-list-search-toolbar">
+                {searchFields.map((field) => cloneElement(field, { hideLabel: true, className: 'simpeg-list-search-field' }))}
+                <button type="submit" aria-label="Cari" className="simpeg-primary simpeg-list-search-submit">
+                    <Search aria-hidden="true" size={18} strokeWidth={1.8} />
+                    <span>Cari</span>
+                </button>
+            </div>}
             <button
                 type="button"
                 ref={toggleRef}
@@ -153,7 +165,7 @@ export default function MobileFilterGroup({ id, activeCount = 0, children, toggl
             </button>
             <div id={id} className={`simpeg-mobile-filter-fields simpeg-filter-dropdown-panel simpeg-unified-filter-panel ${open ? 'is-open' : ''} ${fieldsClassName}`.trim()}>
                 <div className="simpeg-filter-fields-grid">
-                    {filterFields(children)}
+                    {panelFields}
                     {additionalFilters.map((field) => field.type !== 'select' ? <div key={field.name} className={field.name === 'tanggal_dari' ? 'simpeg-filter-date-start' : undefined}>
                         <label htmlFor={`${id}-${field.name}`} className="simpeg-muted mb-2 block text-xs font-bold uppercase tracking-wide">{field.label}</label>
                         <input id={`${id}-${field.name}`} name={field.name} type={field.type === 'date' ? 'date' : 'search'} defaultValue={field.value} placeholder={field.type === 'text' ? field.label : undefined} aria-invalid={Boolean(errors[field.name])} aria-describedby={errors[field.name] ? `${id}-${field.name}-error` : undefined} className="simpeg-input h-11 w-full rounded-xl border px-3 text-sm" />

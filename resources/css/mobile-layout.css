@@ -1,0 +1,181 @@
+/* Shared phone layout. Keep desktop dimensions and per-page data intact. */
+@layer utilities {
+    @media (max-width: 767px) {
+        html body .simpeg-app-canvas .simpeg-shell-content {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content > main {
+            padding: 1rem 0.75rem 1.5rem !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content > .simpeg-header {
+            overflow: visible !important;
+        }
+        html body .simpeg-app-canvas .simpeg-header > .simpeg-header-inner {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) auto !important;
+            gap: 0.625rem 0.5rem !important;
+            padding: 0.625rem 0.75rem !important;
+        }
+        html body .simpeg-header .simpeg-mobile-page-context {
+            display: block !important;
+            grid-column: 1 !important;
+            grid-row: 1 !important;
+        }
+        html body .simpeg-header .simpeg-header-actions {
+            grid-column: 2 !important;
+            grid-row: 1 !important;
+            gap: 0.375rem !important;
+            margin: 0 !important;
+        }
+        html body .simpeg-header .simpeg-header-actions .simpeg-session-indicator {
+            display: none !important;
+        }
+        html body .simpeg-header .simpeg-search-trigger {
+            grid-column: 1 / -1 !important;
+            grid-row: 2 !important;
+            width: 100% !important;
+            max-width: none !important;
+            min-width: 0 !important;
+            height: 2.75rem !important;
+            justify-content: flex-start !important;
+            gap: 0.625rem !important;
+            padding-inline: 0.875rem !important;
+        }
+        html body .simpeg-header .simpeg-search-trigger > span {
+            display: block !important;
+            font-size: 0.875rem !important;
+        }
+        html body .simpeg-header :is(.simpeg-header-context, .simpeg-live-datetime, .simpeg-header-sidebar-toggle) {
+            display: none !important;
+        }
+        html body .simpeg-header .simpeg-notification-popover {
+            position: fixed !important;
+            inset: auto 0.75rem auto !important;
+            top: 4rem !important;
+            width: auto !important;
+            max-height: calc(100dvh - 10rem) !important;
+            overflow-y: auto !important;
+        }
+        html body .simpeg-app-canvas #primary-navigation.simpeg-sidebar {
+            z-index: 80 !important;
+            inset-block: 0 !important;
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+        }
+        html body .simpeg-app-canvas .simpeg-mobile-nav-overlay {
+            z-index: 70 !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-section-tabs {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            gap: 0.375rem !important;
+            scroll-padding-inline: 0.75rem;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-section-tab {
+            flex: 0 0 auto !important;
+            min-height: 2.75rem !important;
+            white-space: nowrap !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main :is(h1, h2, h3) {
+            overflow-wrap: anywhere;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main h1 {
+            font-size: clamp(1.375rem, 5.5vw, 1.75rem) !important;
+            line-height: 1.25 !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main :is(.employees-index-header, .employees-index-export-box, .employees-index-action-buttons) {
+            grid-template-columns: minmax(0, 1fr) !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .employees-index-action-group {
+            width: 100% !important;
+            padding-left: 0 !important;
+            border-left: 0 !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .employees-index-action-buttons {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            gap: 0.5rem !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .employees-index-action-buttons > * {
+            flex: 1 1 8rem !important;
+            white-space: normal !important;
+            text-align: center !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-list-summary-card {
+            display: block !important;
+            padding: 0.875rem 1rem !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-list-summary-heading {
+            flex-direction: row !important;
+            justify-content: space-between !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-list-summary-card dd {
+            justify-content: flex-start !important;
+            margin-top: 0.5rem !important;
+            min-width: 0 !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-list-summary-value {
+            max-width: 100% !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid {
+            grid-template-columns: minmax(0, 1fr) !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid > * {
+            grid-column: 1 / -1 !important;
+        }
+        /* Keep iOS from zooming the page when a text field gains focus. */
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control > input.simpeg-search-input,
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control > input.simpeg-search-input:is(:focus, :focus-visible),
+        html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-fields-grid input:not([type='hidden']) {
+            font-size: 1rem !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-actions-row {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 0.5rem !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-filter-actions-row > button {
+            width: 100% !important;
+            min-width: 0 !important;
+            padding-inline: 0.5rem !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main :is(.simpeg-page-pagination, .simpeg-page-pagination__links, .simpeg-page-pagination__jump) {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            justify-content: flex-start !important;
+            max-width: 100% !important;
+            gap: 0.375rem !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main :is(.simpeg-table-scroll, .overflow-x-auto) {
+            width: 100% !important;
+            min-width: 0 !important;
+            overflow-x: auto !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main :is(.simpeg-table-scroll, .overflow-x-auto) > table {
+            min-width: 40rem !important;
+            max-width: none !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main form:not(.simpeg-filter-toolbar):not(.simpeg-page-pagination__jump) :is(input:not([type='checkbox']):not([type='radio']):not([type='hidden']), select, textarea) {
+            font-size: 1rem !important;
+        }
+        html body .simpeg-search-overlay {
+            padding: max(0.75rem, env(safe-area-inset-top, 0px)) 0.75rem !important;
+            align-items: flex-start !important;
+        }
+        html body .simpeg-search-dialog {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin-top: 1rem !important;
+            max-height: calc(100dvh - 3rem) !important;
+            overflow-y: auto !important;
+        }
+        html body .simpeg-search-dialog-footer {
+            flex-wrap: wrap !important;
+            gap: 0.5rem !important;
+        }
+    }
+}

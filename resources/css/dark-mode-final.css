@@ -620,7 +620,7 @@ html.dark body .simpeg-app-canvas .simpeg-report-page {
     --simpeg-hover-ink: #0B1F4B !important;
 }
 
-html.dark body .simpeg-app-canvas .simpeg-report-page > section:not(.simpeg-filter-only-shell) {
+html.dark body .simpeg-app-canvas .simpeg-report-page > section:not(.simpeg-filter-only-shell):not(.simpeg-list-summary) {
     background: #FFFFFF !important;
     border-color: #D6E2F5 !important;
     color: #0B1F4B !important;
@@ -2021,7 +2021,7 @@ html.dark body .simpeg-app-canvas .simpeg-shell-content main :is(
     .simpeg-role-table-scroll,
     .simpeg-quota-table-wrap,
     .simpeg-access-matrix__table-scroll,
-    .simpeg-report-page > section:not(.simpeg-filter-only-shell)
+    .simpeg-report-page > section:not(.simpeg-filter-only-shell):not(.simpeg-list-summary)
 ):not(.simpeg-filter-only-shell) {
     background: #FFFFFF !important;
     border-color: #D6E2F5 !important;

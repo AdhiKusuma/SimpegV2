@@ -10,6 +10,51 @@ html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-filter-toolb
     width: 100% !important;
 }
 
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-filter-toolbar.simpeg-filter-toolbar--mobile-panel.simpeg-unified-filter-form:has(> .simpeg-list-search-toolbar) {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form > .simpeg-list-search-toolbar {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.75rem !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form > .simpeg-list-search-toolbar > .simpeg-mobile-filter-search {
+    display: block !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    width: auto !important;
+    margin: 0 !important;
+    grid-area: auto !important;
+    padding: 0 !important;
+    height: 2.75rem !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-list-search-submit {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+    box-sizing: border-box !important;
+    height: 2.75rem !important;
+    min-height: 2.75rem !important;
+    gap: 0.5rem !important;
+    margin: 0 !important;
+    padding: 0 1rem !important;
+    border: 1px solid transparent !important;
+    border-radius: 0.625rem !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    line-height: 1.25rem !important;
+    white-space: nowrap !important;
+}
+
 html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-filter-toolbar.simpeg-filter-toolbar--mobile-panel.simpeg-unified-filter-form > .simpeg-mobile-filter-toggle.simpeg-filter-dropdown-trigger.simpeg-unified-filter-trigger {
     position: static !important;
     order: 0 !important;
@@ -19,6 +64,37 @@ html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-filter-toolb
     grid-column: 1 / -1 !important;
     grid-row: 1 !important;
     justify-self: end !important;
+}
+
+html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-filter-toolbar.simpeg-filter-toolbar--mobile-panel.simpeg-unified-filter-form:has(> .simpeg-list-search-toolbar) > .simpeg-mobile-filter-toggle.simpeg-filter-dropdown-trigger.simpeg-unified-filter-trigger {
+    grid-column: 2 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    align-self: center !important;
+    box-sizing: border-box !important;
+    height: 2.75rem !important;
+    min-height: 2.75rem !important;
+    gap: 0.5rem !important;
+    padding: 0 1rem !important;
+    border-radius: 0.625rem !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    line-height: 1.25rem !important;
+    white-space: nowrap !important;
+}
+
+@media (max-width: 480px) {
+    html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form > .simpeg-list-search-toolbar {
+        gap: 0.5rem !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-list-search-submit {
+        width: 2.75rem !important;
+        padding: 0 !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form .simpeg-list-search-submit > span {
+        display: none !important;
+    }
 }
 
 html body .simpeg-app-canvas .simpeg-shell-content main form.simpeg-unified-filter-form > :is(.simpeg-desktop-filter-apply, .simpeg-mobile-filter-actions--after-search, .simpeg-mobile-filter-actions--top, .simpeg-mobile-filter-actions--full, .simpeg-mobile-filter-actions) {

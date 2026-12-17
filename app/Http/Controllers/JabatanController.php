@@ -60,7 +60,8 @@ class JabatanController extends Controller
             ->when($search !== '', fn (Builder $builder) => $builder->where(function (Builder $scope) use ($search): void {
                 $like = "%{$search}%";
                 $scope->where('p.nama', 'like', $like)
-                    ->orWhere('j.id_peg', 'like', $like);
+                    ->orWhere('j.id_peg', 'like', $like)
+                    ->orWhere('j.jabatan', 'like', $like);
             }));
 
         $additionalFilters = app(\App\Services\ListFilterService::class)->apply($request, $query, 'jabatan');

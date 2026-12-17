@@ -70,20 +70,28 @@ export default function SearchableCombobox({
 
             const viewportPadding = 12;
             const menuGap = 8;
-            const menuMaxHeight = Math.min(256, Math.max(128, window.innerHeight - (viewportPadding * 2)));
+            const viewport = window.visualViewport;
+            const viewportTop = viewport?.offsetTop || 0;
+            const viewportBottom = viewportTop + (viewport?.height || window.innerHeight);
+            const bottomNav = document.querySelector('.simpeg-mobile-bottom-nav');
+            const bottomNavRect = bottomNav?.getBoundingClientRect();
+            const usableBottom = bottomNavRect?.height > 0
+                ? Math.min(viewportBottom, bottomNavRect.top)
+                : viewportBottom;
+            const menuMaxHeight = Math.min(256, Math.max(64, usableBottom - viewportTop - (viewportPadding * 2)));
             const stickyHeader = document.querySelector('.simpeg-header');
             const stickyHeaderRect = stickyHeader?.getBoundingClientRect();
             const protectedTop = stickyHeaderRect && stickyHeaderRect.top <= viewportPadding
-                ? Math.max(viewportPadding, stickyHeaderRect.bottom + 4)
-                : viewportPadding;
-            const spaceBelow = window.innerHeight - Math.max(rect.bottom, protectedTop) - viewportPadding;
+                ? Math.max(viewportTop + viewportPadding, stickyHeaderRect.bottom + 4)
+                : viewportTop + viewportPadding;
+            const spaceBelow = usableBottom - Math.max(rect.bottom, protectedTop) - viewportPadding;
             const spaceAbove = Math.max(0, rect.top - protectedTop);
             const estimatedMenuHeight = Math.min(menuMaxHeight, Math.max(96, (filteredOptions.length * 48) + 8));
             const showAbove = spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow;
             const availableHeight = Math.max(64, Math.min(estimatedMenuHeight, showAbove ? spaceAbove : spaceBelow));
             const top = showAbove
                 ? Math.max(protectedTop, rect.top - menuGap - availableHeight)
-                : Math.max(protectedTop, Math.min(window.innerHeight - viewportPadding - availableHeight, Math.max(rect.bottom + menuGap, protectedTop)));
+                : Math.max(protectedTop, Math.min(usableBottom - viewportPadding - availableHeight, Math.max(rect.bottom + menuGap, protectedTop)));
             const width = Math.min(rect.width, window.innerWidth - (viewportPadding * 2));
             const left = Math.min(Math.max(viewportPadding, rect.left), window.innerWidth - viewportPadding - width);
 
@@ -97,10 +105,14 @@ export default function SearchableCombobox({
 
         updateMenuPosition();
         window.addEventListener('resize', updateMenuPosition);
+        window.visualViewport?.addEventListener('resize', updateMenuPosition);
+        window.visualViewport?.addEventListener('scroll', updateMenuPosition);
         window.addEventListener('scroll', closeOnPageScroll, true);
 
         return () => {
             window.removeEventListener('resize', updateMenuPosition);
+            window.visualViewport?.removeEventListener('resize', updateMenuPosition);
+            window.visualViewport?.removeEventListener('scroll', updateMenuPosition);
             window.removeEventListener('scroll', closeOnPageScroll, true);
         };
     }, [isOpen, filteredOptions.length]);

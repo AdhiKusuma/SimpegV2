@@ -31,7 +31,8 @@ class EmployeePositionMappingTest extends TestCase
         Schema::create('tb_kantor', function (Blueprint $table): void {
             $table->string('kode_kantor_detail')->primary();
             $table->string('kode_cabang');
-            $table->string('level');
+            $table->string('level')->nullable();
+            $table->string('nama_kantor')->nullable();
         });
         Schema::create('tb_master_jabatan', function (Blueprint $table): void {
             $table->integer('kode_jabatan')->primary();
@@ -76,5 +77,59 @@ class EmployeePositionMappingTest extends TestCase
         $row = (new \ReflectionMethod($controller, 'baseQuery'))->invoke($controller, 'active')
             ->select('p.id_peg', 'j.jabatan', 'mj.nama_jabatan as master_jabatan', 'mj.nama_unit_kerja as divisi')->first();
         $this->assertSame('Kepala Bidang APU PPT dan Perlindungan Konsumen', (new \ReflectionMethod($controller, 'presentEmployee'))->invoke($controller, $row)['jabatan']);
+    }
+
+    public function test_position_options_are_available_without_selecting_a_division(): void
+    {
+        $controller = app(EmployeeController::class);
+        $query = (new \ReflectionMethod($controller, 'baseQuery'))->invoke($controller, 'active');
+        $options = new \ReflectionMethod($controller, 'employeeFilterOptions');
+
+        $all = $options->invoke($controller, clone $query);
+        $this->assertContains('Staf Administrasi dan Legal Kredit', $all['positions']->pluck('value')->all());
+        $this->assertCount(2, $all['positions']);
+
+        $division = $options->invoke($controller, clone $query, 'division:Kantor Cabang');
+        $this->assertSame(['Staf Administrasi dan Legal Kredit'], $division['positions']->pluck('value')->all());
+
+        $cleared = $options->invoke($controller, clone $query, '');
+        $this->assertSame($all['positions']->all(), $cleared['positions']->all());
+    }
+
+    public function test_regional_division_filter_recognizes_legacy_offices_with_no_level(): void
+    {
+        DB::table('tb_kantor')->insert([
+            'kode_kantor_detail' => '000001', 'kode_cabang' => '000',
+            'nama_kantor' => 'Kantor Wilayah Semarang', 'level' => null,
+        ]);
+        DB::table('tb_jabatan')->update([
+            'unit_kerja' => '000001', 'jabatan' => 'Kepala Kantor Wilayah',
+        ]);
+        DB::table('tb_master_jabatan')->insert([
+            'kode_jabatan' => 200, 'nama_jabatan' => 'Kepala Kantor Wilayah',
+            'nama_unit_kerja' => 'Area Kantor Wilayah', 'lingkup' => 'KANWIL',
+        ]);
+
+        $controller = app(EmployeeController::class);
+        $base = new \ReflectionMethod($controller, 'baseQuery');
+        $filter = new \ReflectionMethod($controller, 'applyDivisionFilter');
+        $query = $base->invoke($controller, 'active');
+        $filter->invoke($controller, $query, 'division:Area Kantor Wilayah');
+        $this->assertSame(['131-057'], $query->pluck('p.id_peg')->all());
+
+        // The same division must work when a regional office is selected.
+        $query = $base->invoke($controller, 'active')->where('j.unit_kerja', '000001');
+        $filter->invoke($controller, $query, 'division:Area Kantor Wilayah', ['KANWIL']);
+        $this->assertSame(1, $query->count());
+
+        // A central assignment must not leak into the regional division.
+        DB::table('tb_jabatan')->update(['unit_kerja' => '000000']);
+        DB::table('tb_kantor')->insert([
+            'kode_kantor_detail' => '000000', 'kode_cabang' => '000',
+            'nama_kantor' => 'Kantor Pusat', 'level' => 'KP',
+        ]);
+        $query = $base->invoke($controller, 'active');
+        $filter->invoke($controller, $query, 'division:Area Kantor Wilayah');
+        $this->assertSame(0, $query->count());
     }
 }

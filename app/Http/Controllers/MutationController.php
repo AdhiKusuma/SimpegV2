@@ -250,7 +250,13 @@ class MutationController extends Controller
                 $like = "%{$search}%";
                 $builder->where(function (Builder $scope) use ($like): void {
                     $scope->where('p.nama', 'like', $like)
-                        ->orWhere('p.id_peg', 'like', $like);
+                        ->orWhere('p.id_peg', 'like', $like)
+                        ->orWhereExists(function (QueryBuilder $jobs) use ($like): void {
+                            $jobs->selectRaw('1')
+                                ->from('tb_jabatan as search_job')
+                                ->whereColumn('search_job.id_peg', 'm.id_peg')
+                                ->where('search_job.jabatan', 'like', $like);
+                        });
                 });
             });
     }

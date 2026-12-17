@@ -44,6 +44,7 @@
 @import './formation-table.css';
 @import './table-readability.css';
 @import './search-field.css';
+@import './mobile-layout.css';
 
 @source '../js/**/*.jsx';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

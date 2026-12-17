@@ -51,7 +51,7 @@ export default function EmployeesIndex({ employees, offices, divisions, position
             if (!response.ok) throw new Error('Filter options request failed');
             const options = await response.json();
             setDivisionOptions(options.divisions || []);
-            setPositionOptions([]);
+            setPositionOptions(options.positions || []);
         } catch (error) {
             if (error.name !== 'AbortError') {
                 setDivisionOptions([]);
@@ -67,11 +67,6 @@ export default function EmployeesIndex({ employees, offices, divisions, position
         setPositionValue('');
         setPositionOptions([]);
         optionRequest.current?.abort();
-
-        if (!nextDivision) {
-            setLoadingOptions(false);
-            return;
-        }
 
         const controller = new AbortController();
         optionRequest.current = controller;
@@ -130,15 +125,15 @@ export default function EmployeesIndex({ employees, offices, divisions, position
             </div>
             {flash?.success && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">{flash.success}</div>}
 
-            <div className="employees-index-controls">
-                    <form onSubmit={submit} className="relative z-20 simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel employees-index-filter-form employees-index-filter-box simpeg-table-filter-form">
-                        <MobileFilterGroup id="employees-mobile-filters" activeCount={Number(Boolean(filters.search)) + Number(Boolean(officeValue)) + Number(Boolean(divisionValue)) + Number(Boolean(positionValue)) + Number(Boolean(filters.year)) + Number(Boolean(filters.status_kepeg))} toggleClassName="employees-index-filter-toggle" fieldsClassName="employees-index-filter-panel">
+            <div className="simpeg-filter-shell">
+                    <form id="employees-filter-form" onSubmit={submit} className="relative z-20 simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel simpeg-table-filter-form">
+                        <MobileFilterGroup id="employees-mobile-filters" activeCount={Number(Boolean(filters.search)) + Number(Boolean(officeValue)) + Number(Boolean(divisionValue)) + Number(Boolean(positionValue)) + Number(Boolean(filters.year)) + Number(Boolean(filters.status_kepeg))}>
+                            <SearchField id="search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" label="Cari nama / ID pegawai" />
                             <div className="employees-index-filter-content">
-                                <SearchField id="search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" label="Cari nama / ID pegawai" className="simpeg-mobile-filter-search employees-index-filter-search" />
                                 <div className="employees-index-filter-grid">
                                     <SearchableCombobox id="kantor" name="kantor" label="Kantor / Area" value={officeValue} onChange={changeOffice} options={offices} optionValue={(office) => office.kode_kantor_detail} optionLabel={(office) => office.nama_kantor || office.kode_kantor_detail} optionDescription={(office) => office.level || (/wilayah/i.test(office.nama_kantor || '') ? 'KANWIL' : '')} placeholder="Cari kantor atau area" maxOptions={offices.length} />
                                     <SearchableCombobox id="employee-division" name="divisi" label="Divisi / Unit Kerja" value={divisionValue} onChange={changeDivision} options={divisionChoices} optionDescription={(option) => option.description || ''} placeholder={loadingOptions ? 'Memuat unit kerja…' : 'Pilih unit/divisi'} disabled={loadingOptions} description={divisionOptions.length === 0 && !loadingOptions ? 'Belum ada unit/divisi dalam cakupan ini.' : undefined} />
-                                    <SearchableCombobox id="employee-position" name="jabatan" label="Jabatan" value={positionValue} onChange={setPositionValue} options={positionOptions} placeholder={!divisionValue ? 'Pilih unit dulu' : loadingOptions ? 'Memuat jabatan…' : 'Cari jabatan'} disabled={!divisionValue || loadingOptions} />
+                                    <SearchableCombobox id="employee-position" name="jabatan" label="Jabatan" value={positionValue} onChange={setPositionValue} options={positionOptions} placeholder={loadingOptions ? 'Memuat jabatan…' : 'Cari jabatan'} disabled={loadingOptions} />
                                     <SelectCombobox id="employee-start-year" name="year" label="Tahun mulai kerja" value={filters.year} options={years} emptyLabel="Semua tahun" />
                                     <SelectCombobox id="employee-employment-status" name="status_kepeg" label="Status kepegawaian" value={filters.status_kepeg} options={employmentStatuses} emptyLabel="Semua status" />
 

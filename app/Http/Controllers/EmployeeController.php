@@ -70,9 +70,6 @@ class EmployeeController extends Controller
         $statusKepeg = $request->string('status_kepeg')->trim()->value();
         $division = $request->string('divisi')->trim()->value();
         $position = $request->string('jabatan')->trim()->value();
-        if ($division === '') {
-            $position = '';
-        }
         $unit = $role === 'kepala' ? $request->session()->get('kode_kantor') : null;
         $selectedOffice = $this->resolveOfficeForFilter($office);
 
@@ -126,7 +123,9 @@ class EmployeeController extends Controller
             $query->where(function (Builder $builder) use ($search): void {
                 $like = "%{$search}%";
                 $builder->where('p.id_peg', 'like', $like)
-                    ->orWhere('p.nama', 'like', $like);
+                    ->orWhere('p.nama', 'like', $like)
+                    ->orWhere('j.jabatan', 'like', $like)
+                    ->orWhere('mj.nama_jabatan', 'like', $like);
             });
         }
 
@@ -501,6 +500,9 @@ class EmployeeController extends Controller
                             AND LOWER(TRIM(resolved.nama_jabatan)) = LOWER(TRIM(j.jabatan))
                             AND UPPER(TRIM(resolved.lingkup)) = CASE
                                 WHEN UPPER(TRIM(k.level)) IN (\'KP\', \'KANWIL\') THEN UPPER(TRIM(k.level))
+                                WHEN UPPER(TRIM(k.level)) IN (\'KW\', \'WILAYAH\')
+                                    OR UPPER(TRIM(k.nama_kantor)) LIKE \'%WILAYAH%\'
+                                    OR UPPER(TRIM(k.nama_kantor)) LIKE \'%KANWIL%\' THEN \'KANWIL\'
                                 WHEN k.kode_cabang = \'000\' THEN \'KP\'
                                 ELSE \'KC\'
                             END)
@@ -618,35 +620,32 @@ class EmployeeController extends Controller
             ->unique('value')
             ->values();
 
-        $positions = collect();
-        if ($division !== '') {
-            $selectedDivision = match (true) {
-                str_starts_with($division, 'division:') => substr($division, strlen('division:')),
-                str_starts_with($division, 'unit:') => '',
-                $division === self::ALL_DIVISIONS => '',
-                default => $division,
-            };
+        $selectedDivision = match (true) {
+            str_starts_with($division, 'division:') => substr($division, strlen('division:')),
+            str_starts_with($division, 'unit:') => '',
+            $division === self::ALL_DIVISIONS => '',
+            default => $division,
+        };
 
-            $positions = (clone $masterQuery)
-                ->when($selectedDivision !== '', fn (Builder $builder) => $builder->whereRaw('TRIM(nama_unit_kerja) = ?', [$selectedDivision]))
-                ->whereNotNull('nama_jabatan')
-                ->whereRaw("TRIM(nama_jabatan) <> ''")
-                ->select(['nama_jabatan', 'lingkup'])
-                ->orderBy('nama_jabatan')
-                ->get()
-                ->map(function (TbMasterJabatan $master) use ($scopeDescription): array {
-                    $label = trim((string) $master->nama_jabatan);
+        $positions = (clone $masterQuery)
+            ->when($selectedDivision !== '', fn (Builder $builder) => $builder->whereRaw('TRIM(nama_unit_kerja) = ?', [$selectedDivision]))
+            ->whereNotNull('nama_jabatan')
+            ->whereRaw("TRIM(nama_jabatan) <> ''")
+            ->select(['nama_jabatan', 'lingkup'])
+            ->orderBy('nama_jabatan')
+            ->get()
+            ->map(function (TbMasterJabatan $master) use ($scopeDescription): array {
+                $label = trim((string) $master->nama_jabatan);
 
-                    return [
-                        'value' => $label,
-                        'label' => $label,
-                        'description' => $scopeDescription,
-                    ];
-                })
-                ->filter(fn (array $option): bool => $option['label'] !== '')
-                ->unique('value')
-                ->values();
-        }
+                return [
+                    'value' => $label,
+                    'label' => $label,
+                    'description' => $scopeDescription,
+                ];
+            })
+            ->filter(fn (array $option): bool => $option['label'] !== '')
+            ->unique('value')
+            ->values();
 
         return ['divisions' => $divisions, 'positions' => $positions];
     }

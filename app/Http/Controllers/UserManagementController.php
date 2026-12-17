@@ -150,11 +150,6 @@ class UserManagementController extends Controller
         $this->ensureAdmin($request);
         $record = TbUser::query()->findOrFail($id);
         $data = $this->validatedData($request, true, $id);
-        $password = $data['password'] ?? null;
-        unset($data['password']);
-        if ($password !== null && $password !== '') {
-            $data['password'] = Hash::make($password);
-        }
         $data['updated_by'] = $request->session()->get('id_user', 'System');
         $record->update($data);
 
@@ -191,10 +186,12 @@ class UserManagementController extends Controller
             'id_user' => $idRule,
             'nama_user' => ['required', 'string', 'max:64'],
             'hak_akses' => ['required', Rule::in($this->availableRoles())],
-            'password' => [$isEdit ? 'nullable' : 'required', 'string', 'max:255'],
             'status_aktif' => ['required', Rule::in(['Y', 'N'])],
             'id_pegawai' => $employeeRule,
         ];
+        if (! $isEdit) {
+            $rules['password'] = ['required', 'string', 'max:255'];
+        }
 
         $data = $request->validate($rules);
         if ($isEdit) {
