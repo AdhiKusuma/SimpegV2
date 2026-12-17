@@ -57,8 +57,9 @@ class XlsxExportService
         array $examples = [],
         array $lists = [],
         array $validations = [],
+        array $options = [],
     ): string {
-        return $this->makeImportWorkbook($headers, [], $sheetName, $examples, $lists, $validations);
+        return $this->makeImportWorkbook($headers, [], $sheetName, $examples, $lists, $validations, $options);
     }
 
     /**
@@ -90,6 +91,7 @@ class XlsxExportService
         array $examples,
         array $lists,
         array $validations,
+        array $options = [],
     ): string {
         $headers = array_values($headers);
         $listDefinitions = $this->normaliseListDefinitions($lists);
@@ -147,6 +149,7 @@ class XlsxExportService
                 'rows' => array_merge([$headers], array_map('array_values', $dataRows)),
                 'withBorders' => true,
                 'validations' => $templateValidations,
+                'formulas' => $options['formulas'] ?? [],
             ],
             [
                 'name' => 'Contoh Pengisian',
@@ -163,7 +166,7 @@ class XlsxExportService
             ];
         }
 
-        return $this->makeWorkbook($sheets, $definedNames);
+        return $this->makeWorkbook(array_merge($sheets, $options['sheets'] ?? []), $definedNames);
     }
 
     private function makeWorkbook(array $sheets, array $definedNames = []): string
@@ -196,6 +199,7 @@ class XlsxExportService
                         (array) ($sheet['rows'] ?? []),
                         (bool) ($sheet['withBorders'] ?? false),
                         (array) ($sheet['validations'] ?? []),
+                        (array) ($sheet['formulas'] ?? []),
                     ),
                 );
             }
@@ -256,6 +260,7 @@ class XlsxExportService
             .'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
             .'<sheets>'.$sheetXml.'</sheets>'
             .$definedNameXml
+            .'<calcPr calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1"/>'
             .'</workbook>';
     }
 
@@ -300,12 +305,16 @@ class XlsxExportService
             .'</styleSheet>';
     }
 
-    private function worksheet(array $rows, bool $withBorders, array $validations = []): string
+    private function worksheet(array $rows, bool $withBorders, array $validations = [], array $formulas = []): string
     {
         $columnWidths = $withBorders ? $this->columnWidths($rows) : [];
         $columnCount = max(1, count($columnWidths));
         $lastRow = max(1, count($rows));
         $textColumns = $this->textColumns($rows);
+        if ($formulas !== []) {
+            $rows = array_pad($rows, 1000, array_fill(0, $columnCount, ''));
+            $lastRow = count($rows);
+        }
         $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
 
@@ -341,6 +350,14 @@ class XlsxExportService
                     ? ($withBorders ? 5 : 4)
                     : ($withBorders ? ($rowIndex === 0 ? 3 : 2) : ($rowIndex === 0 ? 1 : null));
                 $style = $styleIndex === null ? '' : ' s="'.$styleIndex.'"';
+
+                $column = $this->columnName($columnIndex + 1);
+                if ($rowIndex > 0 && isset($formulas[$column])) {
+                    $formula = str_replace('{row}', (string) ($rowIndex + 1), $formulas[$column]);
+                    $xml .= '<c r="'.$reference.'" t="str"'.$style.'><f>'.$this->escape($formula).'</f><v></v></c>';
+
+                    continue;
+                }
 
                 if (! $isTextColumn && (is_int($value) || is_float($value))) {
                     $xml .= '<c r="'.$reference.'"'.$style.'><v>'.(string) $value.'</v></c>';

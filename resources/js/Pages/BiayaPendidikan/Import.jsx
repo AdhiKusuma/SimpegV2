@@ -2,7 +2,9 @@ import XlsxImport from '../Imports/XlsxImport';
 
 export default function BiayaPendidikanImport() {
     return <XlsxImport
-        title="Import kegiatan diklat"
+        title="Import Kegiatan Diklat"
+        description="Import master kegiatan diklat, termasuk kategori, pelaksana, target peserta, dan anggaran kegiatan. Gunakan template kegiatan diklat, lalu periksa preview sebelum menyimpan data."
+        backLabel="Kembali ke daftar kegiatan diklat"
         backUrl="/biaya-pendidikan"
         previewUrl="/biaya-pendidikan/import/preview"
         storeUrl="/biaya-pendidikan/import"

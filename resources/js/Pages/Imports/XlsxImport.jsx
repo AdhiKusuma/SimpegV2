@@ -58,7 +58,7 @@ class ImportRenderErrorBoundary extends Component {
     }
 }
 
-function XlsxImportPage({ title, backUrl, previewUrl, storeUrl, templateUrl, columns, preview: initialPreview, fileField = 'file_excel', directUpload = false }) {
+function XlsxImportPage({ title, description, backLabel = 'Kembali ke daftar', backUrl, previewUrl, storeUrl, templateUrl, columns, preview: initialPreview, fileField = 'file_excel', directUpload = false }) {
     const [file, setFile] = useState(null);
     const [preview, setPreview] = useState(initialPreview);
     const [previewMode, setPreviewMode] = useState(Number(initialPreview?.invalid_count || 0) > 0 ? 'invalid' : 'sample');
@@ -134,10 +134,10 @@ function XlsxImportPage({ title, backUrl, previewUrl, storeUrl, templateUrl, col
             <div className="simpeg-import-page mx-auto max-w-[1400px]">
                 <header className="simpeg-import-header">
                     <div className="simpeg-import-heading">
-                        <Link href={backUrl} className="mb-5 inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 transition hover:text-blue-700"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Kembali ke daftar</Link>
+                        <Link href={backUrl} className="mb-5 inline-flex items-center gap-1.5 text-sm font-bold text-blue-600 transition hover:text-blue-700"><ArrowLeft className="h-4 w-4" aria-hidden="true" />{backLabel}</Link>
                         <p className="simpeg-import-kicker">Import data</p>
                         <h1 className="simpeg-text mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
-                        <p className="simpeg-muted mt-3 max-w-3xl text-sm leading-6 sm:text-base">{directUpload ? 'Gunakan template resmi, unggah file Excel, lalu proses data melalui alur import yang aman.' : 'Gunakan template resmi, unggah file Excel, lalu periksa preview sebelum data disimpan ke sistem.'}</p>
+                        <p className="simpeg-muted mt-3 max-w-3xl text-sm leading-6 sm:text-base">{description || (directUpload ? 'Gunakan template resmi, unggah file Excel, lalu proses data melalui alur import yang aman.' : 'Gunakan template resmi, unggah file Excel, lalu periksa preview sebelum data disimpan ke sistem.')}</p>
                     </div>
                     <div className="simpeg-import-stepper" aria-label="Tahapan import">
                         <Step number="1" label="Template" active />

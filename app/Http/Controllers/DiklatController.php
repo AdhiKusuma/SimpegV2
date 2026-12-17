@@ -143,17 +143,7 @@ class DiklatController extends Controller
             ->map(fn ($id): string => (string) $id)
             ->all();
 
-        $content = $xlsxExport->makeTemplate(
-            ['ID Pegawai (ID/NIK)', 'Nama Diklat', 'Penyelenggara', 'Tempat', 'Biaya (Rp)', 'Angkatan (opsional)', 'Tahun (tahun)', 'Tgl Awal Diklat (dd-mm-yyyy)'],
-            'Template Diklat',
-            [['CONTOH-001', 'Contoh Pelatihan Kepemimpinan', 'Penyelenggara Contoh', 'Semarang', 0, 'Angkatan V', '2026', '24-11-2026']],
-            [
-                'id_peg' => ['title' => 'ID Pegawai aktif', 'values' => $employeeIds],
-            ],
-            [
-                ['column' => 'A', 'list' => 'id_peg'],
-            ],
-        );
+        $content = app(\App\Services\DiklatImportTemplateService::class)->make($employeeIds, $this->diklatService->trainingMasters());
 
         return response()->streamDownload(static function () use ($content): void {
             echo $content;
@@ -217,6 +207,22 @@ class DiklatController extends Controller
                 $year = $hasCostColumn ? trim((string) ($row[6] ?? '')) : trim((string) ($row[5] ?? ''));
                 $date = $hasCostColumn ? trim((string) ($row[7] ?? '')) : trim((string) ($row[6] ?? ''));
 
+                $selectedMaster = null;
+                if (preg_match('/^\[DIKLAT:(\d+)\]/', $training, $selection)) {
+                    $selectedMaster = TbBiayaPendidikan::query()->lockForUpdate()->find((int) $selection[1]);
+                    if (! $selectedMaster || ! $selectedMaster->tgl_pengembangan_sdm) {
+                        $this->markImportSkipped($summary, "Baris {$rowNumber}: kegiatan yang dipilih tidak ditemukan atau tanggalnya belum lengkap.");
+
+                        continue;
+                    }
+                    // Resolve from the authoritative master even if Excel has
+                    // not calculated/saved the formula cells yet.
+                    $training = (string) $selectedMaster->pengembangan_sdm;
+                    $organizer = (string) $selectedMaster->pihak_pelaksana;
+                    $date = $selectedMaster->tgl_pengembangan_sdm->format('Y-m-d');
+                    $year = $selectedMaster->tgl_pengembangan_sdm->format('Y');
+                }
+
                 if ($idInput === '' || $training === '' || ! preg_match('/^\d{4}$/', $year)) {
                     $this->markImportSkipped($summary, "Baris {$rowNumber}: ID pegawai, nama diklat, atau tahun tidak valid.");
 
@@ -244,6 +250,31 @@ class DiklatController extends Controller
 
                 if (! $employee) {
                     $this->markImportSkipped($summary, "Baris {$rowNumber}: pegawai tidak ditemukan.");
+
+                    continue;
+                }
+
+                if ($selectedMaster) {
+                    $existing = TbDiklat::query()->where('id_peg', $employee->id_peg)->where('diklat_id', $selectedMaster->biaya_id)->first();
+                    $target = max((int) $selectedMaster->jumlah_sdm, 0);
+                    $defaultCost = $target > 0 ? (int) round((int) $selectedMaster->total_biaya / $target) : 0;
+                    $linkedRequest = Request::create('/diklat/import', 'POST', [
+                        'id_peg' => $employee->id_peg,
+                        'diklat_id' => $selectedMaster->biaya_id,
+                        'tempat' => $place,
+                        'angkatan' => $batch,
+                        'biaya_per_peserta' => (string) ($parsedCost ?? $defaultCost),
+                    ]);
+                    try {
+                        $this->diklatService->saveLinked($linkedRequest, $existing, $actor);
+                        $summary[$existing ? 'updated' : 'inserted']++;
+                        if (! $existing) {
+                            $summary['linked']++;
+                        }
+                    } catch (ValidationException $exception) {
+                        $this->markImportSkipped($summary, "Baris {$rowNumber}: ".collect($exception->errors())->flatten()->first());
+                    }
+                    $masterStates = [];
 
                     continue;
                 }
@@ -458,7 +489,7 @@ class DiklatController extends Controller
 
     private function normalizeImportHeader(string $value): string
     {
-        return strtoupper((string) preg_replace('/[^A-Z0-9]+/i', '_', trim($value)));
+        return strtoupper(trim((string) preg_replace('/[^A-Z0-9]+/i', '_', trim($value)), '_'));
     }
 
     private function canonicalImportHeader(string $value): string
