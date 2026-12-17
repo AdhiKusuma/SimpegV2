@@ -37,6 +37,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withSchedule(function (Schedule $schedule): void {
+        $schedule->command('employees:sync-appointment-status --tracked --execute')
+            ->dailyAt('00:05')
+            ->withoutOverlapping(30);
         $schedule->command('notifications:prune --execute --days=90 --batch=500')
             ->dailyAt('02:30')
             ->withoutOverlapping(10);

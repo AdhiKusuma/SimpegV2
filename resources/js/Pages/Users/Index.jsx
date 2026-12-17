@@ -1,5 +1,5 @@
 import SearchField from '../../Components/SearchField';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import IconAction from '../../Components/IconAction';
 import LegacyPageShell from '../../Components/LegacyPageShell';
@@ -95,7 +95,6 @@ export default function UsersIndex({ users, filters, roleSummaries = [], canMana
                     <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Manajemen user</h1>
                     <p className="mt-2 text-slate-500">Kelola akun dan hak akses pengguna.</p>
                 </div>
-                {canManage && <Link href="/users/create" className="simpeg-action-primary rounded-xl px-4 py-2.5 text-sm font-bold transition focus:outline-none focus:ring-4 focus:ring-blue-600/20">+ Tambah User</Link>}
             </div>
 
             {flash?.success && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">{flash.success}</div>}

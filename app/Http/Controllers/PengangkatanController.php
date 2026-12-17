@@ -6,6 +6,7 @@ use App\Models\Legacy\TbAngkat;
 use App\Models\Legacy\TbPegawai;
 use App\Models\Legacy\TbRecycleBin;
 use App\Services\ImportPreviewService;
+use App\Services\AppointmentStatusService;
 use App\Services\XlsxExportService;
 use App\Services\XlsxImportService;
 use Illuminate\Database\Eloquent\Builder;
@@ -220,6 +221,9 @@ class PengangkatanController extends Controller
                     'date_reg' => now(),
                 ]);
             }
+            foreach ($ids as $id) {
+                app(AppointmentStatusService::class)->sync($id, true);
+            }
         });
 
         $previewStore->consume($request, 'pengangkatan_import_previews', $validated['preview_token']);
@@ -259,6 +263,7 @@ class PengangkatanController extends Controller
         try {
             DB::transaction(function () use ($request, &$data, &$storedFile): void {
                 $employeeId = $data['id_peg'];
+                TbPegawai::query()->whereKey($employeeId)->lockForUpdate()->firstOrFail();
                 $storedFile = $this->storeDocument($request, $employeeId);
 
                 TbAngkat::query()->create([
@@ -272,6 +277,7 @@ class PengangkatanController extends Controller
                     'sk_mutasi' => $storedFile,
                     'date_reg' => now(),
                 ]);
+                app(AppointmentStatusService::class)->sync($employeeId, true);
             });
         } catch (\Throwable $exception) {
             $this->deleteDocument($storedFile);
@@ -297,10 +303,15 @@ class PengangkatanController extends Controller
             'tmt_selesai.required' => 'TMT selesai wajib diisi untuk pengangkatan Kontrak atau Calon Pegawai.',
             'tmt_selesai.after_or_equal' => 'TMT selesai harus sama atau setelah TMT mulai.',
         ]);
-        $record->update([
-            'tmt' => $data['tmt'],
-            'tmt_selesai' => $data['tmt_selesai'] ?? null,
-        ]);
+        DB::transaction(function () use ($record, $data): void {
+            $employeeId = (string) ($record->id_peg_baru ?: $record->id_peg);
+            TbPegawai::query()->whereKey($employeeId)->lockForUpdate()->firstOrFail();
+            $record->update([
+                'tmt' => $data['tmt'],
+                'tmt_selesai' => $data['tmt_selesai'] ?? null,
+            ]);
+            app(AppointmentStatusService::class)->sync($employeeId, true);
+        });
 
         return to_route('pengangkatan.index')->with('success', 'Masa berlaku pengangkatan berhasil diperbarui.');
     }
@@ -312,6 +323,9 @@ class PengangkatanController extends Controller
         $document = null;
 
         DB::transaction(function () use ($request, $id, $validated, &$document): void {
+            $existing = TbAngkat::query()->findOrFail($id);
+            $employeeId = (string) ($existing->id_peg_baru ?: $existing->id_peg);
+            TbPegawai::query()->whereKey($employeeId)->lockForUpdate()->first();
             $record = TbAngkat::query()->lockForUpdate()->findOrFail($id);
             $document = $record->sk_mutasi;
 
@@ -324,6 +338,7 @@ class PengangkatanController extends Controller
             ]);
 
             $record->delete();
+            app(AppointmentStatusService::class)->sync($employeeId);
         });
 
         $this->deleteDocument($document);

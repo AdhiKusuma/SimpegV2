@@ -399,3 +399,37 @@ git push origin main
 ```
 
 Untuk production, buat workflow terpisah dengan approval environment dan backup database wajib sebelum migration.
+
+### Sinkronisasi status setelah pengangkatan
+
+Jalankan `php artisan migrate --force` saat memasang perubahan ini. Migration hanya menambah tabel `employee_appointment_statuses` untuk menyimpan status sebelum sinkronisasi; tidak mengubah status pegawai lama.
+
+Tambah/import pengangkatan dan koreksi TMT menyinkronkan `tb_pegawai.status_kepeg` secara transaksional berdasarkan pengangkatan terbaru dengan TMT yang sudah berlaku. TMT mendatang menunggu tanggal berlakunya. Jadwal `employees:sync-appointment-status --tracked --execute` berjalan pukul 00.05 melalui scheduler Laravel dan hanya memproses pegawai yang sudah dilacak. Pastikan cron `schedule:run` aktif. Berakhirnya kontrak tidak otomatis menonaktifkan pegawai atau mengembalikannya menjadi Outsourcing; keputusan penonaktifan tetap melalui alur yang sudah ada.
+
+Untuk memperbaiki data lama, periksa preview per pegawai terlebih dahulu, misalnya:
+
+```bash
+php artisan employees:sync-appointment-status --employee=138-056
+```
+
+Jika hasil preview benar, simpan perubahan:
+
+```bash
+php artisan employees:sync-appointment-status --employee=138-056 --execute
+```
+
+Untuk seluruh pegawai, hilangkan opsi `--employee`. Preview menampilkan ID dan status sebelum/sesudah hanya untuk pegawai yang perlu berubah:
+
+```bash
+php artisan employees:sync-appointment-status
+```
+
+Setelah daftar perubahan ditinjau, jalankan sinkronisasi massal:
+
+```bash
+php artisan employees:sync-appointment-status --execute
+```
+
+Pemrosesan dilakukan per 200 pegawai. Pegawai tanpa riwayat pengangkatan tetap memakai status yang ada. Pengangkatan mendatang belum mengubah status, tetapi saat eksekusi massal didaftarkan untuk ditangani scheduler ketika TMT tiba. Pegawai yang statusnya sudah sesuai tidak dihitung sebagai perubahan.
+
+Menghapus pengangkatan memilih kembali riwayat efektif sebelumnya, atau status asli yang telah disimpan jika tidak ada lagi riwayat efektif. Koreksi manual yang berbeda dari status terakhir hasil sinkronisasi tidak dipulihkan secara paksa saat tidak ada riwayat efektif. ID pegawai, TMT kerja awal, kantor, data payroll, dan status aktif/nonaktif tidak diubah oleh sinkronisasi ini.
