@@ -71,7 +71,7 @@ export default function PayrollAmountInput({ id, value, onChange, required = fal
     }
 
     return (
-        <div className="simpeg-input flex h-11 min-w-0 items-center gap-2 rounded-xl border px-3 focus-within:ring-4 focus-within:ring-[var(--simpeg-focus-ring)]">
+        <div className="simpeg-payroll-amount-control simpeg-input flex h-11 min-w-0 items-center gap-2 rounded-xl border px-3 focus-within:ring-4 focus-within:ring-[var(--simpeg-focus-ring)]">
             <span aria-hidden="true" className="simpeg-muted shrink-0 text-sm font-semibold">Rp</span>
             <input
                 ref={inputRef}

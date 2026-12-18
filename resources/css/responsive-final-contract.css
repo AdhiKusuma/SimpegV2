@@ -1,0 +1,156 @@
+/*
+ * Final cross-route responsive and colour contract.
+ *
+ * Several pages still carry older Tailwind utilities alongside the shared
+ * SIMPEG classes. Keep this layer presentation-only and load it last so a
+ * legacy utility cannot make a flex item collapse or reintroduce a different
+ * focus colour. No route, form, permission, or data behaviour is changed.
+ */
+@layer utilities {
+    html body .simpeg-app-canvas .simpeg-shell-content main :is(
+        .simpeg-mobile-filter-search,
+        .simpeg-search-control,
+        .simpeg-input,
+        input,
+        select,
+        textarea,
+        button[role='combobox']
+    ) {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    /* One neutral light-mode surface for all shared search and form controls. */
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main :is(
+        .simpeg-search-control,
+        .simpeg-input,
+        input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']),
+        select,
+        textarea,
+        button[role='combobox']
+    ) {
+        border-color: #d0d5dd !important;
+        background-color: #fff !important;
+        color: #1d2939 !important;
+        -webkit-text-fill-color: #1d2939 !important;
+    }
+
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main :is(
+        .simpeg-search-control,
+        .simpeg-input,
+        input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']),
+        select,
+        textarea,
+        button[role='combobox']
+    ):focus,
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main :is(
+        .simpeg-search-control,
+        .simpeg-input,
+        input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']),
+        select,
+        textarea,
+        button[role='combobox']
+    ):focus-visible,
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control:focus-within {
+        border-color: #2563eb !important;
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgb(37 99 235 / 0.18) !important;
+    }
+
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main :is(
+        .simpeg-input,
+        input,
+        select,
+        textarea
+    )::placeholder {
+        color: #667085 !important;
+        -webkit-text-fill-color: #667085 !important;
+        opacity: 1 !important;
+    }
+
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main .simpeg-combobox-menu {
+        border-color: #e4e7ec !important;
+        background: #fff !important;
+        color: #1d2939 !important;
+    }
+
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main .simpeg-combobox-option {
+        color: #344054 !important;
+    }
+
+    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main .simpeg-combobox-option:is(:hover, :focus-visible, .simpeg-combobox-option-active) {
+        background: #eff4ff !important;
+        color: #1d4ed8 !important;
+    }
+
+    /* The mobile header uses a separate compact context block. In dark mode
+     * it must use the same light foreground as the desktop context; otherwise
+     * the inherited navy text disappears against the navy header surface. */
+    html.dark body .simpeg-app-canvas .simpeg-shell-content > .simpeg-header .simpeg-mobile-page-context .simpeg-text {
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+
+    html.dark body .simpeg-app-canvas .simpeg-shell-content > .simpeg-header .simpeg-mobile-page-context .simpeg-muted {
+        color: #c9d6f2 !important;
+        -webkit-text-fill-color: #c9d6f2 !important;
+    }
+
+    .simpeg-shell-content main :is(
+        .simpeg-mobile-filter-search,
+        .simpeg-search-control,
+        .simpeg-filter-toolbar,
+        .simpeg-filter-fields-grid
+    ) {
+        width: 100%;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    .simpeg-shell-content main :is(
+        .simpeg-mobile-filter-search,
+        .simpeg-search-control
+    ) > input {
+        min-width: 0 !important;
+        max-width: none !important;
+    }
+
+    @media (max-width: 767px) {
+        /* Prevent legacy flex rules from collapsing copy to a one-character
+         * column. The flex item still grows; only its intrinsic width is
+         * released. */
+        .simpeg-shell-content main :is(.flex-1, .grow) {
+            width: auto !important;
+            inline-size: auto !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+        }
+
+        .simpeg-shell-content main :is(.flex, .grid) > * {
+            min-width: 0 !important;
+            max-width: 100% !important;
+        }
+
+        .simpeg-shell-content main :is(h1, h2, h3, h4, p, label, legend, dt, dd) {
+            max-width: 100% !important;
+            word-break: normal !important;
+            overflow-wrap: break-word !important;
+        }
+
+        .simpeg-shell-content main :is(
+            .simpeg-mobile-filter-search,
+            .simpeg-search-control,
+            .simpeg-filter-toolbar,
+            .simpeg-filter-fields-grid,
+            .simpeg-page-actions,
+            .simpeg-table-controls
+        ) {
+            width: 100% !important;
+        }
+
+        .simpeg-shell-content main :is(button, a)[class*='whitespace-nowrap'] {
+            white-space: normal !important;
+        }
+    }
+}

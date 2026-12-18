@@ -1,0 +1,131 @@
+/* Salary entry forms need shrinking grid items and composite money fields.
+ * Scope these rules to payroll instead of changing every legacy form. */
+@layer utilities {
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form .simpeg-payroll-section-heading {
+        display: flex !important;
+        align-items: flex-start !important;
+        gap: 0.75rem !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        flex-wrap: nowrap !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form .simpeg-payroll-section-heading > .simpeg-payroll-section-icon {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex: 0 0 2.5rem !important;
+        width: 2.5rem !important;
+        min-width: 2.5rem !important;
+        max-width: 2.5rem !important;
+        height: 2.5rem !important;
+        min-height: 2.5rem !important;
+        padding: 0 !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form .simpeg-payroll-section-heading > .simpeg-payroll-section-copy {
+        flex: 1 1 auto !important;
+        width: auto !important;
+        inline-size: auto !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form .simpeg-payroll-section-copy :is(h2, p) {
+        max-width: 100% !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form,
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form :is(section, .grid, .grid > *) {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-amount-control {
+        box-sizing: border-box !important;
+        display: flex !important;
+        align-items: center !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-amount-control > input.simpeg-payroll-amount-input {
+        /* width: 0 lets Safari distribute the remaining flex width instead
+         * of keeping the input's default 20-character intrinsic width. */
+        flex: 1 1 0% !important;
+        width: 0 !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        min-height: 0 !important;
+        height: 100% !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+    @media (max-width: 767px) {
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form .grid {
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 1rem !important;
+            width: 100% !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form .grid > * {
+            grid-column: 1 / -1 !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form > section,
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form > section > * {
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form .simpeg-payroll-section-heading {
+            width: 100% !important;
+            max-width: 100% !important;
+            flex-wrap: nowrap !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form .simpeg-payroll-section-heading > .simpeg-payroll-section-copy {
+            flex: 1 1 auto !important;
+            width: auto !important;
+            inline-size: auto !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form label {
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            line-height: 1.5 !important;
+            letter-spacing: 0.02em !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form :is(p, dd) {
+            overflow-wrap: anywhere !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form input:not([type='hidden']):not(.simpeg-payroll-amount-input),
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form button[role='combobox'],
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form .simpeg-payroll-amount-control {
+            box-sizing: border-box !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            min-height: 3rem !important;
+            height: 3rem !important;
+            font-size: 1rem !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form .simpeg-payroll-amount-control > input.simpeg-payroll-amount-input {
+            font-size: 1rem !important;
+            line-height: 1.5 !important;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form input[type='date'] {
+            min-inline-size: 0 !important;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form input[type='date']::-webkit-date-and-time-value {
+            min-height: 1.5em;
+            text-align: left;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-payroll-entry-form :is(button[type='submit'], a.simpeg-utility) {
+            width: 100% !important;
+            min-height: 3rem !important;
+            white-space: normal !important;
+            text-align: center !important;
+            padding-block: 0.75rem !important;
+        }
+    }
+}

@@ -86,9 +86,9 @@ function ReadOnlyItem({ label, value }) {
 }
 
 function SectionHeading({ icon: Icon, title, description }) {
-    return <div className="mb-5 flex items-start gap-3">
-        <span className="simpeg-card-soft inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"><Icon aria-hidden="true" className="h-5 w-5" /></span>
-        <div><h2 className="simpeg-text font-semibold">{title}</h2><p className="simpeg-muted mt-1 text-sm">{description}</p></div>
+    return <div className="simpeg-payroll-section-heading mb-5 flex items-start gap-3">
+        <span className="simpeg-payroll-section-icon simpeg-card-soft inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"><Icon aria-hidden="true" className="h-5 w-5" /></span>
+        <div className="simpeg-payroll-section-copy"><h2 className="simpeg-text font-semibold">{title}</h2><p className="simpeg-muted mt-1 text-sm">{description}</p></div>
     </div>;
 }
 
@@ -161,7 +161,7 @@ export default function CreateMaster({ employees = [], scopeLabel, willRequireAp
             {form.errors.payroll && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{form.errors.payroll}</div>}
             {willRequireApproval && <div role="note" className="simpeg-card-soft mb-5 rounded-xl border px-4 py-3 text-sm">Pengajuan akan dikirim ke supervisor sesuai kantor pegawai. Master Gaji dibuat setelah disetujui.</div>}
 
-            <form onSubmit={submit} className="space-y-5">
+            <form onSubmit={submit} className="simpeg-payroll-entry-form space-y-5">
                 <section className="simpeg-card rounded-2xl border p-4 shadow-sm sm:p-6">
                     <SectionHeading icon={Banknote} title="Identitas pegawai" description="Pilih pegawai aktif. Informasi kepegawaian di bawah terisi otomatis." />
                     <div className="grid gap-4 sm:grid-cols-2">

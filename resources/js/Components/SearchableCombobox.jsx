@@ -193,9 +193,9 @@ export default function SearchableCombobox({
                         onKeyDown={handleKeyDown}
                         onBlur={() => window.setTimeout(() => setIsOpen(false), 150)}
                         placeholder={placeholder}
-                        className={`simpeg-input h-11 w-full rounded-xl border pl-10 pr-20 text-sm font-normal outline-none transition focus:border-[#F5CE59] focus:ring-4 focus:ring-[#F5CE59]/20 disabled:cursor-not-allowed disabled:opacity-60 ${error ? 'simpeg-input-error border-red-500 focus:border-red-600 focus:ring-red-600/20' : ''}`}
+                        className={`simpeg-input h-11 w-full rounded-xl border pl-10 pr-20 text-sm font-normal outline-none transition focus:border-[var(--simpeg-primary)] focus:ring-4 focus:ring-[var(--simpeg-focus-ring)] disabled:cursor-not-allowed disabled:opacity-60 ${error ? 'simpeg-input-error border-red-500 focus:border-red-600 focus:ring-red-600/20' : ''}`}
                     />
-                    <button type="button" aria-label={`Buka daftar ${label || 'pilihan'}`} disabled={disabled} onMouseDown={(event) => event.preventDefault()} onClick={() => (isOpen ? setIsOpen(false) : openList())} className="simpeg-utility absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg border-0 shadow-none focus:outline-none focus:ring-2 focus:ring-[#F5CE59]/30 disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" aria-label={`Buka daftar ${label || 'pilihan'}`} disabled={disabled} onMouseDown={(event) => event.preventDefault()} onClick={() => (isOpen ? setIsOpen(false) : openList())} className="simpeg-utility absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg border-0 shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--simpeg-focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
                         <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                     </button>
                 </> : <button
@@ -217,7 +217,7 @@ export default function SearchableCombobox({
                         }
                     }}
                     onBlur={() => window.setTimeout(() => setIsOpen(false), 150)}
-                    className={`simpeg-input flex h-11 w-full items-center justify-between rounded-xl border px-3 text-left text-sm font-normal outline-none transition focus:border-[#F5CE59] focus:ring-4 focus:ring-[#F5CE59]/20 disabled:cursor-not-allowed disabled:opacity-60 ${error ? 'simpeg-input-error border-red-500 focus:border-red-600 focus:ring-red-600/20' : ''}`}
+                    className={`simpeg-input flex h-11 w-full items-center justify-between rounded-xl border px-3 text-left text-sm font-normal outline-none transition focus:border-[var(--simpeg-primary)] focus:ring-4 focus:ring-[var(--simpeg-focus-ring)] disabled:cursor-not-allowed disabled:opacity-60 ${error ? 'simpeg-input-error border-red-500 focus:border-red-600 focus:ring-red-600/20' : ''}`}
                 >
                     <span className={`truncate font-normal ${selected ? 'simpeg-text' : 'simpeg-subtle'}`}>{selected ? String(optionLabel(selected)) : placeholder}</span>
                     <ChevronDown aria-hidden="true" className={`simpeg-subtle h-4 w-4 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
