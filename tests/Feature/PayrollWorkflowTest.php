@@ -1189,6 +1189,40 @@ class PayrollWorkflowTest extends TestCase
         $response->assertSessionHas('error', 'Halaman preview hanya tersedia setelah file XLSX dipilih. Hak akses Anda hanya mencakup melihat data payroll.');
     }
 
+    public function test_reference_corrections_are_optional_when_importing_payroll(): void
+    {
+        Storage::fake('local');
+        $this->seedPayrollDirectory();
+        $this->partialMock(\App\Services\PayrollMasterValidationService::class, function ($mock): void {
+            $mock->shouldReceive('warningDetails')->andReturn([[
+                'field' => 'tunj_ops',
+                'editable' => true,
+                'label' => 'Tunjangan operasional',
+                'message' => 'Nominal berbeda dari referensi master.',
+                'current_value' => '0',
+                'suggested_value' => '1530000',
+            ]]);
+        });
+        $session = $this->adminSession();
+        $preview = $this->previewPayroll($session);
+
+        $this->assertSame(0, $preview['error_count']);
+        $this->assertGreaterThan(0, $preview['warning_count']);
+        $this->assertNotEmpty($preview['warning_fixes']);
+
+        $this->withSession($session)->post('/payroll/import', [
+            'preview_token' => $preview['token'],
+            'file_xlsx' => $this->payrollConfirmationFile(),
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('payroll_entries', [
+            'employee_id' => 'TEST-0001',
+            'gaji_pokok' => '1200000.00',
+            'tunj_ops' => '0.00',
+            'tunj_kinerja' => '0.00',
+        ]);
+    }
+
     private function previewPayroll(array $session, int $baseSalary = 1200000): array
     {
         $response = $this->withSession($session)

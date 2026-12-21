@@ -7,6 +7,33 @@
  * focus colour. No route, form, permission, or data behaviour is changed.
  */
 @layer utilities {
+    /* Alerts remain readable on the paper workspace in either theme. */
+    html body .simpeg-app-canvas .simpeg-shell-content main .payroll-import-page .payroll-import-notice {
+        background: #fffaeb !important;
+        border-color: #fedf89 !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main .payroll-import-page .payroll-import-notice,
+    html body .simpeg-app-canvas .simpeg-shell-content main .payroll-import-page .payroll-import-notice :is(p, ul, li, div, span, svg),
+    html body .simpeg-app-canvas .simpeg-shell-content main .payroll-import-page :is(.payroll-import-reference-action, .payroll-import-notice button) {
+        color: #7a2e0e !important;
+        -webkit-text-fill-color: #7a2e0e !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main .payroll-import-page .payroll-import-notice li {
+        background: #fff !important;
+        border-color: #fedf89 !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main .payroll-import-page :is(.payroll-import-reference-action, .payroll-import-notice button) {
+        background: #fff !important;
+        border-color: #fdb022 !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main .payroll-import-page :is(.payroll-import-reference-action, .payroll-import-notice button):hover:not(:disabled) {
+        background: #fef0c7 !important;
+    }
+
     html body .simpeg-app-canvas .simpeg-shell-content main :is(
         .simpeg-mobile-filter-search,
         .simpeg-search-control,
