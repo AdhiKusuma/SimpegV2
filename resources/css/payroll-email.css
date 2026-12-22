@@ -260,3 +260,15 @@
     .payroll-mail .payroll-mail-picker-clear { border: 0; background: transparent; padding-inline: 0; color: var(--simpeg-muted); }
     @media (max-width: 600px) { .payroll-mail-modal--picker { width: calc(100vw - 1rem); } .payroll-mail-picker { padding: .85rem; } .payroll-mail-picker-footer { flex-wrap: wrap; } .payroll-mail-picker-footer > div { margin-left: auto; } }
 }
+
+@layer utilities {
+    .mail-composer-switch-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+    .mail-composer-switch-heading h3 { margin: 0; }
+    .mail-composer-switch { display: inline-flex; align-items: center; flex-shrink: 0; width: 2.25rem; height: 1.3rem; padding: .15rem; background: #b7c0cd; border: 1px solid #acb6c4; border-radius: 2rem; }
+    .mail-composer-switch > span { display: block; width: .9rem; height: .9rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0002; }
+    .mail-composer-switch[aria-checked='true'] { background: #165bce; border-color: #165bce; }
+    .mail-composer-switch[aria-checked='true'] > span { margin-left: auto; }
+    .mail-composer-switch-heading ~ .mail-composer-button-label { margin-top: .85rem; }
+    .mail-composer-link-preview > span { display: inline-block; margin: .5rem 0; padding: .65rem 1rem; background: #105de5; border-radius: .5rem; color: #fff; font: 600 .8rem/1.5 Arial, sans-serif; overflow-wrap: anywhere; }
+    @media (prefers-reduced-motion: no-preference) { .mail-composer-switch { transition: background-color .15s ease; } }
+}

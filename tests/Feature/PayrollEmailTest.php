@@ -358,6 +358,47 @@ class PayrollEmailTest extends TestCase
         $this->assertStringStartsWith('[UJI TEMPLATE]', $testMail->subject);
     }
 
+    public function test_email_link_toggle_defaults_off_and_controls_preview_and_delivered_template(): void
+    {
+        $templates = app(PayrollEmailTemplateService::class);
+        $default = $templates->defaults();
+        $this->assertFalse($default['button_enabled']);
+        $legacy = $default;
+        unset($legacy['button_enabled']);
+        $this->assertFalse($templates->clean($legacy)['button_enabled']);
+        $off = $this->withSession($this->admin)->postJson('/payroll/publications/email/preview', $this->payload())->assertOk()->json('html');
+        $this->assertStringNotContainsString('href="'.url('/files').'"', $off);
+        $enabled = [...$default, 'button_enabled' => true, 'button_label' => 'Buka slip saya'];
+        $preview = $this->withSession($this->admin)->postJson('/payroll/publications/email/preview', $this->payload(['template' => $enabled]))->assertOk()->json('html');
+        $this->assertStringContainsString('href="'.url('/files').'"', $preview);
+        $this->assertStringContainsString('Buka slip saya', $preview);
+        $rendered = $templates->render($enabled, ['employee_name' => 'Contoh', 'employee_id' => 'E1', 'office_name' => 'Pusat'], 2026, 11);
+        $this->assertTrue($rendered['button_enabled']);
+        $this->assertStringContainsString('Buka slip saya', (new PayrollSlipMail($rendered))->render());
+        $this->assertStringContainsString('Buka slip saya', (new PayrollSlipMail($rendered, isTest: true))->render());
+        $enabled['button_enabled'] = false;
+        $withoutLink = $templates->render($enabled, ['employee_name' => 'Contoh', 'employee_id' => 'E1', 'office_name' => 'Pusat'], 2026, 11);
+        $this->assertStringNotContainsString('href="'.url('/files').'"', (new PayrollSlipMail($withoutLink))->render());
+    }
+
+    public function test_link_toggle_persists_in_defaults_and_batch_snapshot_and_validates_input(): void
+    {
+        $template = [...$this->payload()['template'], 'button_enabled' => true, 'button_label' => 'Slip saya'];
+        $this->withSession($this->admin)->put('/payroll/publications/email/template', ['template' => $template])->assertSessionHasNoErrors();
+        $this->assertTrue(app(PayrollEmailTemplateService::class)->saved()['button_enabled']);
+        $id = $this->enqueue(['template' => $template]);
+        $template['button_enabled'] = false;
+        $this->withSession($this->admin)->put('/payroll/publications/email/template', ['template' => $template])->assertSessionHasNoErrors();
+        $snapshot = json_decode(DB::table('payroll_email_batches')->find($id)->template, true);
+        $this->assertTrue($snapshot['button_enabled']);
+        $this->assertFalse(app(PayrollEmailTemplateService::class)->saved()['button_enabled']);
+        $template['button_enabled'] = true;
+        $template['button_label'] = '';
+        $this->withSession($this->admin)->putJson('/payroll/publications/email/template', ['template' => $template])->assertUnprocessable()->assertJsonValidationErrors('template.button_label');
+        $template['button_enabled'] = 'invalid';
+        $this->withSession($this->admin)->putJson('/payroll/publications/email/template', ['template' => $template])->assertUnprocessable()->assertJsonValidationErrors('template.button_enabled');
+    }
+
     public function test_missing_smtp_never_falls_back_to_log_and_reports_unconfigured_state(): void
     {
         config(['mail.default' => 'log']);

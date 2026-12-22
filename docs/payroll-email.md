@@ -27,7 +27,7 @@ Daftar jabatan dan jumlah pegawai berasal dari pegawai yang memiliki payroll akt
 
 ## Editor template
 
-Tombol **Edit template** membuka modal dengan dokumen di kiri dan panel format di kanan. Subjek, isi, tanda tangan, dan teks tombol dapat diubah di modal. Gunakan **Gunakan template** untuk menerapkan ke formulir pengiriman; **Batal** atau tombol tutup mengabaikan perubahan modal. **Simpan sebagai default** di halaman utama menyimpan template untuk pengiriman berikutnya sesuai hak akses.
+Tombol **Edit template** membuka modal dengan dokumen di kiri dan panel format di kanan. Subjek, isi, dan tanda tangan dapat diubah di modal. Sakelar **Tombol dalam email** mengatur apakah tautan ke Files ditampilkan. Kondisi awal nonaktif, termasuk template lama tanpa nilai `button_enabled`. Saat diaktifkan, teks tombol dapat diubah dan terlihat pada dokumen editor. Pilihan berlaku pada pratinjau, email uji, dan email pegawai. Lampiran PDF tetap dikirim baik tombol aktif maupun nonaktif. Sakelar ikut disimpan dalam template default atau snapshot batch; mengubah default tidak mengubah batch yang sudah dibuat. Gunakan **Gunakan template** untuk menerapkan ke formulir pengiriman; **Batal** atau tombol tutup mengabaikan perubahan modal. **Simpan sebagai default** di halaman utama menyimpan template untuk pengiriman berikutnya sesuai hak akses.
 
 Editor mendukung tebal, miring, garis bawah, daftar poin/nomor, tautan, undo/redo, dan penyisipan variabel otomatis. Warna kertas dan pilihan font merupakan preferensi tampilan editor saja, tidak mengubah desain email yang diterima pegawai. Pada layar kecil, panel pengaturan tersusun di bawah dokumen dan tombol penerapan tetap tersedia di bagian bawah modal.
 

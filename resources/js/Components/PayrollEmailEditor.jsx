@@ -18,7 +18,7 @@ function FormatButton({ icon: Icon, label, active, disabled, onClick }) {
 
 export default function PayrollEmailEditor({ template, tokens, defaultTemplate, onApply, onClose }) {
     const dialog = useRef(null);
-    const [draft, setDraft] = useState({ ...template });
+    const [draft, setDraft] = useState({ ...template, button_enabled: Boolean(template.button_enabled) });
     const [tone, setTone] = useState('paper');
     const [font, setFont] = useState('serif');
     const [linkOpen, setLinkOpen] = useState(false);
@@ -63,6 +63,7 @@ export default function PayrollEmailEditor({ template, tokens, defaultTemplate, 
                     <div className={`mail-composer-paper tone-${tone} font-${font}`}>
                         <label className="mail-composer-subject"><span>Subjek email</span><textarea rows={2} autoFocus value={draft.subject} maxLength={250} onChange={(event) => field('subject', event.target.value)} placeholder="Tulis subjek email..." /></label>
                         <EditorContent editor={editor} className="mail-composer-content" />
+                        <div className="mail-composer-link-preview">{draft.button_enabled && <span>{draft.button_label || 'Lihat Slip di SIMPEG'}</span>}</div>
                         <div className="mail-composer-signature"><span>Tanda tangan</span><textarea aria-label="Tanda tangan email" rows={3} maxLength={2000} value={draft.signature} onChange={(event) => field('signature', event.target.value)} /></div>
                     </div>
                     <div className="mail-composer-document-meta"><span>{wordCount} kata</span><span>Perubahan diterapkan setelah menekan “Gunakan template”.</span></div>
@@ -80,11 +81,13 @@ export default function PayrollEmailEditor({ template, tokens, defaultTemplate, 
                         }}><label>Alamat tautan<input type="url" value={link} onChange={(event) => setLink(event.target.value)} placeholder="https://..." /></label>{linkError && <p role="alert">{linkError}</p>}<div><button type="submit">Terapkan</button><button type="button" onClick={() => { editor?.chain().focus().unsetLink().run(); setLinkOpen(false); }}>Hapus tautan</button></div></form>}
                         <p className="mail-composer-variable-label">Variabel otomatis</p><div className="mail-composer-variables">{tokens.map((token) => <button key={token} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().insertContent(`{{${token}}}`).run()}><span aria-hidden="true">{'{ }'}</span>{token.replaceAll('_', ' ')}</button>)}</div>
                     </section>
-                    <section><h3>Tombol dalam email</h3><label className="mail-composer-button-label">Teks tombol<input value={draft.button_label} maxLength={100} onChange={(event) => field('button_label', event.target.value)} placeholder="Lihat Slip di SIMPEG" /></label><p className="mail-composer-hint">Mengarahkan pegawai ke menu Files.</p></section>
+                    <section><div className="mail-composer-switch-heading"><h3 id="email-button-toggle-label">Tombol dalam email</h3><button type="button" className="mail-composer-switch" role="switch" aria-checked={Boolean(draft.button_enabled)} aria-labelledby="email-button-toggle-label" aria-describedby="email-button-toggle-hint" onClick={() => field('button_enabled', !draft.button_enabled)}><span /></button></div><p id="email-button-toggle-hint" className="mail-composer-hint">{draft.button_enabled ? 'Aktif · Tombol membuka menu Files di SIMPEG.' : 'Nonaktif · Email dikirim tanpa tombol ke SIMPEG.'}</p>
+                        {draft.button_enabled && <label className="mail-composer-button-label">Teks tombol<input value={draft.button_label} maxLength={100} onChange={(event) => field('button_label', event.target.value)} placeholder="Lihat Slip di SIMPEG" /></label>}
+                    </section>
                     <button className="mail-composer-reset" type="button" onClick={reset}><RotateCcw size={15} />Pulihkan template bawaan</button>
                 </aside>
             </div>
-            <footer className="mail-composer-footer"><p><AlignLeft size={15} /> Format pesan mengikuti template email SIMPEG.</p><div><button type="button" className="mail-composer-cancel" onClick={onClose}>Batal</button><button type="button" className="mail-composer-apply" disabled={!draft.subject.trim() || !editor?.getText().trim()} onClick={apply}><Check size={16} />Gunakan template</button></div></footer>
+            <footer className="mail-composer-footer"><p><AlignLeft size={15} /> Format pesan mengikuti template email SIMPEG.</p><div><button type="button" className="mail-composer-cancel" onClick={onClose}>Batal</button><button type="button" className="mail-composer-apply" disabled={!draft.subject.trim() || !editor?.getText().trim() || (draft.button_enabled && !draft.button_label?.trim())} onClick={apply}><Check size={16} />Gunakan template</button></div></footer>
         </div>
     </dialog>, document.body);
 }

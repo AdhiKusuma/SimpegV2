@@ -75,6 +75,7 @@ class PayrollEmailController extends Controller
     {
         $validated = $request->validate([
             'template' => ['required', 'array'], 'template.subject' => ['required', 'string', 'max:250'],
+            'template.button_enabled' => ['sometimes', 'boolean'],
             'template.body' => ['required', 'string', 'max:30000'], 'template.button_label' => ['nullable', 'string', 'max:100'],
             'template.signature' => ['nullable', 'string', 'max:2000'],
         ]);

@@ -16,6 +16,7 @@ class PayrollEmailTemplateService
         return [
             'subject' => 'Slip Gaji {{bulan}} {{tahun}} — {{nama_pegawai}}',
             'body' => '<p>Yth. Bapak/Ibu <strong>{{nama_pegawai}}</strong>,</p><p>Terlampir slip gaji Anda untuk periode <strong>{{bulan}} {{tahun}}</strong>.</p><p>ID Pegawai: {{id_pegawai}}<br>Kantor: {{kantor}}</p><p>Silakan periksa rincian pada lampiran PDF. Slip juga dapat dilihat melalui menu Files di SIMPEG.</p><p>Jika terdapat pertanyaan, silakan menghubungi pengelola payroll.</p>',
+            'button_enabled' => false,
             'button_label' => 'Lihat Slip di SIMPEG',
             'signature' => "Hormat kami,\nTim Payroll PT BPR BKK Jateng (Perseroda)",
         ];
@@ -33,11 +34,15 @@ class PayrollEmailTemplateService
         $result = [
             'subject' => trim(preg_replace('/[\r\n]+/u', ' ', strip_tags($template['subject'] ?? ''))),
             'body' => $this->sanitize($template['body'] ?? ''),
+            'button_enabled' => filter_var($template['button_enabled'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'button_label' => trim(strip_tags($template['button_label'] ?? '')),
             'signature' => trim(strip_tags($template['signature'] ?? '')),
         ];
         if ($result['subject'] === '' || trim(strip_tags($result['body'])) === '') {
             throw ValidationException::withMessages(['template' => 'Subjek dan isi email wajib diisi.']);
+        }
+        if ($result['button_enabled'] && $result['button_label'] === '') {
+            throw ValidationException::withMessages(['template.button_label' => 'Teks tombol wajib diisi saat tombol email diaktifkan.']);
         }
         preg_match_all('/\{\{\s*([^{}]+?)\s*\}\}/u', implode(' ', $result), $matches);
         if (array_diff($matches[1], self::TOKENS)) {
@@ -95,6 +100,9 @@ class PayrollEmailTemplateService
         $months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
         $values = array_combine(self::TOKENS, [$person['employee_name'], $person['employee_id'], $person['office_name'] ?? '', $months[$month - 1], (string) $year]);
         foreach ($template as $key => &$text) {
+            if (! is_string($text)) {
+                continue;
+            }
             $text = preg_replace_callback('/\{\{\s*([^{}]+?)\s*\}\}/u', fn ($match) => $key === 'body' ? e($values[$match[1]]) : $values[$match[1]], $text);
         }
 
