@@ -2,17 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\PayrollEmailHistoryService;
 use App\Services\PayrollEmailService;
 use App\Services\PayrollEmailTemplateService;
 use App\Services\RbacService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class PayrollEmailController extends Controller
 {
-    public function __construct(private PayrollEmailService $emails, private PayrollEmailTemplateService $templates, private RbacService $rbac) {}
+    public function __construct(private PayrollEmailService $emails, private PayrollEmailTemplateService $templates, private RbacService $rbac, private PayrollEmailHistoryService $history) {}
 
     private function authorizeMail(Request $request): void
     {
@@ -39,15 +41,61 @@ class PayrollEmailController extends Controller
             ->orderByDesc('b.id')->limit(30)->get(['b.id', 'b.tahun', 'b.bulan', 'b.status', 'b.is_test', 'b.created_at', 'b.created_by']);
         $counts = DB::table('payroll_email_recipients')->whereIn('batch_id', $batches->pluck('id'))
             ->selectRaw('batch_id, status, COUNT(*) as total')->groupBy('batch_id', 'status')->get()->groupBy('batch_id');
-        $batches->each(function ($batch) use ($counts): void {
+        $canClearHistory = $this->rbac->can($request, 'payroll.email.history.clear') && $this->history->available();
+        $clearableIds = $canClearHistory ? $this->history->eligible(0, $scope, (string) $request->session()->get('id_user'))->whereIn('b.id', $batches->pluck('id'))->pluck('b.id')->all() : [];
+        // Evaluate each visible batch explicitly; special cleanup is never a bulk operation.
+        $batches->each(function ($batch) use ($counts, $clearableIds, $canClearHistory, $scope, $request): void {
+            $batch->can_clear_history = in_array($batch->id, $clearableIds, true);
             $batch->counts = ($counts[$batch->id] ?? collect())->pluck('total', 'status');
+            $batch->can_clear_uncertain = $canClearHistory && ($batch->counts['uncertain'] ?? 0) > 0
+                && $this->history->eligible(0, $scope, (string) $request->session()->get('id_user'), (int) $batch->id, true)->exists();
         });
 
         return Inertia::render('Payroll/Email', [
             'template' => $this->templates->saved(), 'defaultTemplate' => $this->templates->defaults(), 'tokens' => PayrollEmailTemplateService::TOKENS,
             'periods' => $periods, 'offices' => $offices, 'employees' => $employees, 'positions' => $positions, 'batches' => $batches,
+            'canClearHistory' => $canClearHistory, 'historyRetentionDays' => PayrollEmailHistoryService::RETENTION_DAYS,
             'smtpReady' => $this->emails->smtpReady(), 'canManageTemplate' => $this->rbac->can($request, 'payroll.email.template.manage'),
         ]);
+    }
+
+    private function historyInput(Request $request): array
+    {
+        $this->authorizeMail($request);
+        abort_unless($this->rbac->can($request, 'payroll.email.history.clear'), 403);
+        abort_unless($this->history->available(), 503, 'Jalankan migrasi catatan pengiriman terlebih dahulu.');
+        $input = $request->validate(['days' => ['required', 'integer', Rule::in([0, 30, 90, 180, 365])], 'batch_id' => ['nullable', 'integer', 'min:1', 'required_if:days,0'], 'include_uncertain' => ['sometimes', 'boolean']]);
+        $batchId = isset($input['batch_id']) ? (int) $input['batch_id'] : null;
+        if ($batchId !== null) {
+            $this->authorizeBatch($request, $batchId);
+        }
+
+        $includeUncertain = (bool) ($input['include_uncertain'] ?? false);
+        if ($includeUncertain && ($batchId === null || (int) $input['days'] !== 0)) {
+            throw ValidationException::withMessages(['include_uncertain' => 'Hapus khusus hanya dapat dilakukan untuk satu batch.']);
+        }
+
+        return [(int) $input['days'], $batchId, $includeUncertain];
+    }
+
+    public function previewHistoryCleanup(Request $request)
+    {
+        [$days, $batchId, $includeUncertain] = $this->historyInput($request);
+
+        return response()->json($this->history->preview($days, $this->emails->scope($request), (string) $request->session()->get('id_user'), $batchId, $includeUncertain))
+            ->header('Cache-Control', 'no-store');
+    }
+
+    public function clearHistory(Request $request)
+    {
+        [$days, $batchId, $includeUncertain] = $this->historyInput($request);
+        $request->validate(['confirmed' => ['accepted'], 'preview_token' => ['required', 'string']]);
+        if ($includeUncertain) {
+            $request->validate(['uncertain_confirmed' => ['accepted']]);
+        }
+        $result = $this->history->prune($days, $this->emails->scope($request), (string) $request->session()->get('id_user'), $batchId, $request->string('preview_token')->toString(), $includeUncertain);
+
+        return back()->with('success', "{$result['deleted_batches']} batch riwayat email dibersihkan. Catatan pencegah kirim ganda, slip, dan data payroll tetap dipertahankan.");
     }
 
     private function input(Request $request): array

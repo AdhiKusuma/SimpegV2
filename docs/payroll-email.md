@@ -19,6 +19,36 @@ Buka **Payroll → Publikasi Slip → Pengiriman Email**. Pilih periode dan semu
 - Email uji juga masuk antrean global, menggunakan data contoh tanpa PDF/data gaji pegawai. Menekan tombol uji benar-benar mengirim satu email ke alamat uji yang dimasukkan.
 - Riwayat menampilkan 30 batch terakhir; rincian penerima dipaginasi 50 baris. Progres diperbarui setiap 20 detik saat halaman aktif, dan tersedia tombol Perbarui.
 
+## Retensi dan hapus riwayat
+
+Scheduler yang sudah menjalankan `schedule:run` setiap menit otomatis memanggil `payroll:prune-email-history --days=90 --execute` setiap hari pukul 03:45 WIB. Tidak perlu menambahkan cron kedua.
+
+- Detail batch terminal berumur lebih dari 90 hari dibersihkan maksimal 20 batch per eksekusi. Batch lain diproses pada eksekusi berikutnya. Penyalinan catatan ringkas memakai chunk 200 baris agar penggunaan memori terbatas.
+- Batch menunggu, diproses, dijeda, memiliki penerima gagal yang masih dapat dicoba ulang, atau hasil SMTP belum pasti dilindungi. Batch dengan penerima yang masih diklaim worker atau percobaan kurang dari lima menit juga tidak dihapus, agar penghitung pembatas pengiriman tetap akurat.
+- Penghapusan membuang metadata detail penerima dan snapshot template. Tabel `payroll_email_receipts` mempertahankan satu catatan kecil pegawai/periode yang telah diterima SMTP, tanpa nama, alamat email, isi pesan, atau PDF. Catatan ini dipakai untuk mencegah kirim ganda dan tetap dapat dilewati melalui mekanisme kirim ulang dengan alasan.
+- Email uji, penerima yang dilewati, dan penerima yang dibatalkan tidak membuat catatan kirim berhasil.
+- Tombol **Bersihkan riwayat** mendukung umur 30/90/180/365 hari. Ikon hapus per batch tersedia untuk batch yang aman dibersihkan; batch terminal yang baru selesai harus melewati lima menit terlebih dahulu.
+- **Hapus khusus** tersedia per batch terminal dengan status **Perlu diperiksa**, setelah lima menit dan tidak sedang diklaim worker. Memerlukan pratinjau serta dua konfirmasi. Hasil belum pasti tetap disimpan sebagai penanda pegawai/periode dengan `accepted_at` kosong, sehingga tidak dianggap bukti berhasil dan tetap mencegah kirim ganda. Pembersihan otomatis/bulk tetap melindungi status ini; antrean aktif dan kegagalan yang bisa dicoba ulang tetap tidak dihapus.
+- Penghapusan manual membutuhkan pratinjau jumlah batch/penerima dan konfirmasi. Hasil pratinjau yang berubah harus diperiksa ulang. Izin `payroll.email.history.clear` diberikan ke admin secara default; role lain tetap mengikuti matriks akses dan cakupan kantornya. Penghapusan detail bersifat permanen. Data payroll, publikasi, slip di Files, dan template default tidak dihapus.
+
+Migrasi tambahan wajib diterapkan sebelum pembersihan tersedia:
+
+```sh
+php artisan migrate --path=database/migrations/2026_12_22_160000_create_payroll_email_receipts_table.php --force
+```
+
+Untuk memeriksa tanpa menghapus:
+
+```sh
+php artisan payroll:prune-email-history
+```
+
+Untuk menjalankan satu putaran pembersihan manual dari CLI:
+
+```sh
+php artisan payroll:prune-email-history --days=90 --execute
+```
+
 ## Pengiriman berdasarkan jabatan
 
 Pilih tujuan **Pilih jabatan**, cari dan centang satu atau beberapa jabatan aktif, lalu tekan **Gunakan pilihan**. Pegawai yang cocok dari jabatan-jabatan tersebut digabung tanpa menggandakan penerima. Jabatan mengikuti baris `tb_jabatan` berstatus Aktif dengan ID terbaru per pegawai, konsisten dengan resolver Files. Jabatan historis/nonaktif tidak dipakai untuk menentukan penerima.
@@ -41,6 +71,7 @@ Setelah kode tersedia di server, instal dependency frontend dengan pengguna buil
 
 ```sh
 php artisan migrate --path=database/migrations/2026_12_22_120000_create_payroll_email_tables.php --force
+php artisan migrate --path=database/migrations/2026_12_22_160000_create_payroll_email_receipts_table.php --force
 npm ci
 npm run build
 php artisan optimize:clear
@@ -48,7 +79,7 @@ php artisan optimize
 php artisan queue:restart
 ```
 
-Migrasi ini hanya membuat tabel email baru. Tabel queue Laravel `jobs` juga harus sudah tersedia. Jangan memakai `migrate:fresh` pada database yang berisi data.
+Migrasi ini menambahkan tabel email/catatan ringkas dan indeks retensi. Tabel queue Laravel `jobs` juga harus sudah tersedia. Jangan memakai `migrate:fresh` pada database yang berisi data.
 
 Konfigurasi SMTP di `.env` server (gunakan password asli melalui pengaturan server, jangan masukkan password ke Git):
 

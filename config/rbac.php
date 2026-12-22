@@ -10,6 +10,7 @@ return [
     ],
 
     'permissions' => [
+        'payroll.email.history.clear' => ['label' => 'Bersihkan riwayat pengiriman email', 'group' => 'Master gaji', 'sort' => 359],
         'payroll.email.send' => ['label' => 'Kirim slip gaji melalui email', 'group' => 'Master gaji', 'sort' => 357],
         'payroll.email.template.manage' => ['label' => 'Kelola template email slip gaji', 'group' => 'Master gaji', 'sort' => 358],
 
@@ -87,7 +88,7 @@ return [
             'violations.view', 'violations.manage', 'awards.view', 'awards.manage', 'assignments.view', 'assignments.manage',
             'seminars.view', 'seminars.manage', 'offices.view', 'reports.nominative',
             'reports.condition', 'reports.formation', 'reports.training', 'reports.education', 'users.view',
-            'payroll.view', 'payroll.import', 'payroll.master.edit', 'payroll.approval.manage', 'payroll.approval.bypass', 'payroll.master.delete', 'payroll.history.clear', 'payroll.email.send', 'payroll.email.template.manage',
+            'payroll.view', 'payroll.import', 'payroll.master.edit', 'payroll.approval.manage', 'payroll.approval.bypass', 'payroll.master.delete', 'payroll.history.clear', 'payroll.email.send', 'payroll.email.template.manage', 'payroll.email.history.clear',
             'users.manage', 'users.roles.manage', 'config.manage', 'positions.quota.manage', 'authorization.view', 'authorization.manage', 'profile.view',
             'notifications.view', 'authorization.history',
             'audit.view', 'audit.cleanup',
@@ -121,6 +122,8 @@ return [
     ],
 
     'route_permissions' => [
+        'payroll.email.history.preview' => 'payroll.email.history.clear',
+        'payroll.email.history.clear' => 'payroll.email.history.clear',
         'payroll.email.index' => 'payroll.email.send',
         'payroll.email.preview' => 'payroll.email.send',
         'payroll.email.store' => 'payroll.email.send',

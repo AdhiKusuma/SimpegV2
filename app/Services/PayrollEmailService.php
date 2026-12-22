@@ -68,7 +68,11 @@ class PayrollEmailService
         $accounts = DB::table('tb_user')->whereIn('id_pegawai', $rows->pluck('employee_id'))
             ->where(fn ($q) => $q->whereNull('status_aktif')->orWhere('status_aktif', '!=', 'N'))->pluck('id_pegawai')->all();
         $duplicates = DB::table('payroll_email_recipients')->where('tahun', $input['tahun'])->where('bulan', $input['bulan'])
-            ->whereIn('status', ['pending', 'processing', 'accepted', 'uncertain'])->pluck('employee_id')->all();
+            ->whereIn('status', ['pending', 'processing', 'accepted', 'uncertain'])->whereIn('employee_id', $rows->pluck('employee_id'))->pluck('employee_id')->all();
+        if (Schema::hasTable('payroll_email_receipts')) {
+            $duplicates = array_unique([...$duplicates, ...DB::table('payroll_email_receipts')->where('tahun', $input['tahun'])->where('bulan', $input['bulan'])
+                ->whereIn('employee_id', $rows->pluck('employee_id'))->pluck('employee_id')->all()]);
+        }
         $emailCounts = DB::table('tb_pegawai')->whereNotNull('email')->selectRaw('LOWER(TRIM(email)) as address, COUNT(DISTINCT id_peg) as total')
             ->groupByRaw('LOWER(TRIM(email))')->pluck('total', 'address');
 

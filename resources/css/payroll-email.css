@@ -272,3 +272,13 @@
     .mail-composer-link-preview > span { display: inline-block; margin: .5rem 0; padding: .65rem 1rem; background: #105de5; border-radius: .5rem; color: #fff; font: 600 .8rem/1.5 Arial, sans-serif; overflow-wrap: anywhere; }
     @media (prefers-reduced-motion: no-preference) { .mail-composer-switch { transition: background-color .15s ease; } }
 }
+
+@layer utilities {
+    .payroll-mail .payroll-mail-danger { background: #b42318; border: 1px solid #b42318; color: #fff; }
+    .payroll-mail .payroll-mail-delete-history { color: #b42318; }
+    .payroll-mail-cleanup-preview { display: grid; gap: .35rem; padding: .85rem; border: 1px solid var(--simpeg-border); border-radius: .6rem; background: var(--simpeg-bg); font-size: .8rem; }
+    .payroll-mail-cleanup-preview p { color: var(--simpeg-muted); font-size: .75rem; line-height: 1.65; }
+    .payroll-mail-cleanup > div > label { display: block; text-transform: none; letter-spacing: 0; }
+    .payroll-mail-history > .payroll-mail-heading > .payroll-mail-actions button { font-size: .7rem; min-height: 2rem; }
+    html[data-theme='dark'] .payroll-mail .payroll-mail-delete-history { color: #fda29b; }
+}

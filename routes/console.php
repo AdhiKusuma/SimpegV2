@@ -1,10 +1,12 @@
 <?php
 
 use App\Models\PayrollImport;
+use App\Services\PayrollEmailService;
 use App\Services\PayrollPublicationService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Console\Command\Command;
 
@@ -75,14 +77,17 @@ Artisan::command('payroll:dispatch-publications {--limit=100 : Maksimal publikas
     return Command::SUCCESS;
 })->purpose('Mengirim publikasi slip gaji yang sudah jatuh tempo ke queue');
 
-
 Artisan::command('payroll:dispatch-emails', function (): int {
-    $emails = app(\App\Services\PayrollEmailService::class);
+    $emails = app(PayrollEmailService::class);
     if (! $emails->available()) {
         $this->error('Migrasi antrean email/jobs belum tersedia.');
+
         return Command::FAILURE;
     }
     $emails->kick();
     $this->info('Pemeriksaan antrean email dijadwalkan. Batas global tetap 50 email per 5 menit.');
+
     return Command::SUCCESS;
 })->purpose('Memulihkan pemrosesan antrean email payroll')->everyMinute()->withoutOverlapping();
+
+Schedule::command('payroll:prune-email-history --days=90 --execute')->dailyAt('03:45')->timezone('Asia/Jakarta')->withoutOverlapping(30);

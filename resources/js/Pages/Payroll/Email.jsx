@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUpRight, CheckCheck, ChevronDown, Clock3, FileText, History, Mail, PencilLine, RefreshCw, Search, Send, ShieldCheck, Users, X } from 'lucide-react';
+import { ArrowUpRight, CheckCheck, ChevronDown, Clock3, FileText, History, Mail, PencilLine, RefreshCw, Search, Send, ShieldCheck, Trash2, Users, X } from 'lucide-react';
 import LegacyPageShell from '../../Components/LegacyPageShell';
 import PayrollPublicationTabs from '../../Components/PayrollPublicationTabs';
 import PayrollEmailEditor from '../../Components/PayrollEmailEditor';
@@ -43,6 +43,46 @@ function Recipients({ rows }) {
     </tbody></table></div>;
 }
 
+function HistoryCleanup({ batch, close }) {
+    const [days, setDays] = useState('90');
+    const [uncertainConfirmed, setUncertainConfirmed] = useState(false);
+    const special = Boolean(batch?.special);
+    const [preview, setPreview] = useState(null);
+    const [confirmed, setConfirmed] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const selection = { days: batch?.id ? 0 : Number(days), batch_id: batch?.id || null, include_uncertain: special };
+    const check = async () => {
+        setBusy(true); setError(''); setConfirmed(false); setUncertainConfirmed(false);
+        try { setPreview(await jsonRequest(`${base}/history/preview`, selection)); }
+        catch (failure) { setError(failure.message); }
+        finally { setBusy(false); }
+    };
+    const submit = (event) => {
+        event.preventDefault();
+        if (!confirmed || !preview?.batch_count || (special && !uncertainConfirmed)) return;
+        setBusy(true); setError('');
+        router.post(`${base}/history/clear`, { ...selection, confirmed: true, uncertain_confirmed: uncertainConfirmed, preview_token: preview.token }, {
+            preserveScroll: true, onSuccess: close,
+            onError: (errors) => { setError(Object.values(errors).flat().join(' ')); setPreview(null); setConfirmed(false); },
+            onFinish: () => setBusy(false),
+        });
+    };
+    return <Modal title={batch?.id ? `${special ? 'Hapus khusus' : 'Hapus riwayat'} batch #${batch.id}` : 'Bersihkan riwayat email'} close={close}>
+        <form className="payroll-mail payroll-mail-panel payroll-mail-cleanup" onSubmit={submit}>
+            <p>Hanya detail riwayat email yang dihapus. Slip, data payroll, dan catatan pencegah kirim ganda tetap disimpan.</p>
+            {!batch?.id && <SelectCombobox id="email-history-age" label="Riwayat lebih lama dari" value={days} onChange={(value) => { setDays(value); setPreview(null); setConfirmed(false); }} options={[30, 90, 180, 365].map((value) => ({ value: String(value), label: `${value} hari` }))} required />}
+            <p className="payroll-mail-help">{special ? 'Hasil SMTP belum pasti. Menghapus riwayat tidak membatalkan email yang mungkin sudah terkirim. Penanda pegawai/periode tetap disimpan untuk mencegah kirim ulang.' : 'Antrean aktif, kegagalan yang bisa dicoba ulang, hasil belum pasti, dan percobaan dalam 5 menit terakhir dilindungi.'}</p>
+            {error && <div role="alert" className="payroll-mail-alert">{error}</div>}
+            <button type="button" className="simpeg-utility" disabled={busy} onClick={check}>{busy ? 'Memeriksa...' : 'Periksa riwayat'}</button>
+            {preview && <div className="payroll-mail-cleanup-preview" role="status"><strong>{preview.batch_count} batch · {preview.recipient_count} rincian penerima</strong><p>{preview.batch_count ? `${preview.accepted_count} catatan pengiriman berhasil akan tetap dilindungi dari kirim ganda.` : 'Tidak ada riwayat yang memenuhi syarat pembersihan.'}</p>{preview.uncertain_count > 0 && <p>{preview.uncertain_count} hasil belum pasti akan tetap dilindungi dari kirim ganda.</p>}{preview.remaining_batches > 0 && <p>{preview.remaining_batches} batch lainnya dapat dibersihkan pada eksekusi berikutnya.</p>}</div>}
+            {preview?.batch_count > 0 && <label className="payroll-mail-check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />Saya memahami detail riwayat yang dihapus tidak dapat dikembalikan.</label>}
+            {special && preview?.batch_count > 0 && <label className="payroll-mail-check"><input type="checkbox" checked={uncertainConfirmed} onChange={(event) => setUncertainConfirmed(event.target.checked)} />Saya memahami status pengiriman belum pasti dan penghapusan tidak mengirim ulang email.</label>}
+            <div className="payroll-mail-modal-actions"><button type="button" className="simpeg-utility" onClick={close}>Batal</button><button type="submit" className="payroll-mail-danger" disabled={busy || !confirmed || !preview?.batch_count || (special && !uncertainConfirmed)}><Trash2 size={15} />{special ? 'Hapus khusus' : batch?.id ? 'Hapus riwayat' : 'Bersihkan riwayat'}</button></div>
+        </form>
+    </Modal>;
+}
+
 function RecipientPicker({ kind, options, selected, onApply, close }) {
     const [draft, setDraft] = useState(() => new Set(selected));
     const [query, setQuery] = useState('');
@@ -68,7 +108,7 @@ function RecipientPicker({ kind, options, selected, onApply, close }) {
     </Modal>;
 }
 
-export default function PayrollEmail({ template: saved, defaultTemplate, tokens, periods, offices, employees, positions = [], batches, smtpReady, canManageTemplate }) {
+export default function PayrollEmail({ template: saved, defaultTemplate, tokens, periods, offices, employees, positions = [], batches, smtpReady, canManageTemplate, canClearHistory = false, historyRetentionDays = 90 }) {
     const { errors, flash } = usePage().props;
     const [template, setTemplate] = useState(saved);
     const [period, setPeriod] = useState(periods.length ? `${periods[0].tahun}-${periods[0].bulan}` : '');
@@ -89,6 +129,7 @@ export default function PayrollEmail({ template: saved, defaultTemplate, tokens,
     const [testOpen, setTestOpen] = useState(false);
     const [testEmail, setTestEmail] = useState('');
     const [detail, setDetail] = useState(null);
+    const [cleanupTarget, setCleanupTarget] = useState(null);
     const [requesting, setRequesting] = useState(false);
     const [year, selectedMonth] = period.split('-').map(Number);
     const payload = { tahun: year, bulan: selectedMonth, target, offices: officeIds, employees: employeeIds, positions: positionIds, resend, resend_reason: reason, template };
@@ -150,9 +191,10 @@ export default function PayrollEmail({ template: saved, defaultTemplate, tokens,
                 <div className="payroll-mail-send-row"><label className="payroll-mail-check"><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />Saya sudah memeriksa penerima, periode, dan isi email.</label><button type="button" className="simpeg-primary" disabled={!smtpReady || !confirmed || !preview.ready || requesting} onClick={() => action(base, { ...payload, confirmed: true, preview_token: preview.token })}>Masukkan {preview.ready} email ke antrean</button></div></>}
             </section>
             </section>
-            <section className="simpeg-card payroll-mail-panel payroll-mail-history"><div className="payroll-mail-heading"><h2><History size={18} />Riwayat pengiriman<span className="payroll-mail-history-count">{batches.length}</span></h2><button type="button" className="simpeg-utility" onClick={() => router.reload({ only: ['batches'] })}><RefreshCw size={16} /> Perbarui</button></div><p className="payroll-mail-history-note">Status “Diterima SMTP” menunjukkan pesan diterima server email, belum menjamin masuk inbox.</p>
-            {batches.length > 0 ? <div className="payroll-mail-scroll"><table><thead><tr><th>Batch / Periode</th><th>Status</th><th>Progres</th><th>Tindakan</th></tr></thead><tbody>{batches.map((batch) => <tr key={batch.id}><td><strong>#{batch.id}{batch.is_test ? ' · Email uji' : ''}</strong><small>{month(batch.bulan)} {batch.tahun} · {batch.created_at}</small></td><td>{labels[batch.status]}</td><td><div className="payroll-mail-counts">{Object.entries(batch.counts).map(([status, total]) => <span key={status} className={`payroll-mail-status is-${status}`}>{labels[status]}: {total}</span>)}</div></td><td><div className="payroll-mail-actions"><button type="button" onClick={() => loadDetail(batch.id)}>Rincian</button>{batch.status === 'queued' && <button type="button" disabled={requesting} onClick={() => action(`${base}/${batch.id}/action`, { action: 'pause' })}>Jeda</button>}{batch.status === 'paused' && <button type="button" disabled={requesting} onClick={() => action(`${base}/${batch.id}/action`, { action: 'resume' })}>Lanjutkan</button>}{['queued', 'paused'].includes(batch.status) && <button type="button" disabled={requesting} onClick={() => { if (window.confirm('Batalkan email yang belum dikirim pada batch ini?')) action(`${base}/${batch.id}/action`, { action: 'cancel' }); }}>Batalkan</button>}{batch.counts.failed > 0 && batch.status !== 'cancelled' && <button type="button" disabled={requesting} onClick={() => action(`${base}/${batch.id}/action`, { action: 'retry' })}>Ulangi yang gagal</button>}</div></td></tr>)}</tbody></table></div> : <div className="payroll-mail-empty"><span><Send size={20} strokeWidth={1.5} /></span><div><h3>Belum ada pengiriman</h3><p>Batch dan progres email akan muncul di sini setelah Anda mengirim.</p></div></div>}</section>
+            <section className="simpeg-card payroll-mail-panel payroll-mail-history"><div className="payroll-mail-heading"><h2><History size={18} />Riwayat pengiriman<span className="payroll-mail-history-count">{batches.length}</span></h2><div className="payroll-mail-actions">{canClearHistory && <button type="button" className="simpeg-utility" onClick={() => setCleanupTarget({})}><Trash2 size={14} />Bersihkan riwayat</button>}<button type="button" className="simpeg-utility" onClick={() => router.reload({ only: ['batches'] })}><RefreshCw size={16} />Perbarui</button></div></div><p className="payroll-mail-history-note">Riwayat terminal lebih dari {historyRetentionDays} hari dibersihkan otomatis. Status “Diterima SMTP” belum menjamin masuk inbox.</p>
+            {batches.length > 0 ? <div className="payroll-mail-scroll"><table><thead><tr><th>Batch / Periode</th><th>Status</th><th>Progres</th><th>Tindakan</th></tr></thead><tbody>{batches.map((batch) => <tr key={batch.id}><td><strong>#{batch.id}{batch.is_test ? ' · Email uji' : ''}</strong><small>{month(batch.bulan)} {batch.tahun} · {batch.created_at}</small></td><td>{labels[batch.status]}</td><td><div className="payroll-mail-counts">{Object.entries(batch.counts).map(([status, total]) => <span key={status} className={`payroll-mail-status is-${status}`}>{labels[status]}: {total}</span>)}</div></td><td><div className="payroll-mail-actions"><button type="button" onClick={() => loadDetail(batch.id)}>Rincian</button>{canClearHistory && batch.can_clear_history && <button type="button" className="payroll-mail-delete-history" onClick={() => setCleanupTarget(batch)} title="Hapus detail riwayat batch ini" aria-label={`Hapus riwayat batch #${batch.id}`}><Trash2 size={15} /></button>}{canClearHistory && batch.can_clear_uncertain && <button type="button" className="payroll-mail-delete-history" onClick={() => setCleanupTarget({ ...batch, special: true })}><Trash2 size={15} />Hapus khusus</button>}{batch.status === 'queued' && <button type="button" disabled={requesting} onClick={() => action(`${base}/${batch.id}/action`, { action: 'pause' })}>Jeda</button>}{batch.status === 'paused' && <button type="button" disabled={requesting} onClick={() => action(`${base}/${batch.id}/action`, { action: 'resume' })}>Lanjutkan</button>}{['queued', 'paused'].includes(batch.status) && <button type="button" disabled={requesting} onClick={() => { if (window.confirm('Batalkan email yang belum dikirim pada batch ini?')) action(`${base}/${batch.id}/action`, { action: 'cancel' }); }}>Batalkan</button>}{batch.counts.failed > 0 && batch.status !== 'cancelled' && <button type="button" disabled={requesting} onClick={() => action(`${base}/${batch.id}/action`, { action: 'retry' })}>Ulangi yang gagal</button>}</div></td></tr>)}</tbody></table></div> : <div className="payroll-mail-empty"><span><Send size={20} strokeWidth={1.5} /></span><div><h3>Belum ada pengiriman</h3><p>Batch dan progres email akan muncul di sini setelah Anda mengirim.</p></div></div>}</section>
         </div>
+        {cleanupTarget && <HistoryCleanup batch={cleanupTarget} close={() => setCleanupTarget(null)} />}
         {pickerOpen && target !== 'all' && <RecipientPicker kind={target} options={choices} selected={picked} close={() => setPickerOpen(false)} onApply={(ids) => { updatePicked(ids); setPickerOpen(false); }} />}
         {editorOpen && <PayrollEmailEditor template={template} tokens={tokens} defaultTemplate={defaultTemplate} onApply={(value) => { setTemplate(value); setEditorOpen(false); }} onClose={() => setEditorOpen(false)} />}
         {htmlOpen && preview && <Modal size="preview" title={preview.subject} close={() => setHtmlOpen(false)}><iframe className="payroll-mail-preview" title="Pratinjau template email" sandbox="" srcDoc={preview.html} /></Modal>}

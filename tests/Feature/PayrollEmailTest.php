@@ -85,6 +85,7 @@ class PayrollEmailTest extends TestCase
             $t->id();
         });
         (require database_path('migrations/2026_12_22_120000_create_payroll_email_tables.php'))->up();
+        (require database_path('migrations/2026_12_22_160000_create_payroll_email_receipts_table.php'))->up();
         DB::table('tb_user')->insert(['id_user' => 'admin-test', 'id_pegawai' => '', 'hak_akses' => 'admin', 'status_aktif' => 'Y']);
         DB::table('tb_kantor')->insert([
             ['kode_kantor_detail' => '000000', 'nama_kantor' => 'Kantor Pusat', 'kode_cabang' => '000', 'level' => 'KP'],
@@ -397,6 +398,172 @@ class PayrollEmailTest extends TestCase
         $this->withSession($this->admin)->putJson('/payroll/publications/email/template', ['template' => $template])->assertUnprocessable()->assertJsonValidationErrors('template.button_label');
         $template['button_enabled'] = 'invalid';
         $this->withSession($this->admin)->putJson('/payroll/publications/email/template', ['template' => $template])->assertUnprocessable()->assertJsonValidationErrors('template.button_enabled');
+    }
+
+    private function historyFixture(string $batchStatus = 'completed', string $recipientStatus = 'accepted', int $age = 100, bool $isTest = false, string $actor = 'admin-test', string $office = '000000'): int
+    {
+        $batchId = DB::table('payroll_email_batches')->insertGetId([
+            'tahun' => 2026, 'bulan' => 11, 'created_by' => $actor, 'status' => $batchStatus,
+            'template' => json_encode($this->payload()['template']), 'office_scope' => json_encode(['restricted' => false, 'codes' => []]),
+            'is_test' => $isTest, 'created_at' => now()->subDays($age), 'updated_at' => now()->subDays($age),
+        ]);
+        DB::table('payroll_email_recipients')->insert([
+            'batch_id' => $batchId, 'entry_id' => 1, 'employee_id' => $isTest ? '__TEST__' : 'E1', 'employee_name' => 'Synthetic Employee',
+            'office_code' => $office, 'office_name' => 'Synthetic Office', 'email' => 'synthetic@example.test',
+            'tahun' => 2026, 'bulan' => 11, 'status' => $recipientStatus, 'attempted_at' => now()->subDays($age),
+            'accepted_at' => $recipientStatus === 'accepted' ? now()->subDays($age) : null,
+            'created_at' => now()->subDays($age), 'updated_at' => now()->subDays($age),
+        ]);
+
+        return $batchId;
+    }
+
+    public function test_automatic_history_cleanup_is_bounded_and_preserves_duplicate_protection(): void
+    {
+        $id = $this->historyFixture();
+        $this->artisan('payroll:prune-email-history')->assertSuccessful();
+        $this->assertDatabaseHas('payroll_email_batches', ['id' => $id]);
+        $this->artisan('payroll:prune-email-history', ['--execute' => true])->assertSuccessful();
+        $this->assertDatabaseMissing('payroll_email_batches', ['id' => $id]);
+        $this->assertDatabaseMissing('payroll_email_recipients', ['batch_id' => $id]);
+        $this->assertDatabaseHas('payroll_email_receipts', ['employee_id' => 'E1', 'tahun' => 2026, 'bulan' => 11]);
+        $this->assertDatabaseCount('payroll_entries', 2);
+        $this->assertDatabaseCount('payroll_imports', 1);
+        $this->assertDatabaseCount('payroll_publications', 1);
+        $this->withSession($this->admin)->postJson('/payroll/publications/email/preview', $this->payload(['target' => 'employees', 'employees' => ['E1']]))
+            ->assertOk()->assertJsonPath('ready', 0)->assertJsonPath('recipients.0.status', 'skipped');
+        $this->withSession($this->admin)->postJson('/payroll/publications/email/preview', $this->payload(['target' => 'employees', 'employees' => ['E1'], 'resend' => true, 'resend_reason' => 'Kirim ulang disetujui']))
+            ->assertOk()->assertJsonPath('ready', 1);
+        Mail::assertNothingSent();
+    }
+
+    public function test_history_cleanup_preserves_active_failed_uncertain_recent_and_claimed_work(): void
+    {
+        $protected = [];
+        foreach (['queued', 'paused'] as $status) {
+            $protected[] = $this->historyFixture($status);
+        }
+        foreach (['pending', 'processing', 'uncertain', 'failed'] as $status) {
+            $protected[] = $this->historyFixture(recipientStatus: $status);
+        }
+        $protected[] = $this->historyFixture(age: 10);
+        $recentAttempt = $this->historyFixture();
+        DB::table('payroll_email_recipients')->where('batch_id', $recentAttempt)->update(['attempted_at' => now()]);
+        $protected[] = $recentAttempt;
+        $claimed = $this->historyFixture();
+        DB::table('payroll_email_dispatch_state')->where('id', 1)->update(['recipient_id' => DB::table('payroll_email_recipients')->where('batch_id', $claimed)->value('id')]);
+        $protected[] = $claimed;
+        $eligible = $this->historyFixture();
+        $this->artisan('payroll:prune-email-history', ['--execute' => true])->assertSuccessful();
+        foreach ($protected as $id) {
+            $this->assertDatabaseHas('payroll_email_batches', ['id' => $id]);
+        }
+        $this->assertDatabaseMissing('payroll_email_batches', ['id' => $eligible]);
+    }
+
+    public function test_manual_history_delete_requires_preview_and_confirmation_and_keeps_receipt(): void
+    {
+        $this->freezeTime();
+        $id = $this->historyFixture(age: 1);
+        $payload = ['days' => 0, 'batch_id' => $id];
+        $preview = $this->withSession($this->admin)->postJson('/payroll/publications/email/history/preview', $payload)->assertOk()->assertJsonPath('batch_count', 1)->json();
+        $this->withSession($this->admin)->postJson('/payroll/publications/email/history/clear', [...$payload, 'preview_token' => $preview['token']])->assertUnprocessable()->assertJsonValidationErrors('confirmed');
+        $this->withSession($this->admin)->post('/payroll/publications/email/history/clear', [...$payload, 'confirmed' => true, 'preview_token' => $preview['token']])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('payroll_email_batches', ['id' => $id]);
+        $this->assertDatabaseHas('payroll_email_receipts', ['employee_id' => 'E1']);
+        $this->withSession($this->admin)->postJson('/payroll/publications/email/history/preview', ['days' => 0])->assertUnprocessable()->assertJsonValidationErrors('batch_id');
+    }
+
+    public function test_stale_cleanup_preview_and_deleted_recipients_do_not_bypass_protection(): void
+    {
+        $id = $this->historyFixture();
+        $payload = ['days' => 90];
+        $preview = $this->withSession($this->admin)->postJson('/payroll/publications/email/history/preview', $payload)->assertOk()->json();
+        DB::table('payroll_email_recipients')->where('batch_id', $id)->update(['status' => 'uncertain']);
+        $this->withSession($this->admin)->postJson('/payroll/publications/email/history/clear', [...$payload, 'confirmed' => true, 'preview_token' => $preview['token']])
+            ->assertUnprocessable()->assertJsonValidationErrors('history');
+        $this->assertDatabaseHas('payroll_email_batches', ['id' => $id]);
+    }
+
+    public function test_special_uncertain_cleanup_requires_extra_confirmation_and_preserves_duplicate_guard(): void
+    {
+        $id = $this->historyFixture(recipientStatus: 'uncertain');
+        $payload = ['days' => 0, 'batch_id' => $id, 'include_uncertain' => true];
+        $preview = $this->withSession($this->admin)->postJson('/payroll/publications/email/history/preview', $payload)
+            ->assertOk()->assertJsonPath('batch_count', 1)->assertJsonPath('uncertain_count', 1)->json();
+        $delete = [...$payload, 'confirmed' => true, 'preview_token' => $preview['token']];
+        $this->withSession($this->admin)->postJson('/payroll/publications/email/history/clear', $delete)
+            ->assertUnprocessable()->assertJsonValidationErrors('uncertain_confirmed');
+        $this->assertDatabaseHas('payroll_email_batches', ['id' => $id]);
+        $this->withSession($this->admin)->post('/payroll/publications/email/history/clear', [...$delete, 'uncertain_confirmed' => true])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('payroll_email_batches', ['id' => $id]);
+        $this->assertDatabaseHas('payroll_email_receipts', ['employee_id' => 'E1', 'accepted_at' => null]);
+        $this->withSession($this->admin)->postJson('/payroll/publications/email/preview', $this->payload(['target' => 'employees', 'employees' => ['E1']]))
+            ->assertOk()->assertJsonPath('ready', 0);
+        Mail::assertNothingSent();
+    }
+
+    public function test_special_cleanup_cannot_be_bulk_or_bypass_active_failed_recent_and_scope_protection(): void
+    {
+        $this->withSession($this->admin)->postJson('/payroll/publications/email/history/preview', ['days' => 90, 'include_uncertain' => true])
+            ->assertUnprocessable()->assertJsonValidationErrors('include_uncertain');
+        foreach (['queued', 'paused'] as $status) {
+            $id = $this->historyFixture($status, 'uncertain');
+            $this->withSession($this->admin)->postJson('/payroll/publications/email/history/preview', ['days' => 0, 'batch_id' => $id, 'include_uncertain' => true])
+                ->assertOk()->assertJsonPath('batch_count', 0);
+        }
+        foreach (['processing', 'failed'] as $status) {
+            $id = $this->historyFixture(recipientStatus: $status);
+            $this->withSession($this->admin)->postJson('/payroll/publications/email/history/preview', ['days' => 0, 'batch_id' => $id, 'include_uncertain' => true])
+                ->assertOk()->assertJsonPath('batch_count', 0);
+        }
+        $id = $this->historyFixture(recipientStatus: 'uncertain', age: 0);
+        $this->withSession($this->admin)->postJson('/payroll/publications/email/history/preview', ['days' => 0, 'batch_id' => $id, 'include_uncertain' => true])
+            ->assertOk()->assertJsonPath('batch_count', 0);
+        $this->withSession(['id_user' => 'user-E1', 'id_pegawai' => 'E1', 'hak_akses' => 'user'])
+            ->postJson('/payroll/publications/email/history/preview', ['days' => 0, 'batch_id' => $id, 'include_uncertain' => true])->assertForbidden();
+    }
+
+    public function test_test_emails_cancelled_and_skipped_cleanup_does_not_create_real_delivery_receipts(): void
+    {
+        $this->historyFixture(isTest: true);
+        $this->historyFixture('cancelled', 'cancelled');
+        $this->historyFixture(recipientStatus: 'skipped');
+        $this->artisan('payroll:prune-email-history', ['--execute' => true])->assertSuccessful();
+        $this->assertDatabaseCount('payroll_email_batches', 0);
+        $this->assertDatabaseCount('payroll_email_recipients', 0);
+        $this->assertDatabaseCount('payroll_email_receipts', 0);
+    }
+
+    public function test_cleanup_respects_permission_and_supervisor_office_scope(): void
+    {
+        $this->withSession(['id_user' => 'user-E1', 'id_pegawai' => 'E1', 'hak_akses' => 'user'])
+            ->postJson('/payroll/publications/email/history/preview', ['days' => 90])->assertForbidden();
+        config(['rbac.default_role_permissions.kepala' => [...config('rbac.default_role_permissions.kepala'), 'payroll.email.send', 'payroll.email.history.clear']]);
+        DB::table('tb_user')->where('id_user', 'user-E2')->update(['hak_akses' => 'kepala']);
+        $head = ['id_user' => 'user-E2', 'id_pegawai' => 'E2', 'hak_akses' => 'kepala'];
+        $own = $this->historyFixture(actor: 'user-E2', office: '001000');
+        $outside = $this->historyFixture(actor: 'user-E2');
+        $another = $this->historyFixture();
+        $preview = $this->withSession($head)->postJson('/payroll/publications/email/history/preview', ['days' => 90])->assertOk()->assertJsonPath('batch_count', 1)->json();
+        $this->withSession($head)->post('/payroll/publications/email/history/clear', ['days' => 90, 'confirmed' => true, 'preview_token' => $preview['token']])->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('payroll_email_batches', ['id' => $own]);
+        $this->assertDatabaseHas('payroll_email_batches', ['id' => $outside]);
+        $this->assertDatabaseHas('payroll_email_batches', ['id' => $another]);
+    }
+
+    public function test_cleanup_limits_work_and_keeps_one_receipt_per_employee_period(): void
+    {
+        for ($i = 0; $i < 22; $i++) {
+            $this->historyFixture();
+        }
+        $this->artisan('payroll:prune-email-history', ['--execute' => true])->assertSuccessful();
+        $this->assertDatabaseCount('payroll_email_batches', 2);
+        $this->assertDatabaseCount('payroll_email_receipts', 1);
+        $this->artisan('payroll:prune-email-history', ['--execute' => true])->assertSuccessful();
+        $this->assertDatabaseCount('payroll_email_batches', 0);
+        $this->assertDatabaseCount('payroll_email_receipts', 1);
     }
 
     public function test_missing_smtp_never_falls_back_to_log_and_reports_unconfigured_state(): void
