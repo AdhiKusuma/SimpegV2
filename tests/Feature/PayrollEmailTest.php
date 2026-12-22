@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Jobs\DispatchPayrollEmail;
 use App\Mail\PayrollSlipMail;
+use App\Services\PayrollBounceMailbox;
+use App\Services\PayrollBounceService;
+use App\Services\PayrollDeliveryReport;
 use App\Services\PayrollEmailService;
 use App\Services\PayrollEmailTemplateService;
 use App\Services\PayslipPdfService;
@@ -12,6 +15,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
+use Symfony\Component\Mime\Email;
 use Tests\TestCase;
 
 class PayrollEmailTest extends TestCase
@@ -22,7 +28,7 @@ class PayrollEmailTest extends TestCase
     {
         parent::setUp();
         config(['database.default' => 'sqlite', 'database.connections.sqlite' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true], 'mail.default' => 'smtp',
-            'mail.mailers.smtp.host' => 'smtp.example.test', 'mail.mailers.smtp.username' => 'test', 'mail.mailers.smtp.password' => 'synthetic-test-only', 'mail.from.address' => 'payroll@example.test']);
+            'mail.mailers.smtp.host' => 'smtp.example.test', 'mail.mailers.smtp.username' => 'test', 'mail.mailers.smtp.password' => 'synthetic-test-only', 'mail.from.address' => 'payroll@example.test', 'payroll-mail.bounce.address' => 'payroll@example.test', 'payroll-mail.bounce.enabled' => false, 'cache.default' => 'array']);
         DB::purge('sqlite');
         DB::setDefaultConnection('sqlite');
         Schema::create('tb_config', function (Blueprint $t) {
@@ -86,6 +92,7 @@ class PayrollEmailTest extends TestCase
         });
         (require database_path('migrations/2026_12_22_120000_create_payroll_email_tables.php'))->up();
         (require database_path('migrations/2026_12_22_160000_create_payroll_email_receipts_table.php'))->up();
+        (require database_path('migrations/2026_12_22_170000_add_payroll_email_delivery_tracking.php'))->up();
         DB::table('tb_user')->insert(['id_user' => 'admin-test', 'id_pegawai' => '', 'hak_akses' => 'admin', 'status_aktif' => 'Y']);
         DB::table('tb_kantor')->insert([
             ['kode_kantor_detail' => '000000', 'nama_kantor' => 'Kantor Pusat', 'kode_cabang' => '000', 'level' => 'KP'],
@@ -398,6 +405,147 @@ class PayrollEmailTest extends TestCase
         $this->withSession($this->admin)->putJson('/payroll/publications/email/template', ['template' => $template])->assertUnprocessable()->assertJsonValidationErrors('template.button_label');
         $template['button_enabled'] = 'invalid';
         $this->withSession($this->admin)->putJson('/payroll/publications/email/template', ['template' => $template])->assertUnprocessable()->assertJsonValidationErrors('template.button_enabled');
+    }
+
+    private function deliveryReport(string $code = '5.2.2', string $action = 'failed', string $email = 'synthetic@example.test'): string
+    {
+        return "Reporting-MTA: dns; mx.example.test\r\n\r\nFinal-Recipient: rfc822; {$email}\r\nAction: {$action}\r\nStatus: {$code}\r\nDiagnostic-Code: smtp; secret-raw-response-not-for-ui\r\n";
+    }
+
+    private function trackedHistory(string $status = 'accepted'): array
+    {
+        $id = $this->historyFixture(recipientStatus: $status);
+        $messageId = 'simpeg-payroll.'.Str::uuid().'@example.test';
+        DB::table('payroll_email_recipients')->where('batch_id', $id)->update(['message_id' => $messageId]);
+
+        return [$id, "Message-ID: <{$messageId}>\r\nTo: synthetic@example.test\r\n"];
+    }
+
+    public function test_bounce_report_matches_message_and_recipient_and_is_idempotent(): void
+    {
+        [$id, $headers] = $this->trackedHistory();
+        $bounces = app(PayrollBounceService::class);
+        $this->assertSame(0, $bounces->record($this->deliveryReport(email: 'wrong@example.test'), $headers));
+        $this->assertSame(0, $bounces->record($this->deliveryReport(), 'Message-ID: <unknown@example.test>'));
+        $this->assertSame(1, $bounces->record($this->deliveryReport(), $headers));
+        $this->assertDatabaseHas('payroll_email_recipients', ['batch_id' => $id, 'status' => 'bounced', 'delivery_code' => '5.2.2']);
+        $note = DB::table('payroll_email_recipients')->where('batch_id', $id)->value('note');
+        $this->assertStringContainsString('Inbox penerima penuh', $note);
+        $this->assertStringNotContainsString('secret-raw-response', $note);
+        $this->assertSame(0, $bounces->record($this->deliveryReport(), $headers));
+        $this->withSession($this->admin)->getJson("/payroll/publications/email/{$id}")->assertOk()->assertJsonPath('recipients.data.0.status', 'bounced');
+        $this->withSession($this->admin)->post("/payroll/publications/email/{$id}/action", ['action' => 'retry'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('payroll_email_recipients', ['batch_id' => $id, 'status' => 'bounced']);
+    }
+
+    public function test_delay_can_become_failed_but_late_delay_cannot_overwrite_final_failure(): void
+    {
+        [$id, $headers] = $this->trackedHistory('uncertain');
+        $bounces = app(PayrollBounceService::class);
+        $this->assertSame(1, $bounces->record($this->deliveryReport('4.2.2', 'delayed'), $headers));
+        $this->assertDatabaseHas('payroll_email_recipients', ['batch_id' => $id, 'status' => 'delayed']);
+        $this->artisan('payroll:prune-email-history', ['--execute' => true])->assertSuccessful();
+        $this->assertDatabaseHas('payroll_email_batches', ['id' => $id]);
+        $this->assertSame(1, $bounces->record($this->deliveryReport('5.1.1'), $headers));
+        $this->assertSame(0, $bounces->record($this->deliveryReport('4.2.2', 'delayed'), $headers));
+        $this->assertDatabaseHas('payroll_email_recipients', ['batch_id' => $id, 'status' => 'bounced', 'accepted_at' => null]);
+        $this->artisan('payroll:prune-email-history', ['--execute' => true])->assertSuccessful();
+        $this->assertDatabaseMissing('payroll_email_batches', ['id' => $id]);
+        $this->assertDatabaseHas('payroll_email_receipts', ['employee_id' => 'E1', 'accepted_at' => null]);
+    }
+
+    public function test_delivery_parser_ignores_success_malformed_oversized_and_conflicting_fields(): void
+    {
+        [, $headers] = $this->trackedHistory();
+        $parser = app(PayrollDeliveryReport::class);
+        foreach ([$this->deliveryReport('2.0.0', 'delivered'), $this->deliveryReport('4.2.2'), 'Inbox full', str_repeat('a', 65537), $this->deliveryReport()."Status: 5.1.1\r\n"] as $dsn) {
+            $this->assertSame([], $parser->parse($dsn, $headers));
+        }
+        $this->assertSame([], $parser->parse($this->deliveryReport(), $headers.$headers));
+        $this->assertSame('5.7.1', $parser->parse($this->deliveryReport('5.7.1'), $headers)[0]['code']);
+    }
+
+    public function test_worker_adds_unique_message_id_and_return_path_without_changing_pdf(): void
+    {
+        $this->enqueue(['target' => 'employees', 'employees' => ['E1']]);
+        $this->mock(PayslipPdfService::class)->shouldReceive('content')->once()->andReturn('%PDF-test');
+        app(PayrollEmailService::class)->processNext();
+        $messageId = DB::table('payroll_email_recipients')->value('message_id');
+        $this->assertMatchesRegularExpression('/^simpeg-payroll\.[a-f0-9-]{36}@example\.test$/', $messageId);
+        Mail::assertSent(PayrollSlipMail::class, function ($mail) use ($messageId) {
+            $mail->build();
+            $message = new Email;
+            foreach ($mail->callbacks as $callback) {
+                $callback($message);
+            }
+            $this->assertSame($messageId, $message->getHeaders()->get('Message-ID')->getId());
+            $this->assertSame(config('payroll-mail.bounce.address'), $message->getReturnPath()->getAddress());
+
+            return $mail->trackingId === $messageId && $mail->pdf === '%PDF-test';
+        });
+    }
+
+    public function test_explicit_smtp_rejection_is_bounced_while_authentication_is_not_mislabelled(): void
+    {
+        $this->enqueue(['target' => 'employees', 'employees' => ['E1']]);
+        $this->mock(PayslipPdfService::class)->shouldReceive('content')->once()->andReturn('%PDF-test');
+        Mail::shouldReceive('mailer')->with('smtp')->andReturnSelf();
+        Mail::shouldReceive('to')->andReturnSelf();
+        Mail::shouldReceive('send')->once()->andThrow(new UnexpectedResponseException('552 5.2.2 Mailbox full', 552));
+        app(PayrollEmailService::class)->processNext();
+        $this->assertDatabaseHas('payroll_email_recipients', ['employee_id' => 'E1', 'status' => 'bounced', 'delivery_code' => '5.2.2', 'accepted_at' => null]);
+    }
+
+    public function test_smtp_authentication_error_remains_uncertain_and_does_not_claim_recipient_rejection(): void
+    {
+        $this->enqueue(['target' => 'employees', 'employees' => ['E1']]);
+        $this->mock(PayslipPdfService::class)->shouldReceive('content')->once()->andReturn('%PDF-test');
+        Mail::shouldReceive('mailer')->with('smtp')->andReturnSelf();
+        Mail::shouldReceive('to')->andReturnSelf();
+        Mail::shouldReceive('send')->once()->andThrow(new UnexpectedResponseException('535 5.7.8 Incorrect authentication data', 535));
+        app(PayrollEmailService::class)->processNext();
+        $this->assertDatabaseHas('payroll_email_recipients', ['employee_id' => 'E1', 'status' => 'uncertain', 'delivery_code' => null]);
+    }
+
+    public function test_bounce_while_smtp_worker_is_finishing_is_not_overwritten_as_accepted(): void
+    {
+        $this->enqueue(['target' => 'employees', 'employees' => ['E1']]);
+        $this->mock(PayslipPdfService::class)->shouldReceive('content')->once()->andReturn('%PDF-test');
+        Mail::shouldReceive('mailer')->with('smtp')->andReturnSelf();
+        Mail::shouldReceive('to')->andReturnSelf();
+        Mail::shouldReceive('send')->once()->andReturnUsing(function ($mail): void {
+            $report = $this->deliveryReport(email: 'satu@example.test');
+            $this->assertSame(1, app(PayrollBounceService::class)->record($report, "Message-ID: <{$mail->trackingId}>\r\n"));
+        });
+        app(PayrollEmailService::class)->processNext();
+        $this->assertDatabaseHas('payroll_email_recipients', ['employee_id' => 'E1', 'status' => 'bounced']);
+        $this->assertDatabaseHas('payroll_email_batches', ['status' => 'completed']);
+        $this->assertDatabaseHas('payroll_email_dispatch_state', ['id' => 1, 'recipient_id' => null]);
+    }
+
+    public function test_bounce_polling_uses_durable_bounded_uid_windows_and_recovers_without_advancing_on_error(): void
+    {
+        config(['payroll-mail.bounce.enabled' => true, 'payroll-mail.bounce.host' => 'imap.example.test']);
+        [, $headers] = $this->trackedHistory();
+        $mailbox = $this->mock(PayrollBounceMailbox::class);
+        $mailbox->shouldReceive('open')->times(3)->andReturn(['uid_validity' => 1, 'uid_next' => 1001]);
+        $mailbox->shouldReceive('close')->times(3);
+        $mailbox->shouldReceive('reports')->once()->with(501, 550)->andReturn([['dsn' => $this->deliveryReport(), 'headers' => $headers]]);
+        $mailbox->shouldReceive('reports')->once()->with(551, 600)->andThrow(new \RuntimeException('imap_read_failed'));
+        $mailbox->shouldReceive('reports')->once()->with(551, 600)->andReturn([]);
+        $this->artisan('payroll:sync-email-bounces')->assertSuccessful();
+        $this->assertDatabaseHas('payroll_email_bounce_state', ['last_uid' => 550, 'error_code' => null]);
+        $this->artisan('payroll:sync-email-bounces')->assertFailed();
+        $this->assertDatabaseHas('payroll_email_bounce_state', ['last_uid' => 550, 'error_code' => 'imap_read_failed']);
+        $this->artisan('payroll:sync-email-bounces')->assertSuccessful();
+        $this->assertDatabaseHas('payroll_email_bounce_state', ['last_uid' => 600, 'error_code' => null]);
+    }
+
+    public function test_disabled_bounce_polling_never_connects_to_mailbox(): void
+    {
+        config(['payroll-mail.bounce.enabled' => false]);
+        $this->mock(PayrollBounceMailbox::class)->shouldNotReceive('open');
+        $this->artisan('payroll:sync-email-bounces')->assertSuccessful();
     }
 
     private function historyFixture(string $batchStatus = 'completed', string $recipientStatus = 'accepted', int $age = 100, bool $isTest = false, string $actor = 'admin-test', string $office = '000000'): int

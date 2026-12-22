@@ -12,8 +12,8 @@ Buka **Payroll → Publikasi Slip → Pengiriman Email**. Pilih periode dan semu
 - Penerima, alamat email, kantor, publikasi, izin pengirim, dan cakupan kantor diperiksa kembali saat worker memproses. Perubahan data dapat menyebabkan penerima dilewati.
 - Subjek, pesan, tombol, dan tanda tangan disalin ke batch. Perubahan template default tidak mengubah batch yang telah dibuat.
 - Duplikasi pegawai/periode dicegah untuk status menunggu, diproses, diterima SMTP, dan perlu diperiksa. Kirim ulang memerlukan pilihan eksplisit dan alasan.
-- Status **Diterima SMTP** bukan konfirmasi email telah masuk inbox. Integrasi bounce/delivery receipt belum tersedia.
-- Jika SMTP timeout atau worker terhenti setelah mengklaim penerima, status menjadi **Perlu diperiksa**. Periksa log penyedia email terlebih dahulu; bila diperlukan buat batch kirim ulang dengan memilih pegawai terkait. Status tersebut tidak diulang otomatis.
+- Status **Diterima SMTP** bukan konfirmasi email telah masuk inbox. Laporan gagal antar dapat dibaca lewat IMAP jika pemantauan bounce diaktifkan; tidak ada pelacakan baca/inbox.
+- Jika SMTP timeout atau worker terhenti setelah mengklaim penerima, status menjadi **Perlu diperiksa**. Periksa log penyedia email terlebih dahulu; bila diperlukan buat batch kirim ulang dengan memilih pegawai terkait. Status tersebut tidak diulang otomatis. Penolakan permanen SMTP dengan kode enhanced status yang jelas ditandai **Gagal diantar**.
 - **Ulangi yang gagal** hanya memproses kegagalan sebelum tahap SMTP, tidak mengulang email yang sudah diterima SMTP atau yang belum pasti hasilnya.
 - Jeda/batal menghentikan penerima yang belum diproses; satu email yang sedang berjalan mungkin tetap selesai.
 - Email uji juga masuk antrean global, menggunakan data contoh tanpa PDF/data gaji pegawai. Menekan tombol uji benar-benar mengirim satu email ke alamat uji yang dimasukkan.
@@ -131,3 +131,39 @@ Tes menggunakan database SQLite dalam memori, Mail fake, Queue fake, dan data si
 APP_CONFIG_CACHE=/tmp/simpeg-payroll-email-tests.php php artisan test --compact --filter='PayrollEmailTest|PayrollWorkflowTest'
 npm run build
 ```
+
+## Laporan gagal antar (bounce)
+
+Setiap email baru diberi `Message-ID` acak dan disimpan sebelum SMTP dimulai. DSN standar RFC 3464 dicocokkan dengan **Message-ID asli dan alamat penerima**, bukan hanya alamat/subject. Tidak ada pencocokan retroaktif untuk email lama tanpa ID pelacakan. Laporan yang tidak menyertakan ID asli, tidak terstruktur, ambigu, atau tidak cocok diabaikan. Ketiadaan laporan gagal **bukan bukti** email masuk inbox/dibaca.
+
+- **Gagal diantar**: laporan gagal permanen, misalnya `5.2.2` inbox penuh, `5.1.1` alamat tidak ditemukan, `5.2.1` mailbox tidak aktif, `5.3.4` email terlalu besar, `5.7.x` kebijakan penerima. Penolakan SMTP langsung 550–554 dengan enhanced status 5.x.x juga bisa ditandai tanpa menunggu IMAP.
+- **Pengantaran tertunda**: DSN `delayed` dengan kode 4.x.x; server email mungkin masih mencoba. Tidak dikirim ulang otomatis, tidak dapat dibersihkan selagi tertunda. Laporan gagal akhir bisa menggantikan status ini; laporan terlambat/berulang tidak membalik kegagalan akhir.
+- Buka **Rincian** batch untuk penyebab. Hanya kategori aman/kode DSN dan waktu penerimaan laporan disimpan; isi bounce, diagnostik mentah, email lengkap, lampiran, dan kredensial tidak disimpan dalam log/database.
+- Kirim ulang tetap memerlukan opsi kirim ulang dengan alasan. Status gagal antar tidak ikut tombol **Ulangi yang gagal** (yang khusus kegagalan persiapan). Pembersihan riwayat terminal tetap menyimpan penanda pencegah kirim ganda.
+
+### Aktivasi di server
+
+1. Terapkan migrasi `2026_12_22_170000_add_payroll_email_delivery_tracking.php`, build frontend, bersihkan cache konfigurasi, lalu restart worker email.
+2. Pastikan ekstensi **IMAP** tersedia pada PHP CLI yang dipakai scheduler (pada PHP 8.4 IMAP adalah ekstensi terpisah). Periksa dengan `/www/server/php/84/bin/php -r 'echo extension_loaded("imap") ? "IMAP tersedia\n" : "IMAP belum tersedia\n";'`. Instal/aktifkan melalui administrator server bila belum tersedia.
+3. Lengkapi `.env` dengan host IMAPS yang benar dan sertifikatnya cocok. Jangan memakai URL webmail sebagai host tanpa memastikan layanan IMAP-nya. Jangan menonaktifkan verifikasi TLS.
+
+```dotenv
+PAYROLL_BOUNCE_ENABLED=true
+PAYROLL_BOUNCE_HOST=HOST_IMAP_DARI_ADMIN_EMAIL
+PAYROLL_BOUNCE_PORT=993
+PAYROLL_BOUNCE_FOLDER=INBOX
+```
+
+Secara default, username/password memakai `MAIL_USERNAME`/`MAIL_PASSWORD`, dan alamat return-path memakai `MAIL_FROM_ADDRESS`. Jika memakai mailbox bounce khusus, set `PAYROLL_BOUNCE_USERNAME`, `PAYROLL_BOUNCE_PASSWORD`, serta `PAYROLL_BOUNCE_ADDRESS` di server saja. Pastikan penyedia SMTP mengizinkan return-path tersebut dan benar-benar mengirim DSN ke mailbox yang dipantau; penyedia bisa menulis ulang envelope sender. Jangan mengubah password lewat aplikasi.
+
+```sh
+runuser -u www -- /www/server/php/84/bin/php artisan optimize:clear
+runuser -u www -- /www/server/php/84/bin/php artisan payroll:sync-email-bounces
+systemctl restart simpeg-payroll-mail.service
+```
+
+Scheduler yang sudah ada memanggil sinkronisasi setiap menit di background; tidak perlu cron baru. IMAP dibuka read-only dengan TLS tervalidasi, memakai PEEK, tanpa menandai terbaca, menghapus pesan, atau mengunduh PDF. Setiap proses membaca maksimal 50 UID, hanya bagian DSN/header maksimum 64 KiB; email lebih dari 256 KiB dilewati. Cursor UID dan UIDVALIDITY disimpan, sehingga mailbox tidak dipindai penuh berulang-ulang. Koneksi awal/pergantian mailbox/UIDVALIDITY mulai dari 500 UID terbaru (hingga 10 putaran untuk mengejar); pakai mailbox khusus agar laporan tidak bercampur lalu lintas lain. Laporan dalam format nonstandar perlu adapter tambahan sesuai contoh penyedia, bukan ditebak dari teks bebas.
+
+UI menampilkan apakah pemantauan belum aktif, terakhir berhasil diperiksa, atau koneksi bermasalah. Belum ada pengujian koneksi IMAP/DSN nyata tanpa konfigurasi server; pengujian lokal memakai laporan sintetis dan mailbox mock. Jangan menguji dengan mengirim massal ke pegawai.
+
+Referensi implementasi: [format DSN RFC 3464](https://www.rfc-editor.org/rfc/rfc3464), [PHP IMAP body parts](https://www.php.net/manual/en/function.imap-fetchbody.php).

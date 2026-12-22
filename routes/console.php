@@ -91,3 +91,5 @@ Artisan::command('payroll:dispatch-emails', function (): int {
 })->purpose('Memulihkan pemrosesan antrean email payroll')->everyMinute()->withoutOverlapping();
 
 Schedule::command('payroll:prune-email-history --days=90 --execute')->dailyAt('03:45')->timezone('Asia/Jakarta')->withoutOverlapping(30);
+
+Schedule::command('payroll:sync-email-bounces')->everyMinute()->when(fn () => config('payroll-mail.bounce.enabled'))->withoutOverlapping(30)->runInBackground();

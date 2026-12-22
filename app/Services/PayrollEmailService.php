@@ -13,7 +13,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 use Throwable;
 
 class PayrollEmailService
@@ -68,7 +70,7 @@ class PayrollEmailService
         $accounts = DB::table('tb_user')->whereIn('id_pegawai', $rows->pluck('employee_id'))
             ->where(fn ($q) => $q->whereNull('status_aktif')->orWhere('status_aktif', '!=', 'N'))->pluck('id_pegawai')->all();
         $duplicates = DB::table('payroll_email_recipients')->where('tahun', $input['tahun'])->where('bulan', $input['bulan'])
-            ->whereIn('status', ['pending', 'processing', 'accepted', 'uncertain'])->whereIn('employee_id', $rows->pluck('employee_id'))->pluck('employee_id')->all();
+            ->whereIn('status', ['pending', 'processing', 'accepted', 'uncertain', 'bounced', 'delayed'])->whereIn('employee_id', $rows->pluck('employee_id'))->pluck('employee_id')->all();
         if (Schema::hasTable('payroll_email_receipts')) {
             $duplicates = array_unique([...$duplicates, ...DB::table('payroll_email_receipts')->where('tahun', $input['tahun'])->where('bulan', $input['bulan'])
                 ->whereIn('employee_id', $rows->pluck('employee_id'))->pluck('employee_id')->all()]);
@@ -194,6 +196,8 @@ class PayrollEmailService
         $status = 'skipped';
         $note = null;
         $sending = false;
+        $deliveryCode = null;
+        $tracking = Schema::hasTable('payroll_email_bounce_state');
         try {
             $batch = DB::table('payroll_email_batches')->find($recipient->batch_id);
             $actor = $this->actorRequest($batch->created_by);
@@ -223,8 +227,14 @@ class PayrollEmailService
                 $content = $this->templates->render(json_decode($batch->template, true), (array) $recipient, $batch->tahun, $batch->bulan);
                 $pdf = $slip ? app(PayslipPdfService::class)->content($slip) : null;
                 $filename = 'Slip-Gaji-'.preg_replace('/[^a-zA-Z0-9_-]/', '-', $recipient->employee_id).sprintf('-%04d-%02d.pdf', $batch->tahun, $batch->bulan);
+                $messageId = null;
+                if ($tracking) {
+                    $domain = substr(strrchr(config('mail.from.address'), '@'), 1);
+                    $messageId = 'simpeg-payroll.'.Str::uuid().'@'.$domain;
+                    DB::table('payroll_email_recipients')->where('id', $recipient->id)->update(['message_id' => $messageId, 'delivery_code' => null, 'delivery_reported_at' => null]);
+                }
                 $sending = true;
-                Mail::mailer('smtp')->to($recipient->email)->send(new PayrollSlipMail($content, $pdf, $filename, (bool) $batch->is_test));
+                Mail::mailer('smtp')->to($recipient->email)->send(new PayrollSlipMail($content, $pdf, $filename, (bool) $batch->is_test, $messageId));
                 $status = 'accepted';
                 $note = 'Diterima SMTP; status penerimaan inbox tidak tersedia.';
             }
@@ -233,11 +243,19 @@ class PayrollEmailService
             Log::warning('payroll_email_processing_failed', ['batch_id' => $recipient->batch_id, 'recipient_id' => $recipient->id, 'stage' => $sending ? 'smtp' : 'prepare', 'exception_type' => $error::class]);
             $status = $sending ? 'uncertain' : 'failed';
             $note = $sending ? 'SMTP belum mengonfirmasi pengiriman. Periksa log penyedia email sebelum kirim ulang.' : 'Pembuatan slip/email gagal. Periksa konfigurasi dan data slip, lalu coba kembali.';
+            // Only explicit permanent rejections are conclusive; timeouts/auth failures remain uncertain.
+            if ($sending && $error instanceof UnexpectedResponseException && in_array($error->getCode(), [550, 551, 552, 553, 554], true)
+                && preg_match('/\b(5\.\d{1,3}\.\d{1,3})\b/', $error->getMessage(), $match)) {
+                $status = 'bounced';
+                $deliveryCode = $match[1];
+                $note = app(PayrollDeliveryReport::class)->reason($deliveryCode);
+            }
         } finally {
-            DB::transaction(function () use ($recipient, $status, $note): void {
+            DB::transaction(function () use ($recipient, $status, $note, $tracking, $deliveryCode): void {
                 DB::table('payroll_email_dispatch_state')->where('id', 1)->lockForUpdate()->first();
                 DB::table('payroll_email_recipients')->where('id', $recipient->id)->where('status', 'processing')->update([
                     'status' => $status, 'note' => $note, 'accepted_at' => $status === 'accepted' ? now() : null, 'updated_at' => now(),
+                    ...($tracking ? ['delivery_code' => $deliveryCode, 'delivery_reported_at' => $deliveryCode ? now() : null] : []),
                 ]);
                 DB::table('payroll_email_dispatch_state')->where('id', 1)->where('recipient_id', $recipient->id)->update(['lease_until' => null, 'recipient_id' => null]);
             });

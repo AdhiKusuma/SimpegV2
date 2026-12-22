@@ -34,7 +34,7 @@ class PayrollEmailHistoryService
                 ->whereColumn('protected.batch_id', 'b.id')->where(function ($q) use ($includeUncertain): void {
                     // Preserve pending work, uncertain outcomes, failed recipients eligible for retry,
                     // and all attempts still counted by the global five-minute rate limiter.
-                    $q->whereNotIn('protected.status', ($includeUncertain ? ['accepted', 'skipped', 'cancelled', 'uncertain'] : ['accepted', 'skipped', 'cancelled']))
+                    $q->whereNotIn('protected.status', ($includeUncertain ? ['accepted', 'skipped', 'cancelled', 'uncertain', 'bounced'] : ['accepted', 'skipped', 'cancelled', 'bounced']))
                         ->orWhere('protected.attempted_at', '>', now()->subSeconds(300));
                 }))
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('payroll_email_dispatch_state as lane')
@@ -76,7 +76,7 @@ class PayrollEmailHistoryService
             $deleted = 0;
             foreach ($batches as $batch) {
                 if (! $batch->is_test) {
-                    DB::table('payroll_email_recipients')->where('batch_id', $batch->id)->whereIn('status', ['accepted', 'uncertain'])
+                    DB::table('payroll_email_recipients')->where('batch_id', $batch->id)->whereIn('status', ['accepted', 'uncertain', 'bounced'])
                         ->select('id', 'employee_id', 'tahun', 'bulan', 'accepted_at')->chunkById(200, function ($rows): void {
                             DB::table('payroll_email_receipts')->insertOrIgnore($rows->map(fn ($row) => [
                                 'employee_id' => $row->employee_id, 'tahun' => $row->tahun, 'bulan' => $row->bulan, 'accepted_at' => $row->accepted_at,

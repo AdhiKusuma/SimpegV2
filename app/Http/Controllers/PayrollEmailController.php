@@ -8,6 +8,7 @@ use App\Services\PayrollEmailTemplateService;
 use App\Services\RbacService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -54,6 +55,10 @@ class PayrollEmailController extends Controller
         return Inertia::render('Payroll/Email', [
             'template' => $this->templates->saved(), 'defaultTemplate' => $this->templates->defaults(), 'tokens' => PayrollEmailTemplateService::TOKENS,
             'periods' => $periods, 'offices' => $offices, 'employees' => $employees, 'positions' => $positions, 'batches' => $batches,
+            'bounceMonitor' => [
+                'enabled' => (bool) config('payroll-mail.bounce.enabled'),
+                'state' => Schema::hasTable('payroll_email_bounce_state') ? DB::table('payroll_email_bounce_state')->where('id', 1)->first(['succeeded_at', 'error_code']) : null,
+            ],
             'canClearHistory' => $canClearHistory, 'historyRetentionDays' => PayrollEmailHistoryService::RETENTION_DAYS,
             'smtpReady' => $this->emails->smtpReady(), 'canManageTemplate' => $this->rbac->can($request, 'payroll.email.template.manage'),
         ]);

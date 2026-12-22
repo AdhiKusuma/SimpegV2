@@ -29,7 +29,7 @@
     .payroll-mail td { max-width: 23rem; overflow-wrap: anywhere; }
     .payroll-mail-status { display: inline-block; background: #eef2f6; color: #334155; border-radius: .4rem; padding: .2rem .4rem; font-size: .75rem; }
     .payroll-mail-status.is-accepted { background: #d1fae5; color: #065f46; }
-    .payroll-mail-status:is(.is-failed, .is-uncertain) { background: #fef3c7; color: #78350f; }
+    .payroll-mail-status:is(.is-failed, .is-uncertain, .is-delayed) { background: #fef3c7; color: #78350f; }
     .payroll-mail-modal { margin: auto; width: min(32rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); border: 1px solid var(--simpeg-border); border-radius: 1rem; padding: 0; background: var(--simpeg-card, #fff); color: var(--simpeg-text, #1e293b); box-shadow: 0 20px 60px #0003; }
     .payroll-mail-modal--preview { width: min(48rem, calc(100vw - 2rem)); }
     .payroll-mail-modal--table { width: min(68rem, calc(100vw - 2rem)); }
@@ -282,3 +282,5 @@
     .payroll-mail-history > .payroll-mail-heading > .payroll-mail-actions button { font-size: .7rem; min-height: 2rem; }
     html[data-theme='dark'] .payroll-mail .payroll-mail-delete-history { color: #fda29b; }
 }
+
+@layer components { .payroll-mail-status.is-bounced { background: #fee2e2; color: #991b1b; } }
