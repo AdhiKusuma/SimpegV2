@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Clock3, Send, Tr
 import { useState } from 'react';
 import IconAction from '../../Components/IconAction';
 import LegacyPageShell from '../../Components/LegacyPageShell';
+import PayrollPublicationTabs from '../../Components/PayrollPublicationTabs';
 
 const statusStyles = {
     sent: 'bg-emerald-50 text-emerald-700',
@@ -147,6 +148,7 @@ export default function Publications({ publications = [], canManage = false, sco
     return (
         <LegacyPageShell title="Publikasi & Pengiriman Slip">
             <Head title="Publikasi & Pengiriman Slip" />
+            <PayrollPublicationTabs />
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <Link href="/payroll" className="simpeg-muted mb-4 inline-flex items-center gap-2 text-sm font-semibold hover:underline"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> Kembali ke payroll</Link>

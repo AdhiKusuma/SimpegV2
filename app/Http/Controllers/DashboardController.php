@@ -47,6 +47,25 @@ class DashboardController extends Controller
         return to_route('dashboard');
     }
 
+    public function personnel(Request $request, \App\Services\PersonnelDashboardService $dashboard): Response
+    {
+        abort_unless($this->rbac->can($request, 'employees.view'), 403);
+        $request->validate(['year' => ['nullable', 'integer', 'between:2000,2100'], 'unit_kerja' => ['nullable', 'string', 'max:60']]);
+        $locked = strtolower((string) $request->session()->get('hak_akses')) === 'kepala';
+        $unit = $locked ? (trim((string) $request->session()->get('kode_kantor')) ?: '-') : $request->string('unit_kerja')->trim()->value();
+        $unit = $unit === '' ? null : $unit;
+        $year = $request->integer('year', now()->year);
+        $query = $dashboard->employeeQuery();
+        $this->applyUnitFilter($query, $unit);
+
+        return Inertia::render('Dashboard/Personnel', [
+            ...$dashboard->data($query->get(), $year),
+            'offices' => $this->dashboardOffices($request),
+            'filters' => ['unit_kerja' => $unit, 'year' => $year],
+            'dashboardLocked' => $locked,
+        ]);
+    }
+
     public function tenureEmployees(Request $request, string $range): JsonResponse
     {
         abort_unless($this->rbac->can($request, 'dashboard.view'), 403);

@@ -1,10 +1,12 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { FilePenLine, Printer } from 'lucide-react';
+import { BadgeCheck, BriefcaseBusiness, FilePenLine, GraduationCap, Printer, ShieldCheck, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import IconAction from '../../Components/IconAction';
 import LegacyPageShell from '../../Components/LegacyPageShell';
 import ProfileAvatar from '../../Components/ProfileAvatar';
 import SearchableCombobox from '../../Components/SearchableCombobox';
+import EmployeeCreditFacilities from '../../Components/EmployeeCreditFacilities';
+import EmployeeHistoryDialog from '../../Components/EmployeeHistoryDialog';
 
 const religionOptions = ['Islam', 'Protestan', 'Katolik', 'Hindu', 'Budha', 'KongHuCu'];
 const genderOptions = ['Laki-laki', 'Perempuan'];
@@ -138,7 +140,11 @@ function DataTable({ title, items = [], columns, empty = 'Belum ada data.', acti
     );
 }
 
-function BioTab({ employee }) {
+function OverviewHeading({ id, icon: Icon, title, count }) {
+    return <div className="simpeg-employee-panel-heading"><span className="simpeg-employee-panel-icon" aria-hidden="true"><Icon size={18} /></span><h2 id={id} className="simpeg-text">{title}</h2>{count !== undefined && <span className="simpeg-employee-panel-count">{count}</span>}</div>;
+}
+
+function BioTab({ employee, compact = false }) {
     const fields = [
         ['NIK', employee.nik],
         ['Nama lengkap', employee.nama],
@@ -153,17 +159,19 @@ function BioTab({ employee }) {
         ['Email', employee.email],
         ['TMT kerja', employee.tmt_kerja],
         ['Tanggal pensiun', employee.tgl_pensiun],
+        ...(employee.masa_kerja ? [['Masa kerja', employee.masa_kerja]] : []),
     ];
+    const visibleFields = compact ? fields.filter(([label]) => !['Nama lengkap', 'Status kepegawaian'].includes(label)) : fields;
 
     return (
         <section className="simpeg-profile-panel p-4 sm:p-6" aria-labelledby="biodata-title">
-            <div className="simpeg-profile-panel-heading-block">
+            {compact ? <OverviewHeading id="biodata-title" icon={UserRound} title="Biodata & informasi pribadi" /> : <div className="simpeg-profile-panel-heading-block">
                 <p className="simpeg-profile-section-kicker">Informasi dasar</p>
                 <h2 id="biodata-title" className="simpeg-text text-lg font-medium">Data biodata</h2>
                 <p className="simpeg-muted mt-1 text-sm">Informasi yang tersimpan pada data pegawai.</p>
-            </div>
+            </div>}
             <dl className="simpeg-profile-fields mt-6">
-                {fields.map(([label, value]) => <div key={label} className="simpeg-profile-field"><dt className="text-sm simpeg-muted">{label}</dt><dd className="mt-1 break-words text-sm font-medium text-slate-800">{valueOrDash(value)}</dd></div>)}
+                {visibleFields.map(([label, value]) => <div key={label} className="simpeg-profile-field"><dt className="text-sm simpeg-muted">{label}</dt><dd className="mt-1 break-words text-sm font-medium text-slate-800">{valueOrDash(value)}</dd></div>)}
             </dl>
         </section>
     );
@@ -315,7 +323,60 @@ function PositionTenureSummary({ history }) {
     );
 }
 
-export default function Profile({ employee, family, familyRequests = [], canRequestFamily, canRequestBiodata, canManageBiodata, canManageFamily, history, flash = {}, readOnly = false, backUrl = null, pageTitle = 'Profil Saya', pageEyebrow = 'Profil Saya', pageHeading = 'Ruang profil', pageDescription = 'Kelola informasi pribadi, keluarga, dan data kepegawaian yang terkait dengan akun ini.', canManageEmployee = false }) {
+function EmployeeOverview({ employee, family, history, creditFacilities }) {
+    const positions = orderedPositionHistory(history);
+    const training = [...(history.training || [])].sort((a, b) => Number(b.tahun || 0) - Number(a.tahun || 0));
+    const certifications = history.certification || [];
+    const discipline = history.discipline || [];
+    const familyMembers = [
+        ...(family.spouses || []).map((item) => ({ ...item, hubungan: item.status_hub || 'Pasangan' })),
+        ...(family.children || []).map((item) => ({ ...item, hubungan: item.status_hub || 'Anak' })),
+        ...(family.parents || []).map((item) => ({ ...item, hubungan: item.status_hub || 'Orang tua' })),
+    ].map((item, index) => ({
+        ...item,
+        nomor: index + 1,
+        ttl: [item.tmp_lhr, item.tgl_lhr].filter(Boolean).join(', '),
+    }));
+    return <div className="simpeg-employee-overview" aria-label="Ringkasan lengkap pegawai">
+        <BioTab employee={employee} compact />
+        <section className="simpeg-profile-panel p-4 sm:p-6" aria-labelledby="overview-training-title">
+            <OverviewHeading id="overview-training-title" icon={GraduationCap} title="Pelatihan terakhir" count={training.length} />
+            {training.length ? <ul className="simpeg-employee-record-list">{training.slice(0, 4).map((item, index) => <li key={item.id_diklat || index}><strong className="simpeg-text font-medium">{item.diklat || '-'}</strong><p className="simpeg-muted mt-1 text-xs">{[item.penyelenggara, item.tahun, item.tempat].filter(Boolean).join(' · ')}</p></li>)}</ul> : <p className="simpeg-muted mt-4 text-sm">Belum ada catatan pelatihan.</p>}
+            {training.length > 4 && <EmployeeHistoryDialog title="Seluruh pelatihan" trigger={<>Lihat seluruh pelatihan ({training.length})</>}><DataTable title="Seluruh pelatihan" items={training} columns={[["Diklat", 'diklat'], ['Penyelenggara', 'penyelenggara'], ['Tempat', 'tempat'], ['Tahun', 'tahun']]} /></EmployeeHistoryDialog>}
+        </section>
+        <section className="simpeg-profile-panel p-4 sm:p-6" aria-labelledby="overview-certification-title">
+            <OverviewHeading id="overview-certification-title" icon={BadgeCheck} title="Sertifikasi profesi" count={certifications.length} />
+            {certifications.length ? <ul className="simpeg-employee-record-list">{certifications.slice(0, 3).map((item, index) => <li key={item.id_sertif || index}><strong className="simpeg-text font-medium">{item.sertifikasi || '-'}</strong><p className="simpeg-muted mt-1 text-xs">{[item.penyelenggara, item.tgl_sertifikat && `Terbit ${item.tgl_sertifikat}`, item.tgl_expired && `Berlaku sampai ${item.tgl_expired}`].filter(Boolean).join(' · ')}</p></li>)}</ul> : <p className="simpeg-muted mt-4 text-sm">Belum ada catatan sertifikasi.</p>}
+            {certifications.length > 3 && <EmployeeHistoryDialog title="Seluruh sertifikasi" trigger={<>Lihat seluruh sertifikasi ({certifications.length})</>}><DataTable title="Seluruh sertifikasi" items={certifications} columns={[["Sertifikasi", 'sertifikasi'], ['Penyelenggara', 'penyelenggara'], ['Tanggal', 'tgl_sertifikat'], ['Berlaku sampai', 'tgl_expired']]} /></EmployeeHistoryDialog>}
+        </section>
+        <section className="simpeg-profile-panel p-4 sm:p-6" aria-labelledby="overview-position-title">
+            <OverviewHeading id="overview-position-title" icon={BriefcaseBusiness} title="Jabatan & pengangkatan" count={positions.length} />
+            {positions.length ? <ul className="simpeg-employee-record-list">{positions.slice(0, 2).map((item, index) => <li key={item.id_jab || index}><strong className="simpeg-text font-medium">{item.jabatan || '-'} · {item.status_jab || '-'}</strong><p className="simpeg-muted mt-1 text-xs">TMT {item.tmt_jabatan || '-'} · {item.lama_menjabat}</p><p className="simpeg-muted mt-1 text-xs">SK {item.no_sk || 'belum tercatat'} · Unit {item.unit_kerja || '-'}</p></li>)}</ul> : <p className="simpeg-muted mt-4 text-sm">Belum ada riwayat jabatan.</p>}
+            <EmployeeHistoryDialog title="Histori jabatan & pengangkatan" trigger={<>Lihat riwayat lengkap</>}><DataTable title="Riwayat jabatan lengkap" items={positions} columns={[["Jabatan", 'jabatan'], ['Unit kerja', 'unit_kerja'], ['TMT', 'tmt_jabatan'], ['Selesai', 'sampai_tgl'], ['Lama menjabat', 'lama_menjabat'], ['Nomor SK', 'no_sk'], ['Status', 'status_jab']]} /><DataTable title="Riwayat pengangkatan" items={history.appointment || []} columns={[["Jenis", 'jns_mutasi'], ['Tanggal', 'tgl_mutasi'], ['Nomor SK', 'no_mutasi'], ['TMT mulai', 'tmt'], ['TMT selesai', 'tmt_selesai']]} /></EmployeeHistoryDialog>
+        </section>
+        <section className="simpeg-profile-panel p-4 sm:p-6" aria-labelledby="overview-discipline-title">
+            <OverviewHeading id="overview-discipline-title" icon={ShieldCheck} title="Pelanggaran & disiplin" count={discipline.length} />
+            {discipline.length ? <ul className="simpeg-employee-record-list">{discipline.slice(0, 3).map((item, index) => <li key={item.id_hukuman || index}>
+                <strong className="simpeg-text font-medium">{item.hukuman || 'Catatan pelanggaran'}</strong>
+                <p className="simpeg-muted mt-1 text-xs">Tanggal SK: {item.tgl_sk || '—'} · Nomor SK: {item.no_sk || '—'}</p>
+                {item.keterangan && <p className="simpeg-muted mt-1 text-xs">{item.keterangan}</p>}
+            </li>)}</ul> : <p className="simpeg-muted mt-3 text-sm">Tidak ada catatan pelanggaran pada database.</p>}
+            {discipline.length > 3 && <EmployeeHistoryDialog title="Catatan pelanggaran" trigger={<>Lihat seluruh catatan pelanggaran ({discipline.length})</>}><DataTable title="Catatan pelanggaran" items={discipline} columns={[["Pelanggaran", 'hukuman'], ['Tanggal SK', 'tgl_sk'], ['Nomor SK', 'no_sk'], ['Keterangan', 'keterangan']]} /></EmployeeHistoryDialog>}
+        </section>
+        <EmployeeCreditFacilities data={creditFacilities} />
+        <div className="simpeg-employee-overview-education">
+            <DataTable title="Riwayat pendidikan" items={history.education || []} columns={[["Jenjang", 'jenjang'], ['Sekolah', 'nama_sekolah'], ['Jurusan', 'jurusan'], ['Tanggal ijazah', 'tgl_ijazah'], ['Tahun lulus', 'th_lulus']]} />
+        </div>
+        <div className="simpeg-employee-overview-family">
+            <DataTable title="Data keluarga" items={familyMembers} columns={[["No", 'nomor'], ['Nama lengkap', 'nama'], ['Hubungan', 'hubungan'], ['NIK', 'nik'], ['Jenis kelamin', 'jk'], ['Tempat, tanggal lahir', 'ttl'], ['Pendidikan', 'pendidikan'], ['Pekerjaan', 'pekerjaan']]} empty="Belum ada data keluarga." />
+        </div>
+        <div className="simpeg-employee-overview-family">
+            <DataTable title="Hubungan kekerabatan di PT BPR BKK Jateng (Perseroda)" items={[]} columns={[["No", 'nomor'], ['Nama kerabat', 'nama'], ['Hubungan kekerabatan', 'hubungan'], ['Unit / cabang kerja', 'kantor'], ['Jabatan', 'jabatan'], ['Status pegawai', 'status_kepeg']]} empty="Belum ada data hubungan kekerabatan." />
+        </div>
+    </div>;
+}
+
+export default function Profile({ employee, family, familyRequests = [], canRequestFamily, canRequestBiodata, canManageBiodata, canManageFamily, history, flash = {}, readOnly = false, backUrl = null, pageTitle = 'Profil Saya', pageEyebrow = 'Profil Saya', pageHeading = 'Ruang profil', pageDescription = 'Kelola informasi pribadi, keluarga, dan data kepegawaian yang terkait dengan akun ini.', canManageEmployee = false, creditFacilities = null }) {
     const [activeTab, setActiveTab] = useState('biodata');
     const [biodataDialogOpen, setBiodataDialogOpen] = useState(false);
     const [fotoPreview, setFotoPreview] = useState(employee?.foto_url || null);
@@ -350,42 +411,7 @@ export default function Profile({ employee, family, familyRequests = [], canRequ
         });
     }
 
-    return (
-        <LegacyPageShell title={pageTitle}>
-            <Head title={pageTitle} />
-            <div className="simpeg-profile-intro">
-                <div>
-                    <p className="simpeg-profile-eyebrow">{pageEyebrow}</p>
-                    <h1 className="simpeg-text mt-2 text-3xl font-medium sm:text-4xl">{pageHeading}</h1>
-                    <p className="simpeg-muted mt-3 max-w-2xl text-sm leading-6 sm:text-base">{pageDescription}</p>
-                </div>
-                <span className="simpeg-profile-intro-mark" aria-hidden="true">SIMPEG</span>
-            </div>
-
-            {flash.error && <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm font-medium text-amber-800" role="alert">{flash.error}</div>}
-            {flash.success && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm font-medium text-emerald-800" role="status">{flash.success}</div>}
-
-            {!employee ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm font-medium text-amber-800" role="alert">Data pegawai untuk akun ini belum ditemukan.</div> : <div className="simpeg-profile-page">
-                <section className="simpeg-profile-hero" aria-labelledby="profile-identity-title">
-                    <div className="simpeg-profile-identity">
-                        <div className="simpeg-profile-avatar">
-                            <ProfileAvatar gender={employee.jk} photoUrl={employee.foto_url} alt={`Foto ${employee.nama}`} />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="simpeg-profile-identity-kicker">Pegawai aktif</p>
-                            <h2 id="profile-identity-title" className="mt-1 truncate text-2xl font-medium">{employee.nama}</h2>
-                            <p className="mt-2 font-mono text-sm opacity-75">ID {employee.id_peg}</p>
-                            <span className="simpeg-profile-status mt-5">{valueOrDash(employee.status_kepeg)}</span>
-                        </div>
-                    </div>
-                    <div className="simpeg-profile-facts">
-                        <div className="simpeg-profile-fact"><span>Kontak</span><strong>{valueOrDash(employee.telp)}</strong></div>
-                        <div className="simpeg-profile-fact"><span>Email</span><strong className="break-all">{valueOrDash(employee.email)}</strong></div>
-                        <div className="simpeg-profile-fact"><span>TMT kerja</span><strong>{valueOrDash(employee.tmt_kerja)}</strong></div>
-                        <div className="simpeg-profile-fact"><span>Tanggal pensiun</span><strong>{valueOrDash(employee.tgl_pensiun)}</strong></div>
-                    </div>
-                </section>
-
+    const profileActions = (
                 <div className="simpeg-profile-actions">
                     {readOnly && backUrl && <Link href={backUrl} className="simpeg-config-secondary-action simpeg-profile-print-button">← Kembali ke Data Pegawai</Link>}
                     {readOnly && canManageEmployee && <Link href={`/pegawai/${encodeURIComponent(employee.id_peg)}/edit`} className="simpeg-action-primary simpeg-profile-request-button"><FilePenLine aria-hidden="true" />Edit Biodata</Link>}
@@ -393,10 +419,66 @@ export default function Profile({ employee, family, familyRequests = [], canRequ
                     {!readOnly && canManageBiodata && <button type="button" onClick={openBiodataRequest} className="simpeg-action-primary simpeg-profile-request-button"><FilePenLine aria-hidden="true" />Edit Biodata</button>}
                     <button type="button" onClick={() => window.print()} className="simpeg-config-secondary-action simpeg-profile-print-button"><Printer aria-hidden="true" />Cetak CV</button>
                 </div>
+    );
 
-                <PositionTenureSummary history={history} />
+    return (
+        <LegacyPageShell title={pageTitle}>
+            <Head title={pageTitle} />
+            <div className={`simpeg-profile-intro ${readOnly ? 'simpeg-employee-detail-intro' : ''}`}>
+                <div>
+                    <p className="simpeg-profile-eyebrow">{pageEyebrow}</p>
+                    <h1 className="simpeg-text mt-2 text-3xl font-medium sm:text-4xl">{pageHeading}</h1>
+                    {!readOnly && <p className="simpeg-muted mt-3 max-w-2xl text-sm leading-6 sm:text-base">{pageDescription}</p>}
+                </div>
+                {readOnly ? profileActions : <span className="simpeg-profile-intro-mark" aria-hidden="true">SIMPEG</span>}
+            </div>
 
-                <div className="simpeg-profile-workspace">
+            {flash.error && <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm font-medium text-amber-800" role="alert">{flash.error}</div>}
+            {flash.success && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm font-medium text-emerald-800" role="status">{flash.success}</div>}
+
+            {!employee ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm font-medium text-amber-800" role="alert">Data pegawai untuk akun ini belum ditemukan.</div> : <div className={`simpeg-profile-page ${readOnly ? 'simpeg-employee-detail-page' : ''}`}>
+                {readOnly ? <section className="simpeg-employee-identity-card" aria-labelledby="profile-identity-title">
+                    <div className="simpeg-employee-identity-photo">
+                        <ProfileAvatar gender={employee.jk} photoUrl={employee.foto_url} alt={`Foto ${employee.nama}`} />
+                    </div>
+                    <div className="simpeg-employee-identity-copy">
+                        <div className="simpeg-employee-identity-heading">
+                            <h2 id="profile-identity-title">{employee.nama}</h2>
+                            <span className="simpeg-employee-identity-id">{employee.id_peg}</span>
+                        </div>
+                        <p>{employee.jabatan_aktif || 'Jabatan belum tercatat'}</p>
+                        <p>{employee.kantor_aktif || 'Kantor belum tercatat'} — {valueOrDash(employee.status_kepeg)}</p>
+                        <div className="simpeg-employee-identity-footer">
+                            <span className="simpeg-employee-identity-jp" title="Total jam pelajaran belum tersedia pada data pelatihan">Total JP: —</span>
+                            <span className={`simpeg-employee-identity-state ${employee.status_aktif === 1 ? 'is-active' : 'is-inactive'}`}>{employee.status_aktif === 1 ? 'Aktif' : 'Nonaktif'}</span>
+                        </div>
+                    </div>
+                </section> : <section className="simpeg-profile-hero" aria-labelledby="profile-identity-title">
+                    <div className="simpeg-profile-identity">
+                        <div className="simpeg-profile-avatar">
+                            <ProfileAvatar gender={employee.jk} photoUrl={employee.foto_url} alt={`Foto ${employee.nama}`} />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="simpeg-profile-identity-kicker">{readOnly ? (employee.status_aktif === 1 ? 'Pegawai aktif' : 'Pegawai nonaktif') : 'Pegawai aktif'}</p>
+                            <h2 id="profile-identity-title" className="mt-1 truncate text-2xl font-medium">{employee.nama}</h2>
+                            <p className="mt-2 font-mono text-sm opacity-75">ID {employee.id_peg}</p>
+                            {readOnly && <p className="mt-2 text-sm">{[employee.jabatan_aktif, employee.kantor_aktif].filter(Boolean).join(' · ') || 'Jabatan aktif belum tercatat'}</p>}
+                            <span className="simpeg-profile-status mt-5">{valueOrDash(employee.status_kepeg)}</span>
+                        </div>
+                    </div>
+                    {!readOnly && <div className="simpeg-profile-facts">
+                        <div className="simpeg-profile-fact"><span>Kontak</span><strong>{valueOrDash(employee.telp)}</strong></div>
+                        <div className="simpeg-profile-fact"><span>Email</span><strong className="break-all">{valueOrDash(employee.email)}</strong></div>
+                        <div className="simpeg-profile-fact"><span>TMT kerja</span><strong>{valueOrDash(employee.tmt_kerja)}</strong></div>
+                        <div className="simpeg-profile-fact"><span>Tanggal pensiun</span><strong>{valueOrDash(employee.tgl_pensiun)}</strong></div>
+                    </div>}
+                </section>}
+
+                {!readOnly && profileActions}
+
+                {!readOnly && <PositionTenureSummary history={history} />}
+
+                {readOnly ? <EmployeeOverview employee={employee} family={family} history={history} creditFacilities={creditFacilities} /> : <div className="simpeg-profile-workspace">
                     <aside className="simpeg-profile-navigation" aria-label="Navigasi profil">
                         <div>
                             <p className="simpeg-profile-section-kicker">Bagian profil</p>
@@ -416,7 +498,7 @@ export default function Profile({ employee, family, familyRequests = [], canRequ
                         {activeTab === 'family' && <FamilyTab family={family} familyRequests={familyRequests} canRequestFamily={canRequestFamily} canManageFamily={canManageFamily} employeeId={employee.id_peg} />}
                         {activeTab === 'history' && <HistoryTab history={history} />}
                     </section>
-                </div>
+                </div>}
 
                 <article className="simpeg-profile-cv-print">
                     <header className="simpeg-profile-cv-heading">

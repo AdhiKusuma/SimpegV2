@@ -20,13 +20,13 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <title>Slip Gaji {{ $slip['period'] }}</title>
+    <title>{{ $slip['document_title'] ?? 'Slip Gaji' }} {{ $slip['period'] }}</title>
     <style>
         @page { size: A4 portrait; margin: 0; }
         * { box-sizing: border-box; }
         body { margin: 0; padding: 0; color: #111; font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; }
         .page { margin: 0 51pt 0 62pt; padding-top: 38pt; }
-        .header { position: relative; height: 220pt; }
+        .header { position: relative; height: {{ isset($slip['performance_note']) ? '236' : '220' }}pt; }
         .logo { position: absolute; top: 21pt; left: 3pt; width: 53pt; height: 54pt; object-fit: contain; }
         .confidential { position: absolute; top: 43pt; right: 3pt; color: #ff0000; font-size: 10pt; font-style: italic; font-weight: bold; }
         .company { position: absolute; top: 88pt; left: 3pt; font-size: 10.5pt; }
@@ -61,7 +61,7 @@
             @endif
             <div class="confidential">*CONFIDENTIAL</div>
             <div class="company">PT. BPR BKK JATENG (Perseroda)</div>
-            <div class="title">SLIP GAJI</div>
+            <div class="title">{{ $slip['document_title'] ?? 'SLIP GAJI' }}</div>
             <table class="employee-info">
                 <tr><td class="label">Bulan</td><td class="colon">:</td><td>{{ $month }}</td></tr>
                 <tr><td class="label">Nama</td><td class="colon">:</td><td>{{ $slip['employee_name'] }}</td></tr>
@@ -69,6 +69,9 @@
                 <tr><td class="label">Jabatan</td><td class="colon">:</td><td>{{ $slip['position_name'] ?: '-' }}</td></tr>
                 <tr><td class="label">Unit Kerja</td><td class="colon">:</td><td>{{ $slip['unit_name'] ?: ($slip['office_name'] ?: '-') }}</td></tr>
                 <tr><td class="label">Status Pegawai</td><td class="colon">:</td><td>{{ $slip['employment_status'] ?: '-' }}</td></tr>
+                @isset($slip['performance_note'])
+                    <tr><td class="label">Indeks Tukin</td><td class="colon">:</td><td>{{ $slip['performance_note'] }}</td></tr>
+                @endisset
             </table>
         </header>
 

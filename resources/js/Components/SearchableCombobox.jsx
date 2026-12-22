@@ -73,13 +73,14 @@ export default function SearchableCombobox({
             const viewport = window.visualViewport;
             const viewportTop = viewport?.offsetTop || 0;
             const viewportBottom = viewportTop + (viewport?.height || window.innerHeight);
-            const bottomNav = document.querySelector('.simpeg-mobile-bottom-nav');
+            const inDialog = anchorRef.current?.closest('dialog[open]');
+            const bottomNav = inDialog ? null : document.querySelector('.simpeg-mobile-bottom-nav');
             const bottomNavRect = bottomNav?.getBoundingClientRect();
             const usableBottom = bottomNavRect?.height > 0
                 ? Math.min(viewportBottom, bottomNavRect.top)
                 : viewportBottom;
             const menuMaxHeight = Math.min(256, Math.max(64, usableBottom - viewportTop - (viewportPadding * 2)));
-            const stickyHeader = document.querySelector('.simpeg-header');
+            const stickyHeader = inDialog ? null : document.querySelector('.simpeg-header');
             const stickyHeaderRect = stickyHeader?.getBoundingClientRect();
             const protectedTop = stickyHeaderRect && stickyHeaderRect.top <= viewportPadding
                 ? Math.max(viewportTop + viewportPadding, stickyHeaderRect.bottom + 4)
@@ -163,6 +164,10 @@ export default function SearchableCombobox({
         }
 
         if (event.key === 'Escape') {
+            if (isOpen) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
             setIsOpen(false);
             setQuery(selected ? String(optionLabel(selected)) : '');
         }
@@ -208,12 +213,15 @@ export default function SearchableCombobox({
                     disabled={disabled}
                     onClick={() => (isOpen ? setIsOpen(false) : openList())}
                     onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
+                        if (event.key === ' ') {
                             event.preventDefault();
-                            setIsOpen((open) => !open);
-                        }
-                        if (event.key === 'Escape') {
-                            setIsOpen(false);
+                            if (isOpen && filteredOptions[activeIndex]) chooseOption(filteredOptions[activeIndex]);
+                            else openList();
+                        } else if (event.key === 'Enter' && !isOpen) {
+                            event.preventDefault();
+                            openList();
+                        } else {
+                            handleKeyDown(event);
                         }
                     }}
                     onBlur={() => window.setTimeout(() => setIsOpen(false), 150)}
@@ -234,7 +242,7 @@ export default function SearchableCombobox({
                             </button>;
                         }) : <p className="simpeg-muted px-3 py-3 text-sm">{emptyMessage}</p>}
                     </div>,
-                    document.body,
+                    anchorRef.current?.closest('dialog[open]') || document.body,
                 )}
             </div>
             {!required && !disabled && selectedValue !== '' && searchable && <button type="button" aria-label={`Hapus pilihan ${label || 'filter'}`} onClick={() => { setSelectedValue(''); setQuery(''); setIsOpen(false); }} className="simpeg-utility mt-1 inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs"><X className="h-3 w-3" aria-hidden="true" />Hapus pilihan</button>}

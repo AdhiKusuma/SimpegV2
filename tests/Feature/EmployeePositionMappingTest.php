@@ -36,6 +36,7 @@ class EmployeePositionMappingTest extends TestCase
             $table->string('jabatan')->nullable();
             $table->string('unit_kerja');
             $table->string('status_jab');
+            $table->date('tmt_jabatan')->nullable();
         });
         Schema::create('tb_kantor', function (Blueprint $table): void {
             $table->string('kode_kantor_detail')->primary();
@@ -48,6 +49,8 @@ class EmployeePositionMappingTest extends TestCase
             $table->string('nama_jabatan');
             $table->string('nama_unit_kerja');
             $table->string('lingkup');
+            $table->string('level')->nullable();
+            $table->string('group_jabatan')->nullable();
         });
         Schema::create('tb_mutasi', fn (Blueprint $table) => $table->string('id_peg'));
         DB::table('tb_pegawai')->insert(['id_peg' => '131-057', 'status_aktif' => 1]);
@@ -58,6 +61,60 @@ class EmployeePositionMappingTest extends TestCase
             ['kode_jabatan' => 75, 'nama_jabatan' => 'Staf Administrasi dan Legal Kredit', 'nama_unit_kerja' => 'Divisi Pusat', 'lingkup' => 'KP'],
             ['kode_jabatan' => 120, 'nama_jabatan' => 'Staf Administrasi dan Legal Kredit', 'nama_unit_kerja' => 'Kantor Cabang', 'lingkup' => 'KC'],
         ]);
+    }
+
+    public function test_position_overview_matches_filtered_list_and_respects_office_access(): void
+    {
+        Schema::table('tb_pegawai', function (Blueprint $table): void {
+            foreach (['nama', 'tempat_lhr', 'tgl_lhr', 'tmt_kerja', 'telp', 'foto', 'jk'] as $column) {
+                $table->string($column)->nullable();
+            }
+        });
+        Schema::table('tb_mutasi', function (Blueprint $table): void {
+            $table->string('jns_mutasi')->nullable();
+            $table->string('tgl_mutasi')->nullable();
+        });
+        DB::connection()->getPdo()->sqliteCreateFunction('YEAR', fn ($date) => $date ? substr($date, 0, 4) : null);
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-22 10:00:00'));
+        DB::table('tb_pegawai')->where('id_peg', '131-057')->update(['nama' => 'Pegawai Uji', 'status_kepeg' => 'Tetap', 'tmt_kerja' => '2020-10-22']);
+        DB::table('tb_jabatan')->where('id_peg', '131-057')->update(['tmt_jabatan' => '2023-11-22']);
+
+        $props = function (array $filters, string $office): array {
+            $request = Request::create('/pegawai', 'GET', $filters);
+            $request->headers->set('X-Inertia', 'true');
+            $request->setLaravelSession(app('session')->driver());
+            $request->session()->put(['hak_akses' => 'kepala', 'kode_kantor' => $office]);
+
+            return app(EmployeeController::class)->index($request)->toResponse($request)->getData(true)['props'];
+        };
+
+        $overview = $props([], '021000');
+        $this->assertSame([[
+            'label' => 'Staf Administrasi dan Legal Kredit', 'total' => 1, 'tag' => 'Fungsi Bisnis',
+            'scope_status' => 'Cabang / Kas | Tetap', 'office_summary' => '1 cabang · 1 kantor',
+        ]], $overview['positionCards']);
+        $this->assertSame(1, $overview['overviewCards'][0]['value']);
+        $selected = $props(['jabatan' => 'Staf Administrasi dan Legal Kredit'], '021000');
+        $this->assertSame(1, $selected['employees']['total']);
+        $this->assertSame('131-057', $selected['employees']['data'][0]['id_peg']);
+        $this->assertSame('6 tahun 2 bulan', $selected['employees']['data'][0]['masa_kerja']);
+        $this->assertSame('3 tahun 1 bulan', $selected['employees']['data'][0]['masa_jabatan']);
+        $this->assertSame('22-11-2023', $selected['employees']['data'][0]['tmt_jabatan']);
+        $restricted = $props([], '999000');
+        $this->assertSame([], $restricted['positionCards']);
+        $this->assertSame(0, $restricted['overviewCards'][0]['value']);
+    }
+
+    public function test_employee_tenure_does_not_invent_missing_or_future_service(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-22 10:00:00'));
+        $method = new \ReflectionMethod(EmployeeController::class, 'elapsedEmploymentTime');
+        $controller = app(EmployeeController::class);
+        foreach ([null, '', '0000-00-00', 'not-a-date', '0001-01-01'] as $date) {
+            $this->assertSame('-', $method->invoke($controller, $date));
+        }
+        $this->assertSame('Belum dimulai', $method->invoke($controller, '2027-01-01'));
+        $this->assertSame('0 tahun 0 bulan', $method->invoke($controller, '2026-12-22'));
     }
 
     public function test_assignment_uses_its_saved_name_and_matching_office_scope_despite_colliding_reference_codes(): void

@@ -27,6 +27,27 @@ class DiklatController extends Controller
 {
     public function __construct(private readonly DiklatService $diklatService) {}
 
+    public function dashboard(Request $request, \App\Services\DiklatDashboardService $dashboard): Response
+    {
+        $this->ensureStaffAccess($request);
+        $request->validate(['tahun' => ['nullable', 'integer', 'between:1900,2100'], 'kantor' => ['nullable', 'string', 'max:20']]);
+        $year = $request->integer('tahun', (int) date('Y'));
+        $role = strtolower((string) $request->session()->get('hak_akses'));
+        $unit = $role === 'kepala' ? (string) $request->session()->get('kode_kantor', '-') : '';
+        $office = $unit !== '' ? $unit : $request->string('kantor')->trim()->value();
+        $years = DB::table('tb_diklat')->distinct()->pluck('tahun')
+            ->merge(DB::table('tb_biaya_pendidikan')->pluck('tgl_pengembangan_sdm')->map(fn ($date) => substr((string) $date, 0, 4)))
+            ->push((string) date('Y'))->filter(fn ($value) => preg_match('/^\d{4}$/', (string) $value) && (int) $value >= 1900 && (int) $value <= 2100)
+            ->unique()->sortDesc()->values()->all();
+
+        return Inertia::render('Diklat/Dashboard', [
+            ...$dashboard->data($year, $office),
+            'years' => $years, 'offices' => $this->offices($unit),
+            'filters' => ['tahun' => (string) $year, 'kantor' => $office],
+            'officeLocked' => $unit !== '',
+        ]);
+    }
+
     public function index(Request $request): Response
     {
         $this->ensureStaffAccess($request);

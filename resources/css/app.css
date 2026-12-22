@@ -47,6 +47,11 @@
 @import './mobile-layout.css';
 @import './payroll-entry.css';
 @import './responsive-final-contract.css';
+@import './employee-position-overview.css';
+@import './employee-detail-overview.css';
+@import './diklat-dashboard.css';
+@import './personnel-dashboard.css';
+@import './payroll-email.css';
 
 @source '../js/**/*.jsx';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

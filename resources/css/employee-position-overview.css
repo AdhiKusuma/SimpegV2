@@ -1,0 +1,122 @@
+@layer utilities {
+    /* The toolbar, scroll viewport and pagination form one table surface. */
+    html body .simpeg-app-canvas .simpeg-shell-content main section.employees-index-page {
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main .employees-index-page > .employees-index-table-card {
+        border-radius: 1rem 1rem 0 0 !important;
+        box-shadow: none !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main .employees-index-table-scroll > table {
+        min-width: 94rem !important;
+        border-radius: 0 !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main .employees-index-table-scroll > table :is(th, td):first-child:not([colspan]) {
+        width: 3.25rem !important;
+        min-width: 3.25rem !important;
+        max-width: 3.25rem !important;
+        padding-inline: 0.5rem !important;
+        text-align: center !important;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main .employees-index-table-scroll > table :is(th, td):nth-child(2) { min-width: 14rem !important; }
+    html body .simpeg-app-canvas .simpeg-shell-content main .employees-index-table-scroll > table :is(th, td):nth-child(3) { min-width: 10rem !important; }
+    html body .simpeg-app-canvas .simpeg-shell-content main .employees-index-table-scroll > table :is(th, td):nth-child(4),
+    html body .simpeg-app-canvas .simpeg-shell-content main .employees-index-table-scroll > table :is(th, td):nth-child(5) { min-width: 12rem !important; }
+    html body .simpeg-app-canvas .simpeg-shell-content main .employees-index-table-scroll > table :is(th, td):nth-child(7) {
+        min-width: 10rem !important;
+        white-space: nowrap !important;
+        font-variant-numeric: tabular-nums;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main table td.employees-position-tenure {
+        min-width: 10.5rem !important;
+        white-space: nowrap !important;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .employees-position-tenure-value {
+        display: block;
+        font-weight: 600;
+        line-height: 1.5;
+    }
+
+    .employees-position-tenure-date {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: 0.75rem;
+        line-height: 1.5;
+    }
+
+    .employees-position-card-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 0.5rem;
+        flex: 1;
+    }
+
+    .employees-position-card-heading h3 { flex: 1 1 8rem; }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main .employees-position-tag {
+        display: inline-flex;
+        max-width: 100%;
+        border: 1px solid #c7d7fe;
+        border-radius: 0.375rem;
+        padding: 0.2rem 0.45rem;
+        background: #eff4ff !important;
+        color: #1d4ed8 !important;
+        -webkit-text-fill-color: #1d4ed8 !important;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .employees-position-card-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+        gap: 1rem;
+    }
+
+    .employees-position-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        color: var(--simpeg-text);
+        text-decoration: none;
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .employees-position-card h3 {
+        flex: 1;
+        overflow-wrap: break-word;
+    }
+
+    html body .simpeg-app-canvas .simpeg-shell-content main .employees-position-card:hover {
+        border-color: var(--simpeg-primary) !important;
+        box-shadow: 0 0 0 1px var(--simpeg-primary) !important;
+    }
+
+    .employees-position-overview .simpeg-list-summary-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    @media (max-width: 1023px) {
+        .employees-position-overview .simpeg-list-summary-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 639px) {
+        .employees-position-overview .simpeg-list-summary-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}

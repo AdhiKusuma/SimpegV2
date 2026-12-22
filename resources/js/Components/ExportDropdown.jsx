@@ -6,7 +6,7 @@ import { exportPageAsSvg, printPageAsPdf } from './pageExport';
 
 const DEFAULT_ICON = FileSpreadsheet;
 
-export default function ExportDropdown({ items = [], className = '', label = 'Export', title = 'Pilih format export', disabled = false }) {
+export default function ExportDropdown({ items = [], className = '', label = 'Export', title = 'Pilih format export', disabled = false, includeSvg = true }) {
     const { additionalFilters = [] } = usePage().props;
     items = items.map((item) => {
         if (!item?.href || additionalFilters.length === 0) return item;
@@ -19,7 +19,7 @@ export default function ExportDropdown({ items = [], className = '', label = 'Ex
     const hasPdfExport = items.some((item) => item?.format === 'pdf' || /pdf/i.test(item?.label || ''));
     const availableItems = [
         ...items,
-        { key: 'page-svg', icon: FileImage, label: 'Unduh gambar SVG', action: exportPageAsSvg },
+        ...(includeSvg ? [{ key: 'page-svg', icon: FileImage, label: 'Unduh gambar SVG', action: exportPageAsSvg }] : []),
         ...(!hasPdfExport ? [{ key: 'page-pdf', icon: Printer, label: 'Cetak / simpan PDF', action: printPageAsPdf }] : []),
     ].filter((item) => item?.href || item?.action);
 

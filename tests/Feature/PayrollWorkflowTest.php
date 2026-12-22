@@ -88,6 +88,51 @@ class PayrollWorkflowTest extends TestCase
             ->assertOk()->assertInertia(fn ($page) => $page->component('Payroll/TukinIndices')->where('branches.0.percentage', 80.25));
     }
 
+    public function test_tukin_pdfs_share_payroll_layout_show_one_performance_amount_and_follow_saved_index(): void
+    {
+        (require database_path('migrations/2026_12_11_090000_create_payroll_tukin_indices_table.php'))->up();
+        $this->seedPayrollDirectory();
+        $this->withSession($this->adminSession())->put('/payroll/tukin-indices', [
+            'tahun' => 2026, 'bulan' => 11, 'indices' => [['branch_code' => '000', 'percentage' => '105']],
+        ])->assertSessionHasNoErrors();
+        $entry = (object) [
+            'employee_id' => 'TEST-0001', 'employee_name' => 'SIMPEG TEST', 'office_code' => '000000',
+            'tahun' => 2026, 'bulan' => 11, 'tgl_gajian' => null, 'tunj_kinerja' => '1000000',
+            'gaji_pokok' => '2000000', 'uang_makan_kontrak' => '200000', 'angsuran_kredit' => '100000',
+        ];
+        $service = app(\App\Services\PayrollTukinExportService::class);
+        foreach (['real' => '1012500.00', '75' => '750000.00'] as $mode => $expected) {
+            $slip = $service->projectExistingSlip(clone $entry, $mode);
+            $this->assertSame($expected, $slip['tunj_kinerja']);
+            $this->assertEquals((float) $slip['gaji_diterima'], (float) $slip['pdf_gross_salary'] - (float) $slip['potongan_total']);
+            $html = view('files.tukin-payslip', compact('slip', 'mode'))->render();
+            $this->assertStringContainsString('A4 portrait', $html);
+            $this->assertStringContainsString('CONFIDENTIAL', $html);
+            $this->assertStringContainsString('Take Home Pay', $html);
+            $this->assertSame(1, substr_count($html, 'Tunj. Kinerja'));
+            $this->assertStringContainsString($mode === '75' ? 'Tunj. Kinerja 75%' : 'Tunj. Kinerja 100%', $html);
+            $this->assertStringNotContainsString($mode === '75' ? 'Tunj. Kinerja 100%' : 'Tunj. Kinerja 75%', $html);
+            $this->assertStringNotContainsString('Kinerja dipakai', $html);
+            if ($mode === 'real') {
+                $this->assertStringContainsString('105,00%', $html);
+                $this->assertStringContainsString('1.012.500', $html);
+            } else {
+                $this->assertStringContainsString('750.000', $html);
+            }
+            $pdf = app(\App\Services\TukinPayslipPdfService::class)->download($slip, $mode);
+            ob_start();
+            $pdf->sendContent();
+            $content = ob_get_clean();
+            $this->assertStringStartsWith('%PDF-', $content);
+            $this->assertStringContainsString('/MediaBox [0.000 0.000 595.280 841.890]', $content);
+        }
+        // Fixed 75% remains available before an index has been entered.
+        $entry->bulan = 12;
+        $this->assertSame('750000.00', $service->projectExistingSlip(clone $entry, '75')['tunj_kinerja']);
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $service->projectExistingSlip(clone $entry, 'real');
+    }
+
     public function test_saved_indices_reach_both_xlsx_sheets_without_changing_regular_export(): void
     {
         (require database_path('migrations/2026_12_11_090000_create_payroll_tukin_indices_table.php'))->up();
@@ -486,6 +531,137 @@ class PayrollWorkflowTest extends TestCase
         $download->assertOk();
         $this->assertSame('application/pdf', $download->headers->get('content-type'));
         $this->assertInstanceOf(StreamedResponse::class, $download->baseResponse);
+    }
+
+    public function test_batch_download_matches_office_period_and_employee_filters_beyond_table_pagination(): void
+    {
+        $this->seedBatchSlips(23);
+        $expected = DB::table('payroll_entries')->where('office_code', '000000')->pluck('employee_id')->all();
+        $this->mock(\App\Services\PayslipPdfService::class, function ($mock) use ($expected): void {
+            $mock->shouldReceive('content')->times(23)->andReturnUsing(function (array $slip) use ($expected): string {
+                $this->assertContains($slip['employee_id'], $expected);
+                $this->assertSame('000000', $slip['office_code']);
+                $this->assertSame('10-2026', $slip['period']);
+
+                return '%PDF-synthetic-'.$slip['employee_id'];
+            });
+        });
+        $this->withSession($this->adminSession())->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => hash('xxh128', config('app.asset_url'))])
+            ->get('/files?tahun=2026&bulan=10&kantor=000000')
+            ->assertOk()->assertJsonPath('props.slips.total', 23)->assertJsonCount(20, 'props.slips.data');
+        $this->flushHeaders();
+        $response = $this->withSession($this->adminSession())->get('/files/batch-download?tahun=2026&bulan=10&kantor=000000');
+        $response->assertOk()->assertHeader('content-type', 'application/zip')->assertHeader('X-Accel-Buffering', 'no');
+        $archive = $this->captureBatchZip($response->baseResponse);
+        try {
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open($archive));
+            $this->assertSame(23, $zip->numFiles);
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $this->assertStringStartsWith('10-2026/Slip-Gaji-', $zip->getNameIndex($i));
+                $this->assertStringStartsWith('%PDF-synthetic-', $zip->getFromIndex($i));
+            }
+            $zip->close();
+        } finally {
+            unlink($archive);
+        }
+        // A second stream can acquire the lock after the first finishes.
+        $this->mock(\App\Services\PayslipPdfService::class, fn ($mock) => $mock->shouldReceive('content')->once()->andReturn('%PDF-single'));
+        $single = $this->withSession($this->adminSession())->get('/files/batch-download?tahun=2026&bulan=10&kantor=000000&employee_id=BATCH-0001');
+        $single->assertOk();
+        $archive = $this->captureBatchZip($single->baseResponse);
+        unlink($archive);
+    }
+
+    public function test_batch_download_rejects_personal_roles_and_requires_a_bounded_filter(): void
+    {
+        $this->seedBatchSlips(201);
+        $this->withSession($this->adminSession())->get('/files/batch-download')->assertSessionHasErrors(['tahun', 'bulan']);
+        $this->withSession($this->adminSession())->get('/files/batch-download?tahun=2026&bulan=10&kantor=000000')->assertSessionHasErrors('batch');
+        $this->withSession($this->adminSession())->get('/files/batch-download?tahun=2026&bulan=10&kantor=missing')->assertSessionHasErrors('batch');
+        DB::table('tb_user')->insert(['id_user' => 'test-user', 'nama_user' => 'USER', 'id_pegawai' => 'TEST-0001', 'hak_akses' => 'user', 'status_aktif' => 'Y']);
+        $this->withSession(['id_user' => 'test-user', 'id_pegawai' => 'TEST-0001', 'hak_akses' => 'user'])
+            ->get('/files/batch-download?tahun=2026&bulan=10&kantor=000000')->assertForbidden();
+    }
+
+    public function test_batch_download_preserves_office_scope_and_reports_failed_pdfs_inside_a_valid_zip(): void
+    {
+        $this->seedBatchSlips(1);
+        DB::table('tb_user')->insert(['id_user' => 'test-head', 'nama_user' => 'KEPALA', 'id_pegawai' => 'TEST-0001', 'hak_akses' => 'kepala', 'status_aktif' => 'Y']);
+        $session = ['id_user' => 'test-head', 'id_pegawai' => 'TEST-0001', 'hak_akses' => 'kepala', 'kode_kantor' => '000000'];
+        $this->withSession($session)->get('/files/batch-download?tahun=2026&bulan=10&kantor=001000')->assertSessionHasErrors('batch');
+        $this->mock(\App\Services\PayslipPdfService::class, fn ($mock) => $mock->shouldReceive('content')->once()->andThrow(new \RuntimeException('Synthetic PDF failure')));
+        $response = $this->withSession($session)->get('/files/batch-download?tahun=2026&bulan=10&kantor=000000');
+        $response->assertOk();
+        $archive = $this->captureBatchZip($response->baseResponse);
+        try {
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open($archive));
+            $this->assertSame(1, $zip->numFiles);
+            $this->assertStringContainsString('BATCH-0001', $zip->getFromName('PERIKSA-SLIP-BELUM-LENGKAP.txt'));
+            $this->assertStringNotContainsString('Synthetic PDF failure', $zip->getFromName('PERIKSA-SLIP-BELUM-LENGKAP.txt'));
+            $zip->close();
+        } finally {
+            unlink($archive);
+        }
+    }
+
+    private function captureBatchZip(StreamedResponse $response): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'simpeg-zip-test-');
+        $stream = fopen($path, 'wb');
+        ob_start(static function (string $chunk) use ($stream): string { fwrite($stream, $chunk); return ''; });
+        try {
+            $response->sendContent();
+        } finally {
+            ob_end_flush();
+            fclose($stream);
+        }
+
+        return $path;
+    }
+
+    public function test_batch_download_renders_real_pdfs_and_rejects_a_concurrent_batch(): void
+    {
+        $this->seedBatchSlips(2);
+        $lock = \Illuminate\Support\Facades\Cache::store('file')->lock('payslip-batch-render', 180);
+        $this->assertTrue($lock->get());
+        try {
+            $this->withSession($this->adminSession())->get('/files/batch-download?tahun=2026&bulan=10&kantor=000000')->assertSessionHasErrors('batch');
+        } finally {
+            $lock->release();
+        }
+        $response = $this->withSession($this->adminSession())->get('/files/batch-download?tahun=2026&bulan=10&kantor=000000');
+        $response->assertOk();
+        $archive = $this->captureBatchZip($response->baseResponse);
+        try {
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open($archive));
+            $this->assertSame(2, $zip->numFiles);
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $this->assertStringEndsWith('.pdf', $zip->getNameIndex($i));
+                $this->assertStringStartsWith('%PDF-', $zip->getFromIndex($i));
+            }
+            $zip->close();
+        } finally {
+            unlink($archive);
+        }
+    }
+
+    private function seedBatchSlips(int $count): void
+    {
+        $this->seedPayrollDirectory();
+        DB::table('tb_kantor')->insert(['kode_kantor_detail' => '001000', 'kode_cabang' => '001', 'nama_kantor' => 'Kantor Lain', 'level' => 'KC']);
+        $base = ['tahun' => 2026, 'bulan' => 10, 'source_filename' => 'batch.xlsx', 'source_sha256' => str_repeat('a', 64), 'is_current' => true];
+        $import = DB::table('payroll_imports')->insertGetId($base);
+        $previous = DB::table('payroll_imports')->insertGetId([...$base, 'is_current' => false]);
+        $nextMonth = DB::table('payroll_imports')->insertGetId([...$base, 'bulan' => 11]);
+        for ($i = 1; $i <= $count; $i++) {
+            DB::table('payroll_entries')->insert(['payroll_import_id' => $import, 'office_code' => '000000', 'employee_id' => sprintf('BATCH-%04d', $i), 'source_row_number' => $i]);
+        }
+        foreach ([[$import, '001000'], [$previous, '000000'], [$nextMonth, '000000']] as [$id, $office]) {
+            DB::table('payroll_entries')->insert(['payroll_import_id' => $id, 'office_code' => $office, 'employee_id' => 'OTHER-0001', 'source_row_number' => 1]);
+        }
     }
 
     public function test_admin_can_filter_files_by_employee_name_or_id(): void

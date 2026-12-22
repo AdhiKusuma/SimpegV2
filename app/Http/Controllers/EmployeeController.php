@@ -23,6 +23,7 @@ use App\Services\ProfileImageService;
 use App\Services\XlsxExportService;
 use App\Support\SimpegFieldRules;
 use App\Support\EmployeePositionMapping;
+use App\Support\EmployeePositionTag;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -93,13 +94,6 @@ class EmployeeController extends Controller
             $this->applyDivisionFilter($query, $division, $this->masterScopesForOffice($selectedOffice));
         }
 
-        if ($position) {
-            $query->where(function (Builder $builder) use ($position): void {
-                $builder->whereRaw('TRIM(mj.nama_jabatan) = ?', [$position])
-                    ->orWhereRaw('TRIM(j.jabatan) = ?', [$position]);
-            });
-        }
-
         $employmentStatuses = collect(self::EMPLOYMENT_STATUS_OPTIONS);
 
         if ($statusKepeg !== '') {
@@ -130,11 +124,59 @@ class EmployeeController extends Controller
             });
         }
 
+        // Aggregate before selecting a position, but after access and page filters.
+        $positionExpression = "COALESCE(NULLIF(TRIM(j.jabatan), ''), NULLIF(TRIM(mj.nama_jabatan), ''), 'Belum ada jabatan')";
+        $positionSource = (clone $query)->reorder()
+            ->select('p.id_peg')
+            ->selectRaw($positionExpression.' as position_label')
+            ->addSelect('mj.level as position_level', 'mj.group_jabatan as position_group')
+            ->addSelect('p.status_kepeg', 'k.level as office_level', 'k.nama_kantor as office_name', 'k.kode_cabang as branch_code', 'k.kode_kantor_detail as office_code')
+            ->toBase();
+        $positionDetails = DB::query()->fromSub(clone $positionSource, 'position_details')
+            ->select('position_label', 'status_kepeg', 'office_level', 'office_name', 'branch_code', 'office_code')
+            ->distinct()->get()->groupBy('position_label');
+        $positionCards = DB::query()->fromSub($positionSource, 'position_source')
+            ->selectRaw('position_label as label, COUNT(DISTINCT id_peg) as total, MAX(position_level) as position_level, MAX(position_group) as position_group')
+            ->groupBy('position_label')
+            ->orderBy('label')
+            ->get()
+            ->map(fn ($row): array => [
+                'label' => $row->label,
+                'total' => (int) $row->total,
+                'tag' => EmployeePositionTag::label($row->label, (string) $row->position_level, (string) $row->position_group),
+                ...EmployeePositionTag::details($positionDetails->get($row->label, collect())),
+            ])
+            ->values();
+        $overviewEmployees = (clone $query)->select('p.id_peg', 'p.status_kepeg')->distinct()->get();
+        $statusCount = fn (array $statuses): int => $overviewEmployees->filter(
+            fn ($row): bool => in_array(strtolower(trim((string) $row->status_kepeg)), $statuses, true),
+        )->count();
+        $overviewCards = [
+            ['label' => 'Total pegawai', 'value' => $overviewEmployees->count(), 'unit' => 'pegawai'],
+            ['label' => 'Pegawai tetap', 'value' => $statusCount(['tetap']), 'unit' => 'pegawai'],
+            ['label' => 'Kontrak & calon pegawai', 'value' => $statusCount(['kontrak', 'capeg', 'calon pegawai']), 'unit' => 'pegawai'],
+            ['label' => 'THL & outsourcing', 'value' => $statusCount(['thl', 'tenaga harian lepas', 'outsource', 'outsourcing']), 'unit' => 'pegawai'],
+        ];
+
+        if ($position !== '') {
+            $query->whereRaw($positionExpression.' = ?', [$position]);
+        }
+
         $summaryCards = app(\App\Services\ListSummaryService::class)->cards($query, [
             ['column' => 'p.id_peg', 'label' => 'Total pegawai', 'unit' => 'pegawai'],
             ['column' => 'j.unit_kerja', 'label' => 'Kantor terwakili', 'unit' => 'kantor'],
             ['column' => 'p.status_kepeg', 'label' => 'Status kepegawaian', 'unit' => 'jenis status'],
         ]);
+        $summaryDetails = (clone $query)->reorder()
+            ->select('p.id_peg', 'p.status_kepeg', 'k.nama_kantor')->distinct()->get();
+        $summaryCards[0]['description'] = $position !== '' ? $position : 'Seluruh jabatan sesuai filter';
+        $officeNames = $summaryDetails->pluck('nama_kantor')->filter()->unique()->values();
+        $summaryCards[1]['description'] = $officeNames->take(3)->implode(' · ')
+            .($officeNames->count() > 3 ? ' · +'.($officeNames->count() - 3).' kantor lainnya' : '');
+        $summaryCards[2]['description'] = $summaryDetails->unique('id_peg')
+            ->groupBy(fn ($row): string => trim((string) $row->status_kepeg) ?: 'Belum tercatat')
+            ->map(fn ($rows, $status): string => $status.': '.$rows->count())
+            ->implode(' · ');
 
         $employees = $query
             ->select([
@@ -148,6 +190,7 @@ class EmployeeController extends Controller
                 'p.jk',
                 'p.status_kepeg',
                 'j.jabatan',
+                'j.tmt_jabatan as active_position_start',
                 'j.unit_kerja',
                 'k.nama_kantor',
                 'mj.nama_jabatan as master_jabatan',
@@ -180,6 +223,8 @@ class EmployeeController extends Controller
         return Inertia::render('Employees/Index', [
             'employees' => $employees,
             'summaryCards' => $summaryCards,
+            'positionCards' => $positionCards,
+            'overviewCards' => $overviewCards,
             'offices' => $offices,
             'divisions' => $filterOptions['divisions'],
             'positions' => $filterOptions['positions'],
@@ -193,6 +238,7 @@ class EmployeeController extends Controller
                 'status_kepeg' => $statusKepeg,
                 'divisi' => $division,
                 'jabatan' => $position,
+                'view' => $request->string('view')->value() === 'list' ? 'list' : '',
             ],
             'canManage' => in_array($role, ['admin', 'it_admin'], true),
             'role' => $role,
@@ -238,7 +284,12 @@ class EmployeeController extends Controller
 
         $employee = $query->firstOrFail();
 
+        $activePosition = $this->baseQuery('active')->where('p.id_peg', $employee->id_peg)
+            ->select('j.jabatan', 'mj.nama_jabatan as master_jabatan', 'k.nama_kantor', 'mj.nama_unit_kerja as divisi', 'j.tmt_jabatan')
+            ->orderByDesc('j.tmt_jabatan')->first();
+
         return Inertia::render('Employees/Show', [
+            'creditFacilities' => ['status' => 'not_connected', 'facilities' => []],
             'employee' => [
                 'id_peg' => $employee->id_peg,
                 'nik' => $employee->nik,
@@ -254,13 +305,18 @@ class EmployeeController extends Controller
                 'email' => $employee->email,
                 'foto_url' => $employee->foto ? route('employees.photo', ['filename' => basename((string) $employee->foto)]) : null,
                 'status_kepeg' => $employee->status_kepeg,
+                'status_aktif' => (int) $employee->status_aktif,
+                'jabatan_aktif' => $activePosition ? (trim((string) $activePosition->jabatan) ?: $activePosition->master_jabatan) : null,
+                'kantor_aktif' => $activePosition?->nama_kantor,
+                'divisi_aktif' => $activePosition?->divisi,
+                'masa_kerja' => $this->elapsedEmploymentTime($employee->tmt_kerja),
                 'tmt_kerja' => $employee->tmt_kerja?->format('d-m-Y'),
                 'tgl_pensiun' => $employee->tgl_pensiun?->format('d-m-Y'),
             ],
             'family' => [
-                'spouses' => $this->profileRecords(TbSuamiIstri::class, 'id_peg', $employee->id_peg, ['id_si', 'nama', 'tmp_lhr', 'tgl_lhr', 'pendidikan', 'pekerjaan', 'status_hub', 'hp']),
-                'children' => $this->profileRecords(TbAnak::class, 'id_peg', $employee->id_peg, ['id_anak', 'nama', 'tmp_lhr', 'tgl_lhr', 'pendidikan', 'pekerjaan', 'status_hub', 'anak_ke']),
-                'parents' => $this->profileRecords(TbOrtu::class, 'id_peg', $employee->id_peg, ['id_ortu', 'nama', 'tmp_lhr', 'tgl_lhr', 'pendidikan', 'pekerjaan', 'status_hub']),
+                'spouses' => $this->profileRecords(TbSuamiIstri::class, 'id_peg', $employee->id_peg, ['id_si', 'nama', 'nik', 'jk', 'tmp_lhr', 'tgl_lhr', 'pendidikan', 'pekerjaan', 'status_hub', 'hp']),
+                'children' => $this->profileRecords(TbAnak::class, 'id_peg', $employee->id_peg, ['id_anak', 'nama', 'nik', 'jk', 'tmp_lhr', 'tgl_lhr', 'pendidikan', 'pekerjaan', 'status_hub', 'anak_ke']),
+                'parents' => $this->profileRecords(TbOrtu::class, 'id_peg', $employee->id_peg, ['id_ortu', 'nama', 'nik', 'jk', 'tmp_lhr', 'tgl_lhr', 'pendidikan', 'pekerjaan', 'status_hub']),
             ],
             'history' => [
                 'appointment' => $this->profileRecords(TbAngkat::class, 'id_peg_baru', $employee->id_peg, ['id_angkat', 'jns_mutasi', 'tgl_mutasi', 'no_mutasi', 'tmt', 'tmt_selesai'], 'tgl_mutasi'),
@@ -837,9 +893,34 @@ class EmployeeController extends Controller
             'tmt_kerja' => $this->formatDate($employee->tmt_kerja),
             'telp' => $employee->telp,
             'status_kepeg' => $employee->status_kepeg,
+            'masa_kerja' => $this->elapsedEmploymentTime($employee->tmt_kerja),
+            'masa_jabatan' => $this->elapsedEmploymentTime($employee->active_position_start),
+            'tmt_jabatan' => $this->formatDate($employee->active_position_start),
             'status_mutasi' => $employee->jns_mutasi,
             'tgl_mutasi' => $this->formatDate($employee->tgl_mutasi),
         ];
+    }
+
+    private function elapsedEmploymentTime(mixed $value): string
+    {
+        if ($value === null || trim((string) $value) === '' || str_starts_with((string) $value, '0000-')) {
+            return '-';
+        }
+        try {
+            $start = Carbon::parse($value)->startOfDay();
+            $today = Carbon::today();
+            if ($start->year < 1900) {
+                return '-';
+            }
+            if ($start->greaterThan($today)) {
+                return 'Belum dimulai';
+            }
+            $interval = $start->diff($today);
+
+            return $interval->y.' tahun '.$interval->m.' bulan';
+        } catch (\Throwable) {
+            return '-';
+        }
     }
 
     private function formatDate(mixed $value): ?string

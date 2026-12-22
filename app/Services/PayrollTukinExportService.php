@@ -143,7 +143,7 @@ class PayrollTukinExportService
     /**
      * Build one Tukin slip from the already-authorized payroll slip query.
      */
-    public function projectExistingSlip(object $slip, string $mode = 'real', float $kpi = self::DEFAULT_KPI): array
+    public function projectExistingSlip(object $slip, string $mode = 'real'): array
     {
         $employeeId = (string) ($slip->employee_id ?? '');
         $spouseCount = (int) DB::table('tb_suamiistri')->where('id_peg', $employeeId)->count();
@@ -181,8 +181,9 @@ class PayrollTukinExportService
         $slip->spouse_count = $spouseCount;
         $slip->child_count = $childCount;
 
-        // PDF slips retain their existing KPI and cent rounding contract.
-        return $this->project($slip, $mode, $kpi, referenceWorkbook: false);
+        // Personal PDFs use the same period/branch index and rounding as export.
+        // Fixed 75% does not require a branch index.
+        return $this->project($slip, $mode, $mode === '75' ? 0.0 : null);
     }
 
     public function normaliseMode(string $mode): string
@@ -305,6 +306,7 @@ class PayrollTukinExportService
             'tunj_fungsional' => $this->money($functionalAllowance),
             'honor_kontrak' => $this->money($contractHonor),
             'jumlah_pendapatan' => $this->money($gross),
+            'pdf_gross_salary' => $this->money($gross + $mealAllowance),
             'potongan_angsuran' => $this->money($installment),
             'potongan_absen' => $this->money($attendance),
             'potongan_bpjs_kesehatan' => $this->money($bpjsKesehatan),

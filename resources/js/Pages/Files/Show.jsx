@@ -20,8 +20,8 @@ export default function FilesShow({ slip, templateAvailable = false, tukinTempla
     const exportItems = [
         ...(templateAvailable ? [{ href: `/files/${slip.payroll_import_id}/slip/${encodeURIComponent(slip.employee_id)}/download`, label: 'Export PDF payroll' }] : []),
         ...(tukinTemplateAvailable ? [
-            { href: `/files/${slip.payroll_import_id}/tukin/${encodeURIComponent(slip.employee_id)}/download?mode=real&kpi=0.95`, label: 'Slip Tukin Real/KPI' },
-            { href: `/files/${slip.payroll_import_id}/tukin/${encodeURIComponent(slip.employee_id)}/download?mode=75&kpi=0.95`, label: 'Slip Tukin 75%' },
+            { href: `/files/${slip.payroll_import_id}/tukin/${encodeURIComponent(slip.employee_id)}/download?mode=real`, label: 'Slip Tukin Real' },
+            { href: `/files/${slip.payroll_import_id}/tukin/${encodeURIComponent(slip.employee_id)}/download?mode=75`, label: 'Slip Tukin 75%' },
         ] : []),
     ];
 
@@ -30,7 +30,7 @@ export default function FilesShow({ slip, templateAvailable = false, tukinTempla
             <Head title={`Slip Gaji ${slip.period}`} />
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
                 <div><Link href={backHref} className="simpeg-muted mb-3 inline-flex items-center gap-2 text-sm font-semibold"><ArrowLeft className="h-4 w-4" />{backLabel}</Link><p className="simpeg-muted mb-2 text-sm font-semibold uppercase tracking-[0.18em]">{sectionLabel}</p><h1 className="simpeg-text text-3xl font-extrabold tracking-tight">Periode {slip.period}</h1><p className="simpeg-muted mt-2">{slip.employee_name} · {slip.employee_id}</p></div>
-                <ExportDropdown items={exportItems} disabled={exportItems.length === 0} label={exportItems.length ? 'Export' : 'PDF belum tersedia'} />
+                <ExportDropdown includeSvg={false} items={exportItems} disabled={exportItems.length === 0} label={exportItems.length ? 'Export' : 'PDF belum tersedia'} />
             </div>
 
             {!templateAvailable && <div role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">Data payroll sudah tersedia untuk preview. Referensi template PDF slip gaji perlu disediakan kembali agar preview final dan export mengikuti tata letak yang disetujui.</div>}

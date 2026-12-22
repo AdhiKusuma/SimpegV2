@@ -44,12 +44,13 @@ const navItem = (href, label, icon, options = {}) => ({ href, label, icon, permi
 function permissionForHref(href) {
     if (href === '/dashboard') return 'dashboard.view';
     if (href === '/pegawai') return 'employees.view';
+    if (href === '/kepegawaian/dashboard') return 'employees.view';
     if (href === '/pegawai/create' || href === '/pegawai/import') return 'employees.manage';
     if (href === '/pengangkatan') return 'appointments.view';
     if (href === '/mutasi') return 'mutations.view';
     if (href === '/pendidikan') return 'education.view';
     if (href === '/jabatan') return 'positions.view';
-    if (href === '/diklat') return 'training.view';
+    if (href === '/diklat' || href === '/diklat/dashboard') return 'training.view';
     if (href === '/biaya-pendidikan') return 'training_costs.view';
     if (href === '/sertifikasi') return 'certifications.view';
     if (href === '/pelanggaran') return 'violations.view';
@@ -62,10 +63,9 @@ function permissionForHref(href) {
     if (href === '/payroll/edit') return 'payroll.view';
     if (href === '/payroll/approvals') return 'payroll.approval.manage';
     if (href === '/payroll/publications') return 'payroll.view';
-    // Slip Gaji is an administrative payroll view. Keep it separate from
-    // personal profile/data-diri permissions so a role cannot see the menu
-    // and then receive a controller-level 403 merely because it lacks payroll.view.
-    if (href === '/files') return 'payroll.view';
+    // FilesController scopes personal slips to the employee in the session;
+    // payroll.view only enables its existing administrative view.
+    if (href === '/files') return 'profile.view';
     if (href === '/files/data-diri') return 'profile.view';
     if (href === '/profile/data-diri') return 'profile.view';
     if (href === '/profile/slip-gaji') return 'profile.view';
@@ -142,8 +142,9 @@ const sectionTabGroups = [
         ariaLabel: 'Pengembangan kompetensi',
         matches: ['/diklat', '/biaya-pendidikan', '/sertifikasi'],
         items: [
+            { href: '/diklat/dashboard', label: 'Dashboard Diklat', permission: 'training.view' },
             { href: '/biaya-pendidikan', label: 'Kegiatan Diklat', permission: 'training_costs.view' },
-            { href: '/diklat', label: 'Pelatihan', permission: 'training.view' },
+            { href: '/diklat', label: 'Pelatihan', permission: 'training.view', excludePaths: ['/diklat/dashboard'] },
             { href: '/sertifikasi', label: 'Sertifikasi', permission: 'certifications.view' },
         ],
     },
@@ -188,7 +189,7 @@ const sectionTabGroups = [
         ariaLabel: 'Dokumen pegawai',
         matches: ['/files'],
         items: [
-            { href: '/files', label: 'Slip Gaji', permission: 'payroll.view', activePaths: ['/files'], excludePaths: ['/files/data-diri'] },
+            { href: '/files', label: 'Slip Gaji', permission: 'profile.view', activePaths: ['/files'], excludePaths: ['/files/data-diri'] },
             { href: '/files/data-diri', label: 'Data Diri', permission: 'profile.view' },
         ],
     },
@@ -240,6 +241,7 @@ function sectionTabsForPath(url, permissions, role) {
 
 const navigationCatalog = [
     navItem('/dashboard', 'Dashboard', LayoutDashboard),
+    navItem('/kepegawaian/dashboard', 'Dashboard Kepegawaian', LayoutDashboard, { permission: 'employees.view' }),
     {
         label: 'Kepegawaian',
         icon: UsersRound,
@@ -267,10 +269,12 @@ const navigationCatalog = [
         label: 'Diklat',
         icon: GraduationCap,
         items: [
+            navItem('/diklat/dashboard', 'Dashboard Diklat', GraduationCap, { permission: 'training.view' }),
             navItem('/biaya-pendidikan', 'Kompetensi', GraduationCap, {
                 permission: ['training.view', 'training_costs.view', 'certifications.view'],
                 hrefOptions: ['/biaya-pendidikan', '/diklat', '/sertifikasi'],
                 activePrefixes: ['/diklat', '/biaya-pendidikan', '/sertifikasi'],
+                excludeDescendants: ['/diklat/dashboard'],
                 matchDescendants: true,
             }),
             navItem('/laporan/rekap-biaya-pendidikan', 'Laporan Diklat', FileBarChart2, {
@@ -298,7 +302,6 @@ const navigationCatalog = [
         hrefOptions: ['/files', '/files/data-diri'],
         activePrefixes: ['/files'],
         matchDescendants: true,
-        excludeDescendants: ['/files/data-diri'],
     }),
     {
         label: 'Administrasi',
@@ -330,6 +333,7 @@ function routeIsActive(url, href, allowDescendantMatch = false, excludeDescendan
     const path = (url || '').split('?')[0];
 
     if (path === href) return true;
+    if (excludeDescendants.some((excludedPath) => path === excludedPath || path.startsWith(`${excludedPath}/`))) return false;
     if (activePrefixes.some((prefix) => path === prefix || path.startsWith(prefix))) return true;
     if (!allowDescendantMatch || !path.startsWith(`${href}/`)) return false;
 
@@ -815,7 +819,7 @@ export default function LegacyPageShell({ title, children }) {
                     const active = mobileActiveIndex === index;
                     return <Link key={item.label} href={firstNavigationHref(item)} onClick={() => { setMobilePendingIndex(index); setMobileNavOpen(false); }} className={`simpeg-mobile-bottom-nav-item ${active ? 'is-active' : ''}`} aria-current={!mobileNavOpen && navigationItemIsActive(item, url) ? 'page' : undefined}>
                         <span className="simpeg-mobile-bottom-nav-icon"><Icon size={22} strokeWidth={1.8} aria-hidden="true" /></span>
-                        <span className="simpeg-mobile-bottom-nav-label">{item.label === 'Kepegawaian' ? 'Pegawai' : item.label === 'Dashboard' ? 'Beranda' : item.label}</span>
+                        <span className="simpeg-mobile-bottom-nav-label">{item.label === 'Kepegawaian' ? 'Pegawai' : item.label === 'Dashboard' ? 'Beranda' : item.label === 'Dashboard Kepegawaian' ? 'SDM' : item.label}</span>
                     </Link>;
                 })}
                 <button type="button" className={`simpeg-mobile-bottom-nav-item ${mobileActiveIndex === mobileNavigation.length ? 'is-active' : ''}`} aria-expanded={mobileNavOpen} aria-controls="primary-navigation" onClick={() => { setProfileOpen(false); setNotificationsOpen(false); setMobileNavOpen((open) => !open); }}>

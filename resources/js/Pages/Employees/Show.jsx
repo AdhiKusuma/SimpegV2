@@ -1,11 +1,12 @@
 import Profile from '../Profile/Index';
 
-export default function EmployeeShow({ employee, family, history, canManage }) {
+export default function EmployeeShow({ employee, family, history, canManage, creditFacilities }) {
     return (
         <Profile
             employee={employee}
             family={family}
             history={history}
+            creditFacilities={creditFacilities}
             familyRequests={[]}
             canRequestFamily={false}
             canRequestBiodata={false}

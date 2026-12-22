@@ -74,3 +74,15 @@ Artisan::command('payroll:dispatch-publications {--limit=100 : Maksimal publikas
 
     return Command::SUCCESS;
 })->purpose('Mengirim publikasi slip gaji yang sudah jatuh tempo ke queue');
+
+
+Artisan::command('payroll:dispatch-emails', function (): int {
+    $emails = app(\App\Services\PayrollEmailService::class);
+    if (! $emails->available()) {
+        $this->error('Migrasi antrean email/jobs belum tersedia.');
+        return Command::FAILURE;
+    }
+    $emails->kick();
+    $this->info('Pemeriksaan antrean email dijadwalkan. Batas global tetap 50 email per 5 menit.');
+    return Command::SUCCESS;
+})->purpose('Memulihkan pemrosesan antrean email payroll')->everyMinute()->withoutOverlapping();

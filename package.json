@@ -19,6 +19,9 @@
     },
     "dependencies": {
         "@inertiajs/react": "^3.9.1",
+        "@tiptap/pm": "^3.35.3",
+        "@tiptap/react": "^3.35.3",
+        "@tiptap/starter-kit": "^3.35.3",
         "@vitejs/plugin-react": "^6.1.2",
         "lucide-react": "^1.59.0",
         "react": "^19.3.1",

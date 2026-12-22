@@ -11,12 +11,14 @@ use App\Services\TukinPayslipPdfService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class FilesController extends Controller
 {
+    public const MAX_BATCH_SLIPS = 200;
     private const EARNING_FIELDS = [
         'gaji_pokok' => 'Gaji Pokok',
         'tunj_suami_istri' => 'Tunjangan Suami/Istri',
@@ -47,6 +49,7 @@ class FilesController extends Controller
             'tahun' => ['nullable', 'integer', 'between:2000,2100'],
             'bulan' => ['nullable', 'integer', 'between:1,12'],
             'employee_id' => ['nullable', 'string', 'max:150'],
+            'kantor' => ['nullable', 'string', 'max:20'],
         ]);
 
         $selectedEmployee = $isAdministrative
@@ -55,9 +58,8 @@ class FilesController extends Controller
         abort_if(! $isAdministrative && $employeeId === '', 403, 'Akun Anda belum terhubung ke data pegawai.');
 
         $scope = $isAdministrative ? $this->officeScope($request) : ['restricted' => false, 'codes' => [], 'label' => null];
-        $query = $this->slipQuery($scope, $selectedEmployee, $isAdministrative)
-            ->when(isset($validated['tahun']), fn ($builder) => $builder->where('i.tahun', $validated['tahun']))
-            ->when(isset($validated['bulan']), fn ($builder) => $builder->where('i.bulan', $validated['bulan']))
+        $office = $isAdministrative ? trim((string) ($validated['kantor'] ?? '')) : '';
+        $query = $this->filteredSlipQuery($scope, $selectedEmployee, $isAdministrative, $validated, $office)
             ->orderByDesc('i.tahun')
             ->orderByDesc('i.bulan')
             ->orderBy('p.nama')
@@ -75,6 +77,7 @@ class FilesController extends Controller
         ]);
 
         $periods = $this->periodQuery($scope, $selectedEmployee, $isAdministrative)
+            ->when($office !== '', fn ($builder) => $builder->where('e.office_code', $office))
             ->select(['i.tahun', 'i.bulan'])
             ->distinct()
             ->orderByDesc('i.tahun')
@@ -96,11 +99,92 @@ class FilesController extends Controller
                 'tahun' => isset($validated['tahun']) ? (int) $validated['tahun'] : null,
                 'bulan' => isset($validated['bulan']) ? (int) $validated['bulan'] : null,
                 'employee_id' => $selectedEmployee,
+                'kantor' => $office,
             ],
             'isAdministrative' => $isAdministrative,
             'scopeLabel' => $scope['label'],
             'templateAvailable' => $this->templateAvailable(),
+            'batchLimit' => self::MAX_BATCH_SLIPS,
+            'offices' => $isAdministrative ? $this->periodQuery($scope, $selectedEmployee, true)
+                ->leftJoin('tb_kantor as office', 'office.kode_kantor_detail', '=', 'e.office_code')
+                ->select('e.office_code', 'office.nama_kantor')->distinct()->orderBy('e.office_code')->get()
+                ->map(fn ($row) => ['value' => (string) $row->office_code, 'label' => $row->nama_kantor ?: $row->office_code])->all() : [],
         ]);
+    }
+
+    public function batchDownload(Request $request, RbacService $rbac, PayslipPdfService $pdf): mixed
+    {
+        abort_unless($rbac->can($request, 'payroll.view'), 403);
+        $filters = $request->validate([
+            'tahun' => ['required', 'integer', 'between:2000,2100'],
+            'bulan' => ['required', 'integer', 'between:1,12'],
+            'kantor' => ['nullable', 'string', 'max:20'],
+            'employee_id' => ['nullable', 'string', 'max:150'],
+        ]);
+        abort_unless($this->templateAvailable(), 409, 'Template PDF slip gaji belum tersedia.');
+        $query = $this->filteredSlipQuery($this->officeScope($request), trim((string) ($filters['employee_id'] ?? '')), true, $filters, trim((string) ($filters['kantor'] ?? '')));
+        // Only small identifiers are retained; PDF bodies are generated sequentially.
+        $ids = (clone $query)->reorder()->limit(self::MAX_BATCH_SLIPS + 1)->pluck('e.id');
+        if ($ids->isEmpty() || $ids->count() > self::MAX_BATCH_SLIPS) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['batch' => $ids->isEmpty()
+                ? 'Tidak ada slip pada filter yang dipilih.'
+                : 'Maksimal '.self::MAX_BATCH_SLIPS.' slip per download. Persempit filter kantor atau pegawai.']);
+        }
+        // A file-backed lock prevents concurrent batch rendering without DB writes.
+        $lock = Cache::store('file')->lock('payslip-batch-render', 180);
+        if (! $lock->get()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['batch' => 'Download batch sedang diproses. Coba kembali setelah proses sebelumnya selesai.']);
+        }
+        $query->whereIn('e.id', $ids);
+        $filename = sprintf('Slip-Gaji-%04d-%02d.zip', $filters['tahun'], $filters['bulan']);
+
+        return response()->streamDownload(function () use ($query, $pdf, $lock): void {
+            try {
+                if (function_exists('set_time_limit')) {
+                    set_time_limit(120);
+                }
+                $started = microtime(true);
+                $zip = new \ZipStream\ZipStream(sendHttpHeaders: false, defaultCompressionMethod: \ZipStream\CompressionMethod::STORE, flushOutput: true);
+                $failures = [];
+                foreach ($query->reorder()->lazyById(25, 'e.id', 'id') as $record) {
+                    if (connection_aborted()) {
+                        return;
+                    }
+                    if (microtime(true) - $started > 90) {
+                        $failures[] = 'Batas waktu batch tercapai. Sebagian slip belum disertakan; gunakan filter lebih kecil untuk mengunduh ulang.';
+                        break;
+                    }
+                    try {
+                        $slip = $this->presentSlip($record);
+                        $content = $pdf->content($slip);
+                    } catch (\Throwable $exception) {
+                        report($exception);
+                        $failures[] = 'Slip pegawai '.$record->employee_id.' gagal dibuat. Silakan unduh ulang melalui rincian slip.';
+                        continue;
+                    } finally {
+                        gc_collect_cycles();
+                    }
+                    $name = preg_replace('/[^A-Za-z0-9_-]/', '_', $slip['employee_id']);
+                    $zip->addFile(fileName: sprintf('%s/Slip-Gaji-%s-%s-%d.pdf', $slip['period'], $name, $slip['period'], $record->id), data: $content);
+                    unset($slip, $content);
+                    gc_collect_cycles();
+                }
+                if ($failures !== []) {
+                    $zip->addFile(fileName: 'PERIKSA-SLIP-BELUM-LENGKAP.txt', data: implode(PHP_EOL, $failures));
+                }
+                $zip->finish();
+            } finally {
+                $lock->release();
+            }
+        }, $filename, ['Content-Type' => 'application/zip', 'Cache-Control' => 'private, no-store, max-age=0', 'Pragma' => 'no-cache', 'X-Accel-Buffering' => 'no']);
+    }
+
+    private function filteredSlipQuery(array $scope, string $employee, bool $administrative, array $filters, string $office)
+    {
+        return $this->slipQuery($scope, $employee, $administrative)
+            ->when(isset($filters['tahun']), fn ($query) => $query->where('i.tahun', $filters['tahun']))
+            ->when(isset($filters['bulan']), fn ($query) => $query->where('i.bulan', $filters['bulan']))
+            ->when($office !== '', fn ($query) => $query->where('e.office_code', $office));
     }
 
     public function show(Request $request, int $payrollImport, string $employeeId, RbacService $rbac): Response
@@ -236,13 +320,10 @@ class FilesController extends Controller
     ): mixed {
         $validated = $request->validate([
             'mode' => ['nullable', 'in:real,75'],
-            'kpi' => ['nullable', 'numeric', 'between:0,1'],
         ]);
         $slip = $this->resolveSlip($request, $payrollImport, $employeeId, $rbac);
         $mode = $tukin->normaliseMode((string) ($validated['mode'] ?? 'real'));
-        $kpi = (float) ($validated['kpi'] ?? PayrollTukinExportService::DEFAULT_KPI);
-
-        return $pdf->download($tukin->projectExistingSlip($slip, $mode, $kpi), $mode);
+        return $pdf->download($tukin->projectExistingSlip($slip, $mode), $mode);
     }
 
     private function resolveSlip(Request $request, int $payrollImport, string $employeeId, RbacService $rbac): object
@@ -260,6 +341,14 @@ class FilesController extends Controller
         abort_if($slip === null, 404);
 
         return $slip;
+    }
+
+    /** Canonical published slip and scope, also used by the email worker. */
+    public function publishedSlipForEmail(int $entryId, array $scope): ?array
+    {
+        $slip = $this->slipQuery($scope)->where('e.id', $entryId)->first();
+
+        return $slip ? $this->presentSlip($slip) : null;
     }
 
     private function slipQuery(array $scope, string $employeeSearch = '', bool $searchByName = false)
@@ -400,7 +489,7 @@ class FilesController extends Controller
         return is_file(resource_path('views/files/tukin-payslip.blade.php'));
     }
 
-    private function officeScope(Request $request): array
+    public function officeScope(Request $request): array
     {
         $role = strtolower((string) $request->session()->get('hak_akses'));
         if (in_array($role, ['admin', 'superadmin', 'it_admin'], true)) {

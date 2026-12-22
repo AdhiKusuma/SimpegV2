@@ -10,6 +10,9 @@ return [
     ],
 
     'permissions' => [
+        'payroll.email.send' => ['label' => 'Kirim slip gaji melalui email', 'group' => 'Master gaji', 'sort' => 357],
+        'payroll.email.template.manage' => ['label' => 'Kelola template email slip gaji', 'group' => 'Master gaji', 'sort' => 358],
+
         'dashboard.view' => ['label' => 'Dashboard', 'group' => 'Dashboard', 'sort' => 10],
         'employees.view' => ['label' => 'Lihat data pegawai', 'group' => 'Data pegawai', 'sort' => 30],
         'employees.manage' => ['label' => 'Kelola data pegawai', 'group' => 'Data pegawai', 'sort' => 40],
@@ -84,7 +87,7 @@ return [
             'violations.view', 'violations.manage', 'awards.view', 'awards.manage', 'assignments.view', 'assignments.manage',
             'seminars.view', 'seminars.manage', 'offices.view', 'reports.nominative',
             'reports.condition', 'reports.formation', 'reports.training', 'reports.education', 'users.view',
-            'payroll.view', 'payroll.import', 'payroll.master.edit', 'payroll.approval.manage', 'payroll.approval.bypass', 'payroll.master.delete', 'payroll.history.clear',
+            'payroll.view', 'payroll.import', 'payroll.master.edit', 'payroll.approval.manage', 'payroll.approval.bypass', 'payroll.master.delete', 'payroll.history.clear', 'payroll.email.send', 'payroll.email.template.manage',
             'users.manage', 'users.roles.manage', 'config.manage', 'positions.quota.manage', 'authorization.view', 'authorization.manage', 'profile.view',
             'notifications.view', 'authorization.history',
             'audit.view', 'audit.cleanup',
@@ -118,11 +121,20 @@ return [
     ],
 
     'route_permissions' => [
+        'payroll.email.index' => 'payroll.email.send',
+        'payroll.email.preview' => 'payroll.email.send',
+        'payroll.email.store' => 'payroll.email.send',
+        'payroll.email.test' => 'payroll.email.send',
+        'payroll.email.template' => 'payroll.email.template.manage',
+        'payroll.email.details' => 'payroll.email.send',
+        'payroll.email.action' => 'payroll.email.send',
+
         'dashboard' => 'dashboard.view',
         'dashboard.chart' => 'dashboard.view',
         'dashboard.employee-trend' => 'dashboard.view',
         'dashboard.cabang' => 'dashboard.view',
         'dashboard.tenure.employees' => 'dashboard.view',
+        'employees.dashboard' => 'employees.view',
         'employees.index' => 'employees.view',
         'employees.filter-options' => 'employees.view',
         'employees.show' => 'employees.view',
@@ -230,6 +242,7 @@ return [
         'mutasi.update.post' => 'mutations.manage',
         'mutasi.document' => 'mutations.view',
         'mutasi.destroy' => 'mutations.manage',
+        'diklat.dashboard' => 'training.view',
         'diklat.index' => 'training.view',
         'diklat.export' => 'training.view',
         'diklat.create' => 'training.manage',
@@ -363,6 +376,7 @@ return [
         // the permission must therefore allow profile users through the route
         // middleware while preserving payroll.view for administrative access.
         'files.index' => 'profile.view',
+        'files.batch-download' => 'payroll.view',
         'files.show' => 'profile.view',
         'files.download' => 'profile.view',
         'files.tukin.download' => 'profile.view',

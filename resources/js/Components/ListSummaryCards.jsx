@@ -18,6 +18,7 @@ export default function ListSummaryCards({ cards = [] }) {
                         <span className="simpeg-list-summary-icon" aria-hidden="true"><Icon size={18} /></span>
                     </div>
                     <dd><span className={`simpeg-list-summary-value ${card.format === 'currency' ? 'simpeg-list-summary-value--money' : ''}`}>{card.format === 'currency' ? formatRupiah(card.value) : number.format(card.value)}</span><span className="simpeg-muted simpeg-list-summary-unit">{card.unit}</span></dd>
+                    {card.description && <dd className="simpeg-muted mt-2 text-xs leading-5 break-words">{card.description}</dd>}
                 </div>;
             })}
         </dl>

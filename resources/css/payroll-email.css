@@ -1,0 +1,262 @@
+@layer utilities {
+    .payroll-mail { display: grid; gap: 1rem; color: var(--simpeg-text); min-width: 0; }
+    .payroll-mail-heading { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .payroll-mail h1 { font-size: clamp(1.4rem, 2vw, 1.9rem); font-weight: 750; margin-block: .25rem; }
+    .payroll-mail h2, .payroll-mail-modal h2 { font-size: 1.05rem; font-weight: 700; }
+    .payroll-mail-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 1rem; align-items: start; }
+    html body .simpeg-app-canvas .simpeg-shell-content main .payroll-mail .simpeg-card { background: var(--simpeg-card) !important; border: 1px solid var(--simpeg-border) !important; border-radius: .9rem !important; min-width: 0; }
+    .payroll-mail-panel { padding: 1.2rem; display: grid; align-content: start; gap: 1rem; min-width: 0; }
+    .payroll-mail label, .payroll-mail-label { display: grid; gap: .4rem; font-size: .875rem; font-weight: 600; }
+    .payroll-mail :is(input:not([type=checkbox]), select, textarea) { width: 100%; min-width: 0; border: 1px solid var(--simpeg-border); border-radius: .55rem; background: var(--simpeg-card); color: var(--simpeg-text); padding: .65rem .75rem; font-size: .875rem; }
+    .payroll-mail input[type=checkbox] { width: 1rem; height: 1rem; flex-shrink: 0; accent-color: #105de5; }
+    .payroll-mail .payroll-mail-check { display: flex; gap: .6rem; align-items: start; font-size: .825rem; font-weight: 500; }
+    .payroll-mail small { display: block; font-size: .75rem; font-weight: 400; color: var(--simpeg-muted); margin-top: .2rem; overflow-wrap: anywhere; }
+    .payroll-mail-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .payroll-mail-actions, .payroll-mail-counts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .payroll-mail button { min-height: 2.45rem; padding: .5rem .85rem; border: 1px solid var(--simpeg-border); border-radius: .55rem; font-size: .825rem; font-weight: 600; }
+    .payroll-mail button { display: inline-flex; justify-content: center; align-items: center; gap: .4rem; }
+    .payroll-mail button:disabled { opacity: .5; cursor: not-allowed; }
+    .payroll-mail-alert { padding: 1rem; border: 1px solid #e7ac4e; border-radius: .7rem; color: #854d0e; background: #fffbeb; font-size: .875rem; }
+    .payroll-mail-notice { padding: .85rem; border: 1px solid #86bdaa; border-radius: .65rem; background: #ecfdf5; color: #065f46; }
+    .dark .payroll-mail-alert { background: #3a2b17; color: #fde68a; border-color: #85652d; }
+    .dark .payroll-mail-notice { background: #0b352d; color: #a7f3d0; }
+    .payroll-mail-choices { max-height: 16rem; overflow: auto; margin-top: .5rem; border: 1px solid var(--simpeg-border); border-radius: .6rem; }
+    .payroll-mail-choices label { display: flex; align-items: center; gap: .65rem; padding: .65rem; border-bottom: 1px solid var(--simpeg-border); }
+    .payroll-mail-scroll { overflow-x: auto; width: 100%; min-width: 0; border: 1px solid var(--simpeg-border); border-radius: .6rem; }
+    .payroll-mail table { width: 100%; min-width: 650px; text-align: left; border-collapse: collapse; font-size: .825rem; table-layout: auto; }
+    .payroll-mail :is(th, td) { padding: .8rem; border-bottom: 1px solid var(--simpeg-border); vertical-align: top; }
+    .payroll-mail th { background: var(--simpeg-bg); font-weight: 650; white-space: nowrap; }
+    .payroll-mail td { max-width: 23rem; overflow-wrap: anywhere; }
+    .payroll-mail-status { display: inline-block; background: #eef2f6; color: #334155; border-radius: .4rem; padding: .2rem .4rem; font-size: .75rem; }
+    .payroll-mail-status.is-accepted { background: #d1fae5; color: #065f46; }
+    .payroll-mail-status:is(.is-failed, .is-uncertain) { background: #fef3c7; color: #78350f; }
+    .payroll-mail-modal { margin: auto; width: min(32rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); border: 1px solid var(--simpeg-border); border-radius: 1rem; padding: 0; background: var(--simpeg-card, #fff); color: var(--simpeg-text, #1e293b); box-shadow: 0 20px 60px #0003; }
+    .payroll-mail-modal--preview { width: min(48rem, calc(100vw - 2rem)); }
+    .payroll-mail-modal--table { width: min(68rem, calc(100vw - 2rem)); }
+    .payroll-mail-modal-actions { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; padding-top: .25rem; }
+    .payroll-mail-modal .payroll-mail-modal-actions button { width: auto; }
+    .payroll-mail-modal > form > p { font-size: .875rem; line-height: 1.7; color: var(--simpeg-muted); }
+    .payroll-mail-modal::backdrop { background: #0f172a88; }
+    .payroll-mail-modal > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border-bottom: 1px solid var(--simpeg-border); }
+    .payroll-mail-modal > header button { padding: .5rem; }
+    .payroll-mail-preview { display: block; width: 100%; height: min(45rem, 75dvh); border: 0; background: #fff; }
+    @media (max-width: 1000px) { .payroll-mail-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .payroll-mail > .payroll-mail-heading > svg { display: none; } .payroll-mail-panel { padding: .875rem; } .payroll-mail-fields { grid-template-columns: 1fr; } .payroll-mail-modal { width: calc(100vw - 1rem); } .payroll-mail-heading > button { width: 100%; } }
+}
+
+@layer utilities {
+    .payroll-mail-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+    .payroll-mail-panel { gap: 1.15rem; padding: 1.4rem; }
+    .payroll-mail-panel h2 { display: flex; align-items: center; gap: .65rem; font-size: .95rem; }
+    .payroll-mail-fields > div { min-width: 0; }
+    .payroll-mail-fields label { text-transform: none; letter-spacing: 0; font-size: .875rem; font-weight: 600; }
+    .payroll-mail button[role="combobox"] { font-weight: 400; }
+    .payroll-mail-step { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; background: var(--simpeg-bg); color: var(--simpeg-muted); border: 1px solid var(--simpeg-border); border-radius: .5rem; font-size: .7rem; font-weight: 650; }
+    .payroll-mail-rate, .payroll-mail-subtle-badge { display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .6rem; border: 1px solid var(--simpeg-border); border-radius: .5rem; color: var(--simpeg-muted); font-size: .75rem; white-space: nowrap; }
+    .payroll-mail-template-summary { display: grid; gap: .65rem; border: 1px solid var(--simpeg-border); border-radius: .65rem; padding: 1rem; min-width: 0; background: var(--simpeg-bg); }
+    .payroll-mail-eyebrow { font-size: .62rem; letter-spacing: .08em; color: var(--simpeg-muted); font-weight: 650; }
+    .payroll-mail-template-summary h3 { font-size: .9rem; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
+    .payroll-mail-template-summary > p { font-size: .825rem; line-height: 1.65; color: var(--simpeg-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .payroll-mail-template-bottom { display: flex; gap: .75rem; justify-content: space-between; align-items: center; flex-wrap: wrap; padding-top: .6rem; margin-top: .25rem; border-top: 1px solid var(--simpeg-border); }
+    .payroll-mail-template-bottom > span { display: flex; align-items: center; gap: .35rem; color: var(--simpeg-muted); font-size: .7rem; }
+    .payroll-mail-template-actions { margin-top: auto; justify-content: flex-end; }
+    .payroll-mail-alert { padding: .75rem 1rem; font-size: .8rem; }
+
+    .mail-composer { --composer-bg: #f5f6f8; --composer-border: #e5e7eb; --composer-text: #24272d; --composer-muted: #777d87; margin: auto; padding: 0; width: min(76rem, calc(100vw - 3rem)); height: min(52rem, calc(100dvh - 3rem)); max-height: calc(100dvh - 3rem); max-width: none; background: var(--composer-bg); color: var(--composer-text); border: 1px solid #fff8; border-radius: 1.25rem; box-shadow: 0 25px 100px #0f172a30; }
+    .mail-composer::backdrop { background: #17243a66; backdrop-filter: blur(5px); }
+    .mail-composer-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+    .mail-composer :is(button, input, textarea, select) { font: inherit; }
+    .mail-composer button { cursor: pointer; }
+    .mail-composer button:disabled { opacity: .35; cursor: not-allowed; }
+    .mail-composer :is(button, input, textarea, select):focus-visible { outline: 2px solid #4a7ad5; outline-offset: 3px; }
+    .mail-composer-header { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.5rem; border-bottom: 1px solid var(--composer-border); flex-shrink: 0; }
+    .mail-composer-breadcrumb { display: flex; align-items: center; gap: .6rem; flex: 1; font-size: .75rem; min-width: 0; }
+    .mail-composer-breadcrumb > span { color: var(--composer-muted); }
+    .mail-composer-breadcrumb h2 { font-size: .8rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mail-composer-history { display: flex; gap: .35rem; margin-inline: auto; }
+    .mail-composer-history button, .mail-composer-close { display: grid; place-items: center; width: 2.15rem; height: 2.15rem; background: #fff; border: 1px solid #e9eaee; border-radius: .7rem; color: #525966; }
+    .mail-composer-close { margin-left: auto; background: transparent; border-color: transparent; }
+    .mail-composer-layout { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; flex: 1; min-height: 0; overflow: hidden; }
+    .mail-composer-workspace { padding: 1.5rem 2rem 1rem; overflow: auto; min-width: 0; }
+    .mail-composer-paper { display: flex; flex-direction: column; min-height: 100%; padding: 2rem 2.5rem; background: #fff; border: 1px solid #ebecef; border-radius: 1rem; box-shadow: 0 1px 2px #12192605; color: #24272d; }
+    .mail-composer-paper.tone-blue { background: #edf4ff; }
+    .mail-composer-paper.tone-green { background: #edf8f0; }
+    .mail-composer-paper.tone-cream { background: #fff9e9; }
+    .mail-composer-paper.font-serif { font-family: Georgia, 'Times New Roman', serif; }
+    .mail-composer-paper.font-sans { font-family: Arial, Helvetica, sans-serif; }
+    .mail-composer-subject { display: grid; gap: .6rem; border-bottom: 1px solid #d7dce566; margin-bottom: 1.25rem; padding-bottom: 1rem; }
+    .mail-composer-subject > span, .mail-composer-signature > span { font: 500 .65rem/1.5 ui-sans-serif, system-ui, sans-serif; color: #858a92; letter-spacing: .04em; }
+    .mail-composer-subject textarea { width: 100%; background: transparent; border: 0; resize: none; padding: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.4; color: inherit; border-radius: .25rem; }
+    .mail-composer-content { flex: 1; }
+    .mail-composer .tiptap { outline: none; min-height: 16rem; font-size: .95rem; line-height: 1.85; overflow-wrap: anywhere; }
+    .mail-composer .tiptap p { margin: 0 0 1rem; }
+    .mail-composer .tiptap :is(ul, ol) { margin: .5rem 0 1rem; padding-left: 1.4rem; }
+    .mail-composer .tiptap ul { list-style: disc; }
+    .mail-composer .tiptap ol { list-style: decimal; }
+    .mail-composer .tiptap a { color: #2563ad; text-decoration: underline; }
+    .mail-composer-signature { display: grid; gap: .4rem; margin-top: 1rem; }
+    .mail-composer-signature textarea { background: transparent; color: inherit; border: 0; border-radius: .25rem; width: 100%; resize: vertical; font-size: .9rem; line-height: 1.7; padding: 0; }
+    .mail-composer-document-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; color: var(--composer-muted); padding: .75rem .25rem 0; font-size: .65rem; }
+    .mail-composer-settings { padding: 1.5rem 1.35rem; border-left: 1px solid var(--composer-border); overflow-y: auto; min-width: 0; }
+    .mail-composer-settings section { padding-bottom: 1.25rem; margin-bottom: 1.15rem; border-bottom: 1px dashed #d6d9df; }
+    .mail-composer-settings h3 { font-size: .8rem; font-weight: 650; margin-bottom: .85rem; }
+    .mail-composer-tones { display: flex; gap: .6rem; }
+    .mail-composer-tones button { position: relative; width: 2.65rem; height: 2.75rem; border: 1px solid #e1e5ec; background: var(--paper-tone); color: #4b5563; border-radius: .7rem; font-size: .85rem; box-shadow: 0 2px 5px #0f172a04; }
+    .mail-composer-tones button.is-selected { border-color: #8e9aa8; }
+    .mail-composer-tones svg { position: absolute; top: -.3rem; right: -.2rem; width: .95rem; height: .95rem; padding: .1rem; border-radius: 50%; background: #24272d; color: #fff; }
+    .mail-composer-hint { font-size: .65rem; line-height: 1.65; color: var(--composer-muted); margin-top: .7rem; }
+    .mail-composer-font { display: flex; align-items: center; gap: .75rem; border: 1px solid #e8eaee; border-radius: .85rem; padding: .85rem; background: #fff; }
+    .mail-composer-font > div { flex: 1; min-width: 0; }
+    .mail-composer-font label { margin-bottom: .2rem; font-size: .6rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: #848b95; }
+    .mail-composer-font button[role='combobox'] { min-height: 2rem; height: auto; border: 0; box-shadow: none; padding: .2rem 0; background: transparent; font-size: .75rem; color: #394150; }
+    .mail-composer-font button[role='combobox'] span { color: #394150; }
+    .mail-composer .simpeg-combobox-menu { background: #fff; color: #273142; border: 1px solid #dfe4eb; box-shadow: 0 8px 30px #0f172a1a; }
+    .mail-composer .simpeg-combobox-option { color: #273142; min-height: 2.5rem; }
+    .mail-composer .simpeg-combobox-option .simpeg-text { color: #273142 !important; }
+    .mail-composer-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-top: .85rem; }
+    .mail-composer-tool { display: flex; align-items: center; flex-direction: column; gap: .4rem; background: transparent; border: 0; padding: 0; color: #565e6a; }
+    .mail-composer-tool > svg { box-sizing: content-box; padding: .7rem; border-radius: 50%; background: #fff; border: 1px solid #e8eaee; }
+    .mail-composer-tool > span { font-size: .6rem; }
+    .mail-composer-tool.is-active > svg { background: #e7efff; border-color: #a5bfee; color: #2258ad; }
+    .mail-composer-variable-label { margin-block: 1rem .5rem; font-size: .65rem; color: var(--composer-muted); }
+    .mail-composer-variables { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .mail-composer-variables button { display: inline-flex; align-items: center; gap: .3rem; padding: .35rem .55rem; background: #fff; border: 1px solid #e5e7eb; border-radius: .5rem; font-size: .65rem; color: #505967; }
+    .mail-composer-variables button span { color: #969eaa; }
+    .mail-composer-button-label, .mail-composer-link-form label { display: grid; gap: .4rem; font-size: .65rem; color: #6a7280; }
+    .mail-composer :is(.mail-composer-button-label, .mail-composer-link-form) input { width: 100%; min-width: 0; padding: .65rem .7rem; border: 1px solid #e2e6ec; border-radius: .55rem; font-size: .75rem; background: #fff; color: #2d3542; }
+    .mail-composer-link-form { margin-top: .85rem; display: grid; gap: .5rem; }
+    .mail-composer-link-form > div { display: flex; gap: .5rem; }
+    .mail-composer-link-form button { font-size: .65rem; border: 1px solid #dfe3e9; border-radius: .4rem; background: #fff; padding: .4rem .5rem; }
+    .mail-composer-link-form p { color: #a23a23; font-size: .7rem; }
+    .mail-composer-reset { display: flex; align-items: center; gap: .4rem; font-size: .65rem; color: #707784; background: transparent; border: 0; }
+    .mail-composer-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-shrink: 0; padding: .85rem 1.5rem; border-top: 1px solid var(--composer-border); background: #fafbfc; }
+    .mail-composer-footer > p { display: flex; align-items: center; gap: .4rem; color: #8a919c; font-size: .65rem; }
+    .mail-composer-footer > div { display: flex; gap: .55rem; }
+    .mail-composer-footer button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.4rem; padding: .6rem 1rem; border-radius: .6rem; font-size: .75rem; font-weight: 600; }
+    .mail-composer-cancel { border: 1px solid #e0e4ea; color: #525b6a; background: #fff; }
+    .mail-composer-apply { border: 1px solid #165bce; background: #165bce; color: #fff; }
+    html[data-theme='dark'] .mail-composer { --composer-bg: #202735; --composer-text: #e8edf5; --composer-muted: #a0aabb; --composer-border: #354052; }
+    html[data-theme='dark'] .mail-composer-settings h3 { color: #e8edf5; }
+    html[data-theme='dark'] .mail-composer-footer { background: #1c2330; }
+    @media (max-width: 1000px) { .payroll-mail-grid { grid-template-columns: 1fr; } .mail-composer-layout { grid-template-columns: minmax(0, 1fr) 16.5rem; } .mail-composer-workspace { padding: 1rem; } .mail-composer-paper { padding: 1.5rem; } }
+    @media (max-width: 700px) {
+        .mail-composer { width: calc(100vw - 1rem); height: calc(100dvh - 1rem); max-height: calc(100dvh - 1rem); border-radius: 1rem; }
+        .mail-composer-header { padding: .8rem; gap: .5rem; }
+        .mail-composer-breadcrumb { flex-wrap: wrap; gap: .2rem .4rem; }
+        .mail-composer-breadcrumb > span:first-child { width: 100%; font-size: .6rem; }
+        .mail-composer-breadcrumb > span:nth-child(2) { display: none; }
+        .mail-composer-layout { display: block; overflow-y: auto; }
+        .mail-composer-workspace { padding: .75rem; overflow: visible; }
+        .mail-composer-paper { min-height: 30rem; padding: 1.2rem; }
+        .mail-composer-subject textarea { font-size: 1.2rem; }
+        .mail-composer-settings { border-left: 0; border-top: 1px solid var(--composer-border); padding: 1.25rem; overflow: visible; }
+        .mail-composer-settings section { padding-bottom: 1rem; margin-bottom: 1rem; }
+        .mail-composer-tools { grid-template-columns: repeat(3, 4rem); justify-content: start; }
+        .mail-composer-footer { padding: .75rem; }
+        .mail-composer-footer > p { display: none; }
+        .mail-composer-footer > div { width: 100%; justify-content: flex-end; }
+        .payroll-mail-panel { padding: 1rem; }
+        .payroll-mail .payroll-mail-fields { grid-template-columns: 1fr; }
+        .payroll-mail-template-bottom { align-items: flex-start; }
+        .payroll-mail-template-actions { justify-content: flex-start; }
+        .payroll-mail-rate { display: none; }
+    }
+}
+
+@layer utilities {
+    .payroll-mail { gap: 1.1rem; }
+    .payroll-mail-page-header { margin-block: .25rem .35rem; }
+    .payroll-mail-title { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+    .payroll-mail-title-icon { display: grid; place-items: center; width: 2.85rem; height: 2.85rem; flex-shrink: 0; border: 1px solid var(--simpeg-border); border-radius: .85rem; background: var(--simpeg-card); color: var(--simpeg-primary); }
+    .payroll-mail-title h1 { font-size: clamp(1.25rem, 1.8vw, 1.65rem); margin: 0 0 .15rem; }
+    .payroll-mail-title p { font-size: .825rem; line-height: 1.5; }
+    .payroll-mail .payroll-mail-workspace { overflow: hidden; box-shadow: 0 3px 12px #10182804 !important; }
+    .payroll-mail-workspace-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .85rem 1.25rem; border-bottom: 1px solid var(--simpeg-border); }
+    .payroll-mail-workspace-header > div { display: flex; align-items: center; gap: .5rem; }
+    .payroll-mail-workspace-header h2 { font-size: .85rem; font-weight: 650; }
+    .payroll-mail-workspace-dot { width: .4rem; height: .4rem; border-radius: 50%; background: var(--simpeg-primary); }
+    .payroll-mail-connection { display: inline-flex; align-items: center; gap: .4rem; font-size: .7rem; color: var(--simpeg-muted); }
+    .payroll-mail-connection > span { width: .4rem; height: .4rem; border-radius: 50%; background: #c68a28; }
+    .payroll-mail-connection.is-ready > span { background: #159576; }
+    .payroll-mail-workspace .payroll-mail-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0; align-items: start; }
+    .payroll-mail-workspace .payroll-mail-panel { padding: 1.25rem; gap: .95rem; }
+    .payroll-mail-workspace .payroll-mail-template-panel { border-left: 1px solid var(--simpeg-border); }
+    .payroll-mail-step { width: 1.45rem; height: 1.45rem; border-radius: .4rem; background: transparent; font-size: .65rem; }
+    .payroll-mail-workspace .payroll-mail-fields label { display: block; font-size: .75rem; }
+    .payroll-mail button[role='combobox'] { min-height: 2.65rem; font-size: .8rem; justify-content: space-between; }
+    .payroll-mail-help { display: flex; align-items: start; gap: .4rem; color: var(--simpeg-muted); font-size: .7rem; line-height: 1.6; }
+    .payroll-mail-help svg { flex-shrink: 0; margin-top: .15rem; }
+    .payroll-mail-advanced { font-size: .75rem; }
+    .payroll-mail-advanced summary { display: flex; align-items: center; gap: .4rem; cursor: pointer; color: var(--simpeg-muted); width: fit-content; list-style: none; }
+    .payroll-mail-advanced summary::-webkit-details-marker { display: none; }
+    .payroll-mail-advanced[open] summary svg { transform: rotate(180deg); }
+    .payroll-mail-advanced > div { display: grid; gap: .75rem; padding-top: .9rem; }
+    .payroll-mail-workspace .payroll-mail-template-summary { background: var(--simpeg-bg); border-radius: .65rem; padding: .85rem; gap: .45rem; }
+    .payroll-mail-template-summary h3 { font-size: .825rem; }
+    .payroll-mail-template-summary > p { -webkit-line-clamp: 2; font-size: .75rem; line-height: 1.65; }
+    .payroll-mail-template-bottom { padding-top: .5rem; margin-top: .25rem; gap: .5rem; }
+    .payroll-mail-template-bottom > span { font-size: .65rem; }
+    .payroll-mail .payroll-mail-template-bottom button { min-height: 2rem; padding: .35rem .6rem; font-size: .7rem; background: var(--simpeg-card); }
+    .payroll-mail-template-actions { justify-content: flex-start; gap: .35rem; }
+    .payroll-mail .payroll-mail-template-actions button { min-height: 2rem; padding: .35rem .6rem; font-size: .7rem; }
+    .payroll-mail-workspace .payroll-mail-review { border-top: 1px solid var(--simpeg-border); padding: 1rem 1.25rem; }
+    .payroll-mail-review > .payroll-mail-heading h2 { gap: .4rem; font-size: .825rem; }
+    .payroll-mail-review > .payroll-mail-heading p { margin-top: .25rem; font-size: .75rem; }
+    .payroll-mail-review > .payroll-mail-heading > button { min-height: 2.5rem; font-size: .75rem; }
+    .payroll-mail-send-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-top: 1px solid var(--simpeg-border); padding-top: 1rem; }
+    .payroll-mail-history { gap: .8rem; padding: 1.15rem 1.25rem; }
+    .payroll-mail-history h2 { font-size: .9rem; }
+    .payroll-mail-history-count { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding-inline: .25rem; background: var(--simpeg-bg); color: var(--simpeg-muted); border: 1px solid var(--simpeg-border); font-size: .65rem; border-radius: .4rem; }
+    .payroll-mail-history .payroll-mail-heading > button { min-height: 2rem; font-size: .7rem; }
+    .payroll-mail-history-note { color: var(--simpeg-muted); font-size: .7rem; line-height: 1.6; }
+    .payroll-mail-empty { display: flex; align-items: center; justify-content: center; gap: .85rem; padding: 1.4rem 1rem; border: 1px dashed var(--simpeg-border); border-radius: .65rem; background: var(--simpeg-bg); }
+    .payroll-mail-empty > span { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: .75rem; background: var(--simpeg-card); color: var(--simpeg-muted); border: 1px solid var(--simpeg-border); flex-shrink: 0; }
+    .payroll-mail-empty h3 { font-size: .8rem; font-weight: 650; margin-bottom: .2rem; }
+    .payroll-mail-empty p { font-size: .7rem; line-height: 1.6; color: var(--simpeg-muted); }
+    @media (max-width: 1050px) { .payroll-mail-workspace .payroll-mail-grid { grid-template-columns: 1fr; } .payroll-mail-workspace .payroll-mail-template-panel { border-left: 0; border-top: 1px solid var(--simpeg-border); } }
+    @media (max-width: 600px) {
+        .payroll-mail-workspace-header, .payroll-mail-workspace .payroll-mail-panel, .payroll-mail-workspace .payroll-mail-review, .payroll-mail-history { padding: 1rem; }
+        .payroll-mail-title-icon { width: 2.45rem; height: 2.45rem; }
+        .payroll-mail-title p { font-size: .75rem; }
+        .payroll-mail-send-row > button { width: 100%; }
+        .payroll-mail-empty { align-items: flex-start; justify-content: flex-start; padding: 1rem; }
+        .payroll-mail-history .payroll-mail-heading > button { width: auto; }
+    }
+}
+
+@layer utilities {
+    .payroll-mail-selection { border: 1px solid var(--simpeg-border); border-radius: .6rem; padding: .75rem; display: grid; gap: .6rem; min-width: 0; }
+    .payroll-mail-selection-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+    .payroll-mail-selection-header > span { display: flex; align-items: center; gap: .4rem; font-size: .75rem; }
+    .payroll-mail-selection-header > span svg { color: var(--simpeg-muted); }
+    .payroll-mail .payroll-mail-selection-header > button { min-height: 2rem; padding: .35rem .55rem; font-size: .7rem; }
+    .payroll-mail-selection > p { font-size: .7rem; line-height: 1.6; color: var(--simpeg-muted); }
+    .payroll-mail-selection-names { display: flex; align-items: center; gap: .35rem; min-width: 0; flex-wrap: wrap; }
+    .payroll-mail-selection-names > span { max-width: 13rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--simpeg-border); background: var(--simpeg-bg); padding: .2rem .45rem; border-radius: .35rem; font-size: .65rem; }
+    .payroll-mail .payroll-mail-selection-names > button { min-height: auto; padding: .25rem .4rem; font-size: .65rem; border-color: transparent; color: var(--simpeg-primary); }
+    .payroll-mail-modal--picker { width: min(38rem, calc(100vw - 2rem)); overflow: hidden; }
+    .payroll-mail-modal--picker[open] { display: flex; flex-direction: column; }
+    .payroll-mail-modal--picker > header { flex-shrink: 0; }
+    .payroll-mail-picker { gap: .8rem; padding: 1rem 1.15rem; min-height: 0; overflow: auto; }
+    .payroll-mail-picker-search { position: relative; }
+    .payroll-mail-picker-search > svg { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); color: var(--simpeg-muted); pointer-events: none; }
+    .payroll-mail .payroll-mail-picker-search input { padding-left: 2.25rem; min-height: 2.75rem; }
+    .payroll-mail-picker-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .65rem; flex-wrap: wrap; color: var(--simpeg-muted); font-size: .7rem; }
+    .payroll-mail-picker-toolbar > .payroll-mail-check { font-size: .7rem; align-items: center; }
+    .payroll-mail-picker-list { max-height: min(23rem, 43dvh); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--simpeg-border); border-radius: .6rem; }
+    .payroll-mail label.payroll-mail-picker-option { display: flex; align-items: center; gap: .75rem; padding: .8rem; border-bottom: 1px solid var(--simpeg-border); cursor: pointer; }
+    .payroll-mail-picker-option:last-child { border-bottom: 0; }
+    .payroll-mail-picker-option > span { flex: 1; min-width: 0; }
+    .payroll-mail-picker-option strong { font-weight: 550; font-size: .8rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .payroll-mail-picker-option small { font-size: .7rem; }
+    .payroll-mail-picker-option.is-selected { background: var(--simpeg-primary-soft, #eff6ff); }
+    .payroll-mail-picker-option > svg { color: var(--simpeg-primary); flex-shrink: 0; }
+    .payroll-mail-picker-empty { display: grid; place-items: center; gap: .65rem; padding: 2.5rem 1rem; color: var(--simpeg-muted); font-size: .8rem; text-align: center; }
+    .payroll-mail-picker-pagination { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .7rem; color: var(--simpeg-muted); }
+    .payroll-mail .payroll-mail-picker-pagination > button { min-height: 2rem; padding: .35rem .55rem; font-size: .7rem; }
+    .payroll-mail-picker-footer { display: flex; justify-content: space-between; gap: .65rem; align-items: center; padding-top: .85rem; border-top: 1px solid var(--simpeg-border); }
+    .payroll-mail-picker-footer > div { display: flex; gap: .45rem; }
+    .payroll-mail .payroll-mail-picker-footer button { font-size: .75rem; }
+    .payroll-mail .payroll-mail-picker-clear { border: 0; background: transparent; padding-inline: 0; color: var(--simpeg-muted); }
+    @media (max-width: 600px) { .payroll-mail-modal--picker { width: calc(100vw - 1rem); } .payroll-mail-picker { padding: .85rem; } .payroll-mail-picker-footer { flex-wrap: wrap; } .payroll-mail-picker-footer > div { margin-left: auto; } }
+}

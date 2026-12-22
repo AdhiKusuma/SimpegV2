@@ -11,6 +11,7 @@
         "inertiajs/inertia-laravel": "^3.5",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
+        "maennchen/zipstream-php": "^3.1",
         "shuchkin/simplexlsx": "^1.1"
     },
     "require-dev": {

@@ -92,6 +92,13 @@ Route::middleware('legacy.auth')->group(function () use ($familyTypePattern): vo
     Route::post('/payroll/import/preview', [PayrollController::class, 'previewImport'])->name('payroll.import.preview');
     Route::post('/payroll/import', [PayrollController::class, 'import'])->name('payroll.import.store');
     Route::delete('/payroll/history', [PayrollController::class, 'clearHistory'])->name('payroll.history.clear');
+    Route::get('/payroll/publications/email', [\App\Http\Controllers\PayrollEmailController::class, 'index'])->name('payroll.email.index');
+    Route::post('/payroll/publications/email/preview', [\App\Http\Controllers\PayrollEmailController::class, 'preview'])->name('payroll.email.preview');
+    Route::post('/payroll/publications/email', [\App\Http\Controllers\PayrollEmailController::class, 'store'])->name('payroll.email.store');
+    Route::put('/payroll/publications/email/template', [\App\Http\Controllers\PayrollEmailController::class, 'saveTemplate'])->name('payroll.email.template');
+    Route::post('/payroll/publications/email/test', [\App\Http\Controllers\PayrollEmailController::class, 'test'])->name('payroll.email.test');
+    Route::get('/payroll/publications/email/{batch}', [\App\Http\Controllers\PayrollEmailController::class, 'details'])->whereNumber('batch')->name('payroll.email.details');
+    Route::post('/payroll/publications/email/{batch}/action', [\App\Http\Controllers\PayrollEmailController::class, 'action'])->whereNumber('batch')->name('payroll.email.action');
     Route::get('/payroll/publications', [PayrollPublicationController::class, 'index'])->name('payroll.publications.index');
     Route::post('/payroll/publications/{publication}/schedule', [PayrollPublicationController::class, 'schedule'])->whereNumber('publication')->name('payroll.publications.schedule');
     Route::post('/payroll/publications/{publication}/send', [PayrollPublicationController::class, 'send'])->whereNumber('publication')->name('payroll.publications.send');
@@ -100,6 +107,7 @@ Route::middleware('legacy.auth')->group(function () use ($familyTypePattern): vo
     Route::delete('/payroll/publications/import/{payrollImport}', [PayrollPublicationController::class, 'destroyImport'])->whereNumber('payrollImport')->name('payroll.publications.destroy-import');
 
     Route::get('/files', [FilesController::class, 'index'])->name('files.index');
+    Route::get('/files/batch-download', [FilesController::class, 'batchDownload'])->name('files.batch-download');
     Route::get('/files/data-diri', [DataDiriController::class, 'index'])->name('files.data-diri.index');
     Route::post('/files/data-diri/{employeeId}', [DataDiriController::class, 'store'])
         ->where('employeeId', '[A-Za-z0-9-]+')
@@ -129,6 +137,7 @@ Route::middleware('legacy.auth')->group(function () use ($familyTypePattern): vo
         ->where('employeeId', '[A-Za-z0-9-]+')
         ->name('files.tukin.download');
 
+    Route::get('/kepegawaian/dashboard', [DashboardController::class, 'personnel'])->name('employees.dashboard');
     Route::get('/pegawai', [EmployeeController::class, 'index'])->name('employees.index');
     Route::get('/pegawai/export', [DataImportExportController::class, 'exportEmployees'])->name('employees.export');
     Route::get('/pegawai/export/detail', [DataImportExportController::class, 'exportEmployeesDetail'])->name('employees.export.detail');
@@ -373,6 +382,7 @@ Route::middleware('legacy.auth')->group(function () use ($familyTypePattern): vo
     Route::post('/pelanggaran/{id}', [PelanggaranController::class, 'update'])->whereNumber('id')->name('pelanggaran.update.post');
     Route::delete('/pelanggaran/{id}', [PelanggaranController::class, 'destroy'])->whereNumber('id')->name('pelanggaran.destroy');
     Route::get('/pelanggaran/{id}/document', [PelanggaranController::class, 'document'])->whereNumber('id')->name('pelanggaran.document');
+    Route::get('/diklat/dashboard', [DiklatController::class, 'dashboard'])->name('diklat.dashboard');
     Route::get('/diklat', [DiklatController::class, 'index'])->name('diklat.index');
     Route::get('/diklat/export', [DataImportExportController::class, 'exportDiklat'])->name('diklat.export');
     Route::get('/diklat/import', [DiklatController::class, 'importForm'])->name('diklat.import');

@@ -17,7 +17,7 @@ class TukinPayslipPdfService
         $html = view('files.tukin-payslip', ['slip' => $slip, 'mode' => $mode])->render();
         $dompdf = new Dompdf;
         $dompdf->loadHtml($html, 'UTF-8');
-        $dompdf->setPaper('A4', 'landscape');
+        $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
         $content = $dompdf->output();
         $modeLabel = $mode === '75' ? '75persen' : 'real';

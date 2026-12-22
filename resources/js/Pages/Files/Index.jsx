@@ -1,10 +1,11 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { FileText, LockKeyhole } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Download, FileText, LockKeyhole } from 'lucide-react';
 import IconAction from '../../Components/IconAction';
 import SelectCombobox from '../../Components/SelectCombobox';
 import LegacyPageShell from '../../Components/LegacyPageShell';
 import MobileFilterGroup from '../../Components/MobileFilterGroup';
 import SearchField from '../../Components/SearchField';
+import SearchableCombobox from '../../Components/SearchableCombobox';
 
 const monthNames = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -19,15 +20,24 @@ function pageLabel(label) {
     return label === '&laquo; Previous' ? 'Sebelumnya' : label === 'Next &raquo;' ? 'Berikutnya' : label;
 }
 
-export default function FilesIndex({ slips, periods = [], filters = {}, isAdministrative = false, scopeLabel, templateAvailable = false, pageTitle = 'Slip Gaji', sectionLabel = 'FILES', pageDescription = 'Slip gaji resmi yang tersedia dari payroll yang sudah dipublikasikan.', indexUrl = '/files', detailUrlPrefix = '/files' }) {
+export default function FilesIndex({ slips, periods = [], filters = {}, offices = [], batchLimit = 200, isAdministrative = false, scopeLabel, templateAvailable = false, pageTitle = 'Slip Gaji', sectionLabel = 'FILES', pageDescription = 'Slip gaji resmi yang tersedia dari payroll yang sudah dipublikasikan.', indexUrl = '/files', detailUrlPrefix = '/files' }) {
+    const { errors = {} } = usePage().props;
     const form = useForm({
         tahun: filters.tahun || '',
         bulan: filters.bulan || '',
         employee_id: isAdministrative ? filters.employee_id || '' : '',
+        kantor: isAdministrative ? filters.kantor || '' : '',
     });
     const years = [...new Set(periods.map((period) => period.tahun))];
     const yearOptions = years.map((year) => ({ value: String(year), label: String(year) }));
     const monthOptions = monthNames.map((month, index) => ({ value: String(index + 1), label: month }));
+    const filtersChanged = Object.entries(form.data).some(([key, value]) => String(value || '') !== String(filters[key] || ''));
+    const batchHint = filtersChanged ? 'Terapkan perubahan filter sebelum download.'
+        : !filters.tahun || !filters.bulan ? 'Pilih tahun dan bulan, lalu terapkan filter untuk download ZIP.'
+            : slips.total > batchLimit ? `Maksimal ${batchLimit} slip per ZIP. Persempit filter kantor atau pegawai.`
+                : !slips.total ? 'Tidak ada slip pada filter ini.' : 'Semua slip pada hasil filter, termasuk halaman berikutnya, akan masuk ZIP.';
+    const canDownloadBatch = !filtersChanged && Boolean(filters.tahun && filters.bulan && templateAvailable && slips.total > 0 && slips.total <= batchLimit);
+    const batchQuery = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== null && value !== ''));
 
     function submit(event) {
         event.preventDefault();
@@ -47,17 +57,25 @@ export default function FilesIndex({ slips, periods = [], filters = {}, isAdmini
             {!templateAvailable && <div role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
                 Daftar slip tersedia. Referensi template PDF belum tersedia, sehingga preview/PDF belum dapat dipublikasikan.
             </div>}
+            {errors.batch && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{errors.batch}</p>}
 
             <section className="simpeg-filter-shell mb-5" aria-label="Filter slip gaji">
                 <form onSubmit={submit} className="simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel grid gap-3">
-                    <MobileFilterGroup id="files-mobile-filters" activeCount={Number(Boolean(form.data.tahun)) + Number(Boolean(form.data.bulan)) + Number(Boolean(isAdministrative && form.data.employee_id))}>
+                    <MobileFilterGroup id="files-mobile-filters" activeCount={Number(Boolean(form.data.tahun)) + Number(Boolean(form.data.bulan)) + Number(Boolean(isAdministrative && form.data.employee_id)) + Number(Boolean(isAdministrative && form.data.kantor))}>
                         <SelectCombobox id="files-year" name="tahun" label="Tahun" value={form.data.tahun} options={yearOptions} emptyLabel="Semua tahun" placeholder="Pilih tahun" onChange={(value) => form.setData('tahun', value)} />
                         <SelectCombobox id="files-month" name="bulan" label="Bulan" value={form.data.bulan} options={monthOptions} emptyLabel="Semua bulan" placeholder="Pilih bulan" onChange={(value) => form.setData('bulan', value)} />
                         {isAdministrative && <SearchField id="files-employee-search" label="Nama / ID pegawai" name="employee_id" value={form.data.employee_id} onChange={(event) => form.setData('employee_id', event.target.value)} placeholder="Cari nama atau ID pegawai" maxLength={150} />}
+                        {isAdministrative && <SearchableCombobox id="files-office" name="kantor" label="Kantor payroll" value={form.data.kantor} options={offices} onChange={(value) => form.setData('kantor', value)} placeholder="Semua kantor" />}
 
                     </MobileFilterGroup>
                 </form>
             </section>
+
+            {isAdministrative && indexUrl === '/files' && <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="simpeg-muted text-sm" id="files-batch-hint">{batchHint}</p>
+                {canDownloadBatch ? <a href={`/files/batch-download?${batchQuery}`} aria-describedby="files-batch-hint" className="simpeg-action-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"><Download size={18} aria-hidden="true" />Download ZIP ({Number(slips.total).toLocaleString('id-ID')} slip)</a>
+                    : <button type="button" disabled aria-describedby="files-batch-hint" className="simpeg-action-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Download size={18} aria-hidden="true" />Download ZIP</button>}
+            </div>}
 
             <section className="simpeg-card overflow-hidden rounded-2xl border shadow-sm">
                 <div className="flex items-center gap-3 border-b p-4 sm:p-5">

@@ -30,6 +30,14 @@ return [
     */
 
     'connections' => [
+        'payroll-mail' => [
+            'driver' => 'database',
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => 'jobs',
+            'queue' => 'payroll-mail',
+            'retry_after' => 180,
+            'after_commit' => true,
+        ],
 
         'sync' => [
             'driver' => 'sync',
