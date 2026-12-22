@@ -1,10 +1,9 @@
 import { CreditCard } from 'lucide-react';
 import { formatRupiah } from '../lib/payrollMoney';
 
-// A future server-side API adapter supplies { status, facilities } after
-// employee access checks. No endpoint or credentials are exposed here.
-// Each facility: { id, product, plafond, tenor_months, realised_at, status,
-// collectibility }. Missing values remain unknown, rather than zero.
+const dateLabel = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value.split('-').reverse().join('-') : '—';
+
+// Receives only the server-normalized, authorized employee's facilities.
 export default function EmployeeCreditFacilities({ data }) {
     const status = data?.status || 'not_connected';
     const facilities = status === 'ready' && Array.isArray(data?.facilities) ? data.facilities : [];
@@ -18,15 +17,16 @@ export default function EmployeeCreditFacilities({ data }) {
         {status !== 'ready' ? <>
             <p className="simpeg-employee-credit-state" role="status">{status === 'loading' ? 'Memuat data' : status === 'error' ? 'Belum tersedia' : 'Belum terhubung'}</p>
             <p className="simpeg-muted mt-3 text-sm leading-6">{messages[status] || messages.not_connected}</p>
-        </> : facilities.length === 0 ? <p className="simpeg-muted mt-4 text-sm">Tidak ada fasilitas kredit pada data yang diterima.</p> : <ul className="simpeg-employee-record-list">{facilities.map((facility, index) => <li key={facility.id || index}>
-            <strong className="simpeg-text font-medium">{facility.product || 'Produk belum tercatat'}</strong>
-            <dl className="simpeg-employee-credit-fields">{[
-                ['Plafon', facility.plafond == null ? '—' : formatRupiah(facility.plafond)],
-                ['Tenor', facility.tenor_months == null ? '—' : `${facility.tenor_months} bulan`],
-                ['Tanggal realisasi', facility.realised_at || '—'],
-                ['Status kredit', facility.status || '—'],
-                ['Kolektibilitas', facility.collectibility ?? '—'],
-            ].map(([label, value]) => <div key={label}><dt className="simpeg-muted">{label}</dt><dd className="simpeg-text">{value}</dd></div>)}</dl>
-        </li>)}</ul>}
+        </> : <>
+            <p className="simpeg-muted mt-3 text-sm">{data?.snapshot_date ? `Data per ${dateLabel(data.snapshot_date)}` : 'Tanggal data belum tersedia'}{data?.fallback_used && ' · Menggunakan data cadangan'}</p>
+            {facilities.length === 0 ? <p className="simpeg-muted mt-4 text-sm">Tidak ada fasilitas kredit pada data yang diterima.</p> : <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--simpeg-border)]"><table className="w-full text-left text-sm"><thead><tr>{['Fasilitas', 'Plafon', 'Tenor', 'Baki debet', 'Realisasi', 'Kolektibilitas'].map((label) => <th key={label} className="whitespace-nowrap p-3 font-medium simpeg-muted">{label}</th>)}</tr></thead><tbody>{facilities.map((facility, index) => <tr key={index} className="border-t border-[var(--simpeg-border)]">
+                <td className="min-w-40 p-3 simpeg-text font-medium">{facility.product || '—'}</td>
+                <td className="whitespace-nowrap p-3 simpeg-text">{facility.plafond == null ? '—' : formatRupiah(facility.plafond)}</td>
+                <td className="whitespace-nowrap p-3 simpeg-text">{facility.tenor_months == null ? '—' : `${facility.tenor_months} bulan`}</td>
+                <td className="whitespace-nowrap p-3 simpeg-text">{facility.outstanding == null ? '—' : formatRupiah(facility.outstanding)}</td>
+                <td className="whitespace-nowrap p-3 simpeg-text">{dateLabel(facility.realised_at)}</td>
+                <td className="whitespace-nowrap p-3 simpeg-text">{facility.collectibility || '—'}{facility.collectibility_code && <span className="simpeg-muted"> ({facility.collectibility_code})</span>}</td>
+            </tr>)}</tbody></table></div>}
+        </>}
     </section>;
 }
