@@ -247,3 +247,78 @@
         .simpeg-employee-overview { display: none !important; }
     }
 }
+
+@layer components {
+    .simpeg-employee-credit-panel { min-width: 0; container-type: inline-size; }
+    .simpeg-employee-credit-list { display: grid; gap: 1.125rem; margin-top: 1rem; list-style: none; padding: 0; }
+    .simpeg-employee-credit-item { min-width: 0; padding-top: 1rem; border-top: 1px solid var(--simpeg-border); }
+    .simpeg-employee-credit-item:first-child { border-top: 0; padding-top: 0; }
+    .simpeg-employee-credit-item-heading { display: flex; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 1rem; }
+    .simpeg-employee-credit-item-heading h3 { flex: 1 1 12rem; min-width: 0; margin: 0; font-size: 0.875rem; line-height: 1.6; overflow-wrap: anywhere; }
+    .simpeg-employee-credit-collectibility { display: grid; gap: 0.125rem; min-width: 0; max-width: 100%; font-size: 0.75rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .simpeg-employee-credit-collectibility strong { font-weight: 500; }
+    .simpeg-employee-credit-amounts,
+    .simpeg-employee-credit-terms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem 1.25rem; }
+    .simpeg-employee-credit-amounts { margin-top: 1rem; padding: 0.875rem 1rem; border: 1px solid var(--simpeg-border); border-radius: 0.625rem; background: var(--simpeg-card); }
+    .simpeg-employee-credit-terms { margin-top: 0.875rem; }
+    .simpeg-employee-credit-amounts > div,
+    .simpeg-employee-credit-terms > div { min-width: 0; }
+    .simpeg-employee-credit-amounts dt,
+    .simpeg-employee-credit-terms dt { font-size: 0.75rem; line-height: 1.5; }
+    .simpeg-employee-credit-amounts dd { margin: 0.25rem 0 0; font-size: 1rem; font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .simpeg-employee-credit-terms dd { margin: 0.25rem 0 0; font-size: 0.8125rem; line-height: 1.5; overflow-wrap: anywhere; }
+}
+
+@layer components {
+    @container (min-width: 19rem) {
+        .simpeg-employee-credit-amounts,
+        .simpeg-employee-credit-terms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .simpeg-employee-credit-amounts { column-gap: 0.875rem; padding-inline: 0.75rem; }
+    }
+}
+
+@layer components {
+    @media screen and (max-width: 767px) {
+        /* The desktop title's 20rem flex basis becomes a height when the intro
+           switches to a column. Reset it and use content-sized mobile rows. */
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-employee-detail-intro {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr);
+            align-items: start !important;
+            justify-items: stretch;
+            gap: 1rem;
+            height: auto;
+            min-height: 0;
+            text-align: left;
+        }
+        .simpeg-employee-detail-intro > div:first-child {
+            flex: none;
+            width: 100%;
+            min-height: 0;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-employee-detail-intro .simpeg-profile-actions {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            width: 100%;
+            min-width: 0;
+        }
+        .simpeg-employee-detail-intro .simpeg-profile-actions > :first-child,
+        .simpeg-employee-detail-intro .simpeg-profile-actions > :nth-child(2):last-child {
+            grid-column: 1 / -1;
+        }
+        html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-employee-detail-intro .simpeg-profile-actions :is(a, button) {
+            min-width: 0;
+            min-height: 2.75rem;
+            justify-content: center;
+            padding: 0.625rem 0.75rem;
+            font-size: 0.8125rem;
+            line-height: 1.5;
+            white-space: normal;
+        }
+        .simpeg-employee-detail-intro .simpeg-profile-actions svg {
+            width: 1.125rem;
+            height: 1.125rem;
+            flex-shrink: 0;
+        }
+    }
+}

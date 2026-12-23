@@ -13,20 +13,26 @@ export default function EmployeeCreditFacilities({ data }) {
         error: 'Data fasilitas kredit belum dapat dimuat. Silakan coba kembali nanti.',
     };
     return <section className="simpeg-profile-panel simpeg-employee-credit-panel p-4 sm:p-6" aria-labelledby="employee-credit-title" aria-busy={status === 'loading'}>
-        <div className="simpeg-employee-panel-title"><CreditCard size={19} aria-hidden="true" /><h2 id="employee-credit-title" className="simpeg-text text-lg font-medium">Fasilitas kredit pegawai</h2></div>
+        <div className="simpeg-employee-panel-heading"><span className="simpeg-employee-panel-icon" aria-hidden="true"><CreditCard size={18} /></span><h2 id="employee-credit-title" className="simpeg-text">Fasilitas kredit pegawai</h2></div>
         {status !== 'ready' ? <>
             <p className="simpeg-employee-credit-state" role="status">{status === 'loading' ? 'Memuat data' : status === 'error' ? 'Belum tersedia' : 'Belum terhubung'}</p>
             <p className="simpeg-muted mt-3 text-sm leading-6">{status === 'error' && data?.error_code === 'access_denied' ? 'Layanan kredit menolak akses. Periksa izin dan token integrasi API.' : messages[status] || messages.not_connected}</p>
         </> : <>
             <p className="simpeg-muted mt-3 text-sm">{data?.snapshot_date ? `Data per ${dateLabel(data.snapshot_date)}` : 'Tanggal data belum tersedia'}{data?.fallback_used && ' · Menggunakan data cadangan'}</p>
-            {facilities.length === 0 ? <p className="simpeg-muted mt-4 text-sm">Tidak ada fasilitas kredit pada data yang diterima.</p> : <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--simpeg-border)]"><table className="w-full text-left text-sm"><thead><tr>{['Fasilitas', 'Plafon', 'Tenor', 'Baki debet', 'Realisasi', 'Kolektibilitas'].map((label) => <th key={label} className="whitespace-nowrap p-3 font-medium simpeg-muted">{label}</th>)}</tr></thead><tbody>{facilities.map((facility, index) => <tr key={index} className="border-t border-[var(--simpeg-border)]">
-                <td className="min-w-40 p-3 simpeg-text font-medium">{facility.product || '—'}</td>
-                <td className="whitespace-nowrap p-3 simpeg-text">{facility.plafond == null ? '—' : formatRupiah(facility.plafond)}</td>
-                <td className="whitespace-nowrap p-3 simpeg-text">{facility.tenor_months == null ? '—' : `${facility.tenor_months} bulan`}</td>
-                <td className="whitespace-nowrap p-3 simpeg-text">{facility.outstanding == null ? '—' : formatRupiah(facility.outstanding)}</td>
-                <td className="whitespace-nowrap p-3 simpeg-text">{dateLabel(facility.realised_at)}</td>
-                <td className="whitespace-nowrap p-3 simpeg-text">{facility.collectibility || '—'}{facility.collectibility_code && <span className="simpeg-muted"> ({facility.collectibility_code})</span>}</td>
-            </tr>)}</tbody></table></div>}
+            {facilities.length === 0 ? <p className="simpeg-muted mt-4 text-sm">Tidak ada fasilitas kredit pada data yang diterima.</p> : <ul className="simpeg-employee-credit-list" aria-label="Daftar fasilitas kredit">{facilities.map((facility, index) => <li key={index} className="simpeg-employee-credit-item">
+                <div className="simpeg-employee-credit-item-heading">
+                    <h3 className="simpeg-text font-medium">{facility.product || 'Nama fasilitas belum tersedia'}</h3>
+                    <span className="simpeg-employee-credit-collectibility"><span className="simpeg-muted">Kolektibilitas</span><strong className="simpeg-text">{facility.collectibility || '—'}{facility.collectibility_code && ` (${facility.collectibility_code})`}</strong></span>
+                </div>
+                <dl className="simpeg-employee-credit-amounts">{[
+                    ['Plafon', facility.plafond],
+                    ['Baki debet', facility.outstanding],
+                ].map(([label, value]) => <div key={label}><dt className="simpeg-muted">{label}</dt><dd className="simpeg-text">{value == null ? '—' : formatRupiah(value)}</dd></div>)}</dl>
+                <dl className="simpeg-employee-credit-terms">
+                    <div><dt className="simpeg-muted">Tenor</dt><dd className="simpeg-text">{facility.tenor_months == null ? '—' : `${facility.tenor_months} bulan`}</dd></div>
+                    <div><dt className="simpeg-muted">Tanggal realisasi</dt><dd className="simpeg-text">{dateLabel(facility.realised_at)}</dd></div>
+                </dl>
+            </li>)}</ul>}
         </>}
     </section>;
 }
