@@ -2,9 +2,48 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Http;
+use Throwable;
+
 /** Normalizes the credit API contract without exposing another employee's facilities. */
 class EmployeeCreditFacilities
 {
+    public function configured(): bool
+    {
+        return (bool) config('services.credit.enabled') && filled(config('services.credit.base_url')) && filled(config('services.credit.app_token'));
+    }
+
+    /** Called only after the employee controller's local access check. */
+    public function fetch(string $employeeId, ?string $sessionToken = null): array
+    {
+        if (! $this->configured()) {
+            return ['status' => 'not_connected', 'facilities' => []];
+        }
+        $baseUrl = rtrim((string) config('services.credit.base_url'), '/');
+        if (parse_url($baseUrl, PHP_URL_SCHEME) !== 'https' || ! preg_match('/^[a-zA-Z0-9_-]{1,100}$/D', $employeeId)) {
+            return ['status' => 'error', 'facilities' => []];
+        }
+        try {
+            $request = Http::acceptJson()->withHeaders([
+                'App' => (string) config('services.credit.app', 'simpeg'),
+                'X-App-Token' => (string) config('services.credit.app_token'),
+            ])->connectTimeout(3)->timeout(8)->withOptions(['verify' => true, 'allow_redirects' => false]);
+            if (config('services.credit.use_sso_session') && filled($sessionToken)) {
+                $request->withToken($sessionToken);
+            }
+            $response = $request->get($baseUrl.'/api/simpeg/pegawai/'.rawurlencode($employeeId).'/kredit');
+            if (! $response->ok()) {
+                return ['status' => 'error', 'facilities' => [], 'error_code' => in_array($response->status(), [401, 403], true) ? 'access_denied' : 'upstream_unavailable'];
+            }
+            $payload = $response->json();
+
+            return is_array($payload) ? $this->fromResponse($payload, $employeeId) : ['status' => 'error', 'facilities' => []];
+        } catch (Throwable) {
+            // Never log tokens, financial payloads, or remote error messages.
+            return ['status' => 'error', 'facilities' => []];
+        }
+    }
+
     public function fromResponse(array $response, string $employeeId): array
     {
         if (($response['status'] ?? null) !== 200 || ! isset($response['data']) || ! is_array($response['data']) || ! array_is_list($response['data'])) {

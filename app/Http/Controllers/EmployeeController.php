@@ -17,6 +17,7 @@ use App\Models\Legacy\TbSertifikasi;
 use App\Models\Legacy\TbSuamiIstri;
 use App\Models\Legacy\TbUser;
 use App\Services\EmployeeAccessService;
+use App\Services\EmployeeCreditFacilities;
 use App\Services\EmployeeImportTemplateService;
 use App\Services\ImportPreviewService;
 use App\Services\ProfileImageService;
@@ -289,7 +290,9 @@ class EmployeeController extends Controller
             ->orderByDesc('j.tmt_jabatan')->first();
 
         return Inertia::render('Employees/Show', [
-            'creditFacilities' => ['status' => 'not_connected', 'facilities' => []],
+            'creditFacilities' => app(EmployeeCreditFacilities::class)->configured()
+                ? Inertia::defer(fn () => app(EmployeeCreditFacilities::class)->fetch((string) $employee->id_peg, $request->session()->get('sso_token')), 'employee-credit')
+                : ['status' => 'not_connected', 'facilities' => []],
             'employee' => [
                 'id_peg' => $employee->id_peg,
                 'nik' => $employee->nik,

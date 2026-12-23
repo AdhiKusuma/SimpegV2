@@ -35,6 +35,14 @@ return [
         ],
     ],
 
+    'credit' => [
+        'enabled' => filter_var(env('CREDIT_API_ENABLED', env('SSO_ENABLED', false)), FILTER_VALIDATE_BOOL),
+        'base_url' => env('CREDIT_API_BASE_URL', 'https://devsso.bkkjateng.co.id'),
+        'app' => env('CREDIT_API_APP', env('SSO_APP', 'simpeg')),
+        'app_token' => env('CREDIT_API_APP_TOKEN', env('SSO_APP_TOKEN', '')),
+        'use_sso_session' => filter_var(env('CREDIT_API_USE_SSO_SESSION', false), FILTER_VALIDATE_BOOL),
+    ],
+
     'sso' => [
         'enabled' => filter_var(env('SSO_ENABLED', false), FILTER_VALIDATE_BOOL),
         'base_url' => env('SSO_BASE_URL', 'http://localhost/rest_api_sso'),

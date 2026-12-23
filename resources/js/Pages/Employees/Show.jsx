@@ -6,7 +6,7 @@ export default function EmployeeShow({ employee, family, history, canManage, cre
             employee={employee}
             family={family}
             history={history}
-            creditFacilities={creditFacilities}
+            creditFacilities={creditFacilities ?? { status: 'loading', facilities: [] }}
             familyRequests={[]}
             canRequestFamily={false}
             canRequestBiodata={false}
