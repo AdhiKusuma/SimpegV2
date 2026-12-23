@@ -202,6 +202,24 @@ class PayrollEmailTest extends TestCase
         $this->assertSame(2, DB::table('payroll_email_recipients')->where('status', 'accepted')->count());
     }
 
+    public function test_email_history_displays_wib_without_changing_stored_utc_timestamps(): void
+    {
+        config(['app.timezone' => 'UTC']);
+        $id = $this->enqueue();
+        DB::table('payroll_email_batches')->where('id', $id)->update(['created_at' => '2026-12-23 07:25:24']);
+        DB::table('payroll_email_bounce_state')->updateOrInsert(['id' => 1], ['succeeded_at' => '2026-12-23 18:09:12']);
+        $this->withSession($this->admin)->get('/payroll/publications/email')->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Payroll/Email')
+                ->where('batches.0.created_at_wib', '23-12-2026 14:25:24 WIB')
+                ->where('bounceMonitor.state.succeeded_at_wib', '24-12-2026 01:09:12 WIB'));
+        $this->assertDatabaseHas('payroll_email_batches', ['id' => $id, 'created_at' => '2026-12-23 07:25:24']);
+        $this->assertDatabaseHas('payroll_email_bounce_state', ['id' => 1, 'succeeded_at' => '2026-12-23 18:09:12']);
+        DB::table('payroll_email_bounce_state')->where('id', 1)->update(['succeeded_at' => null]);
+        $this->withSession($this->admin)->get('/payroll/publications/email')->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Payroll/Email')->where('bounceMonitor.state.succeeded_at_wib', null));
+        Mail::assertNothingSent();
+    }
+
     public function test_enqueue_snapshots_template_prevents_duplicates_and_never_sends_in_http_request(): void
     {
         $id = $this->enqueue();

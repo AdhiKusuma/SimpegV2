@@ -7,6 +7,7 @@ use App\Services\PayrollEmailService;
 use App\Services\PayrollEmailTemplateService;
 use App\Services\RbacService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
@@ -46,22 +47,33 @@ class PayrollEmailController extends Controller
         $clearableIds = $canClearHistory ? $this->history->eligible(0, $scope, (string) $request->session()->get('id_user'))->whereIn('b.id', $batches->pluck('id'))->pluck('b.id')->all() : [];
         // Evaluate each visible batch explicitly; special cleanup is never a bulk operation.
         $batches->each(function ($batch) use ($counts, $clearableIds, $canClearHistory, $scope, $request): void {
+            $batch->created_at_wib = $this->displayWib($batch->created_at);
             $batch->can_clear_history = in_array($batch->id, $clearableIds, true);
             $batch->counts = ($counts[$batch->id] ?? collect())->pluck('total', 'status');
             $batch->can_clear_uncertain = $canClearHistory && ($batch->counts['uncertain'] ?? 0) > 0
                 && $this->history->eligible(0, $scope, (string) $request->session()->get('id_user'), (int) $batch->id, true)->exists();
         });
 
+        $bounceState = Schema::hasTable('payroll_email_bounce_state') ? DB::table('payroll_email_bounce_state')->where('id', 1)->first(['succeeded_at', 'error_code']) : null;
+        if ($bounceState) {
+            $bounceState->succeeded_at_wib = $this->displayWib($bounceState->succeeded_at);
+        }
+
         return Inertia::render('Payroll/Email', [
             'template' => $this->templates->saved(), 'defaultTemplate' => $this->templates->defaults(), 'tokens' => PayrollEmailTemplateService::TOKENS,
             'periods' => $periods, 'offices' => $offices, 'employees' => $employees, 'positions' => $positions, 'batches' => $batches,
             'bounceMonitor' => [
                 'enabled' => (bool) config('payroll-mail.bounce.enabled'),
-                'state' => Schema::hasTable('payroll_email_bounce_state') ? DB::table('payroll_email_bounce_state')->where('id', 1)->first(['succeeded_at', 'error_code']) : null,
+                'state' => $bounceState,
             ],
             'canClearHistory' => $canClearHistory, 'historyRetentionDays' => PayrollEmailHistoryService::RETENTION_DAYS,
             'smtpReady' => $this->emails->smtpReady(), 'canManageTemplate' => $this->rbac->can($request, 'payroll.email.template.manage'),
         ]);
+    }
+
+    private function displayWib(?string $timestamp): ?string
+    {
+        return $timestamp ? Carbon::parse($timestamp, config('app.timezone', 'UTC'))->setTimezone('Asia/Jakarta')->format('d-m-Y H:i:s').' WIB' : null;
     }
 
     private function historyInput(Request $request): array
