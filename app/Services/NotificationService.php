@@ -339,7 +339,7 @@ class NotificationService
                     'employee_name' => trim((string) ($employee->employee_name ?? '')) ?: 'Nama pegawai tidak ditemukan',
                     'reason' => $hasAccount && $checkDelivery
                         ? 'Notifikasi belum tercatat pada batch ini.'
-                        : 'Akun lokal belum terhubung. Pegawai perlu login SSO satu kali.',
+                        : 'Akun lokal belum terhubung sehingga notifikasi belum tersedia. Setelah slip dipublikasikan, pegawai dapat mengaksesnya di Files saat login SSO.',
                 ];
             })
             ->values()

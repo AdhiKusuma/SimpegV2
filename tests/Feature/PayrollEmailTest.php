@@ -171,18 +171,35 @@ class PayrollEmailTest extends TestCase
         $this->assertDatabaseCount('payroll_email_batches', 0);
     }
 
-    public function test_preview_checks_emails_accounts_and_office_employee_filters_without_sending(): void
+    public function test_preview_checks_master_emails_without_requiring_local_accounts(): void
     {
         $this->person('E3', 'bad');
         $this->person('E4', 'four@example.test', account: false);
         $this->person('E5', 'shared@example.test');
         $this->person('E6', 'SHARED@example.test');
-        $all = $this->withSession($this->admin)->postJson('/payroll/publications/email/preview', $this->payload())->assertOk()->assertJsonPath('ready', 2)->json();
+        $all = $this->withSession($this->admin)->postJson('/payroll/publications/email/preview', $this->payload())->assertOk()->assertJsonPath('ready', 3)->json();
         $this->assertCount(6, $all['recipients']);
         $this->withSession($this->admin)->postJson('/payroll/publications/email/preview', $this->payload(['target' => 'offices', 'offices' => ['001000']]))->assertOk()->assertJsonCount(1, 'recipients')->assertJsonPath('recipients.0.employee_id', 'E2');
         $this->withSession($this->admin)->postJson('/payroll/publications/email/preview', $this->payload(['target' => 'employees', 'employees' => ['E1']]))->assertOk()->assertJsonCount(1, 'recipients');
         Mail::assertNothingSent();
         Queue::assertNothingPushed();
+    }
+
+    public function test_worker_sends_to_master_email_without_linked_or_active_recipient_account(): void
+    {
+        $this->freezeTime();
+        $this->person('E4', 'four@example.test', account: false);
+        DB::table('tb_user')->where('id_user', 'user-E1')->update(['status_aktif' => 'N']);
+        $this->enqueue(['target' => 'employees', 'employees' => ['E4', 'E1']]);
+        $this->assertDatabaseCount('payroll_email_recipients', 2);
+        $this->mock(PayslipPdfService::class)->shouldReceive('content')->twice()->andReturn('%PDF-synthetic');
+        app(PayrollEmailService::class)->processNext();
+        $this->travel(7)->seconds();
+        app(PayrollEmailService::class)->processNext();
+        Mail::assertSent(PayrollSlipMail::class, 2);
+        Mail::assertSent(PayrollSlipMail::class, fn ($mail) => $mail->hasTo('four@example.test') && $mail->pdf === '%PDF-synthetic');
+        Mail::assertSent(PayrollSlipMail::class, fn ($mail) => $mail->hasTo('satu@example.test'));
+        $this->assertSame(2, DB::table('payroll_email_recipients')->where('status', 'accepted')->count());
     }
 
     public function test_enqueue_snapshots_template_prevents_duplicates_and_never_sends_in_http_request(): void

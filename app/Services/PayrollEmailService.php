@@ -64,8 +64,6 @@ class PayrollEmailService
             app(PayrollPublicationAudience::class)->visible($query, 'pub');
         }
         $rows = $query->orderBy('p.nama')->get(['e.id as entry_id', 'e.employee_id', 'p.nama as employee_name', 'p.email', 'e.office_code', 'k.nama_kantor as office_name']);
-        $accounts = DB::table('tb_user')->whereIn('id_pegawai', $rows->pluck('employee_id'))
-            ->where(fn ($q) => $q->whereNull('status_aktif')->orWhere('status_aktif', '!=', 'N'))->pluck('id_pegawai')->all();
         $duplicates = DB::table('payroll_email_recipients')->where('tahun', $input['tahun'])->where('bulan', $input['bulan'])
             ->whereIn('status', ['pending', 'processing', 'accepted', 'uncertain', 'bounced', 'delayed'])->whereIn('employee_id', $rows->pluck('employee_id'))->pluck('employee_id')->all();
         if (Schema::hasTable('payroll_email_receipts')) {
@@ -75,15 +73,14 @@ class PayrollEmailService
         $emailCounts = DB::table('tb_pegawai')->whereNotNull('email')->selectRaw('LOWER(TRIM(email)) as address, COUNT(DISTINCT id_peg) as total')
             ->groupByRaw('LOWER(TRIM(email))')->pluck('total', 'address');
 
-        return $rows->map(function ($row) use ($accounts, $duplicates, $input, $emailCounts): array {
+        return $rows->map(function ($row) use ($duplicates, $input, $emailCounts): array {
             $person = (array) $row;
             $person['email'] = trim((string) $person['email']);
             $person['employee_name'] = $person['employee_name'] ?: $person['employee_id'];
             $person['office_name'] = $person['office_name'] ?: $person['office_code'];
-            $person['note'] = ! in_array($row->employee_id, $accounts, true) ? 'Akun pegawai belum aktif/terhubung'
-                : (! filter_var($person['email'], FILTER_VALIDATE_EMAIL) ? 'Email pegawai kosong atau tidak valid'
+            $person['note'] = ! filter_var($person['email'], FILTER_VALIDATE_EMAIL) ? 'Email pegawai kosong atau tidak valid'
                     : (($emailCounts[strtolower($person['email'])] ?? 0) > 1 ? 'Email dipakai lebih dari satu pegawai; periksa master email'
-                        : (in_array($row->employee_id, $duplicates, true) && empty($input['resend']) ? 'Sudah dikirim atau berada dalam antrean; gunakan kirim ulang bila diperlukan' : null)));
+                        : (in_array($row->employee_id, $duplicates, true) && empty($input['resend']) ? 'Sudah dikirim atau berada dalam antrean; gunakan kirim ulang bila diperlukan' : null));
             $person['status'] = $person['note'] ? 'skipped' : 'pending';
 
             return $person;
@@ -206,9 +203,8 @@ class PayrollEmailService
                 $allowed = (! $originalScope['restricted'] || in_array($recipient->office_code, $originalScope['codes'], true))
                     && (! $scope['restricted'] || in_array($recipient->office_code, $scope['codes'], true));
                 $email = DB::table('tb_pegawai')->where('id_peg', $recipient->employee_id)->value('email');
-                $account = DB::table('tb_user')->where('id_pegawai', $recipient->employee_id)->where(fn ($q) => $q->whereNull('status_aktif')->orWhere('status_aktif', '!=', 'N'))->exists();
                 $uniqueEmail = DB::table('tb_pegawai')->whereRaw('LOWER(TRIM(email)) = ?', [strtolower($recipient->email)])->distinct()->count('id_peg') === 1;
-                $allowed = $allowed && $account && $uniqueEmail && trim((string) $email) === $recipient->email && filter_var($email, FILTER_VALIDATE_EMAIL);
+                $allowed = $allowed && $uniqueEmail && trim((string) $email) === $recipient->email && filter_var($email, FILTER_VALIDATE_EMAIL);
                 if ($allowed) {
                     $slip = $this->files->publishedSlipForEmail($recipient->entry_id, $scope);
                     $allowed = $slip && $slip['employee_id'] === $recipient->employee_id && $slip['office_code'] === $recipient->office_code
@@ -216,7 +212,7 @@ class PayrollEmailService
                 }
             }
             if (! $allowed) {
-                $note = 'Dilewati: izin, email, akun, kantor, atau publikasi slip berubah. Periksa data sebelum membuat batch baru.';
+                $note = 'Dilewati: izin pengelola, email, kantor, atau publikasi slip berubah. Periksa data sebelum membuat batch baru.';
             } elseif (! $this->smtpReady()) {
                 $status = 'failed';
                 $note = 'SMTP belum siap; lengkapi konfigurasi lalu ulangi pengiriman.';

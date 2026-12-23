@@ -50,7 +50,7 @@ function RecipientIndicator({ publication, onViewMissing }) {
         ? Number(publication.notified_count ?? 0)
         : Number(publication.account_count ?? 0);
     const missing = Number(publication.missing_recipient_count ?? 0);
-    const missingLabel = isDeliveryStatus ? 'belum menerima' : 'belum terhubung';
+    const missingLabel = isDeliveryStatus ? 'belum mendapat notifikasi' : 'akun belum terhubung';
 
     return (
         <div className="min-w-[150px]">
@@ -160,7 +160,7 @@ export default function Publications({ publications = [], canManage = false, sco
                     <Link href="/payroll" className="simpeg-muted mb-4 inline-flex items-center gap-2 text-sm font-semibold hover:underline"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> Kembali ke payroll</Link>
                     <p className="simpeg-muted mb-2 text-sm font-semibold uppercase tracking-[0.18em]">Payroll</p>
                     <h1 className="simpeg-text text-3xl font-extrabold tracking-tight">Publikasi &amp; Pengiriman Slip</h1>
-                    <p className="simpeg-muted mt-2 max-w-3xl">Atur kapan slip gaji dikirim ke akun pegawai. Pengiriman dilakukan bertahap agar proses tetap lancar dan notifikasi tidak terkirim berulang.</p>
+                    <p className="simpeg-muted mt-2 max-w-3xl">Publikasikan slip untuk semua pegawai atau penerima pilihan, tanpa menunggu akun terhubung. Slip dapat diakses di Files setelah login; notifikasi dikirim ke akun yang sudah tersedia.</p>
                     {scopeLabel && <p className="simpeg-muted mt-2 text-xs font-semibold">{scopeLabel}</p>}
                 </div>
                 {canManage && <Link href="/payroll/import" className="simpeg-primary inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold"><CalendarClock aria-hidden="true" className="h-4 w-4" /> Import payroll</Link>}
