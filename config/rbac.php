@@ -56,6 +56,7 @@ return [
         'reports.formation' => ['label' => 'Laporan formasi jabatan', 'group' => 'Laporan', 'sort' => 320],
         'reports.training' => ['label' => 'Laporan pelatihan pegawai', 'group' => 'Laporan', 'sort' => 330],
         'reports.education' => ['label' => 'Laporan biaya pendidikan', 'group' => 'Laporan', 'sort' => 340],
+        'payroll.offices.all' => ['label' => 'Akses payroll semua kantor', 'group' => 'Master gaji', 'sort' => 360],
         'payroll.view' => ['label' => 'Lihat data payroll', 'group' => 'Master gaji', 'sort' => 350],
         'payroll.import' => ['label' => 'Import data payroll', 'group' => 'Master gaji', 'sort' => 351],
         'payroll.master.edit' => ['label' => 'Edit master gaji', 'group' => 'Master gaji', 'sort' => 352],

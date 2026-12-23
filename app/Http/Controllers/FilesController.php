@@ -492,7 +492,7 @@ class FilesController extends Controller
     public function officeScope(Request $request): array
     {
         $role = strtolower((string) $request->session()->get('hak_akses'));
-        if (in_array($role, ['admin', 'superadmin', 'it_admin'], true)) {
+        if (in_array($role, ['admin', 'superadmin', 'it_admin'], true) || app(RbacService::class)->can($request, 'payroll.offices.all')) {
             return ['restricted' => false, 'codes' => [], 'label' => null];
         }
 

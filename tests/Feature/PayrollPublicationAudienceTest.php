@@ -3,11 +3,20 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\FilesController;
+use App\Http\Controllers\PayrollController;
+use App\Http\Controllers\PayrollMasterController;
+use App\Http\Controllers\PayrollPublicationController;
 use App\Jobs\SendPayrollPublication;
+use App\Models\PayrollImport;
 use App\Models\PayrollPublication;
 use App\Services\PayrollEmailService;
+use App\Services\PayrollPublicationAudience;
 use App\Services\PayrollPublicationService;
+use App\Services\RbacService;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Session\ArraySessionHandler;
+use Illuminate\Session\Store;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -123,6 +132,64 @@ class PayrollPublicationAudienceTest extends TestCase
     private function visible(string $employee): bool
     {
         return app(FilesController::class)->publishedSlipForEmail(DB::table('payroll_entries')->where('employee_id', $employee)->value('id'), ['restricted' => false, 'codes' => []]) !== null;
+    }
+
+    public function test_employee_all_offices_permission_applies_to_every_payroll_scope_and_can_be_revoked(): void
+    {
+        Schema::table('tb_user', fn (Blueprint $t) => $t->string('jabatan')->nullable());
+        (require database_path('migrations/2026_10_22_000000_create_rbac_tables.php'))->up();
+        $rbac = app(RbacService::class);
+        $permissionIds = [];
+        foreach (['payroll.view', 'payroll.import', 'payroll.email.send', 'payroll.offices.all'] as $code) {
+            $definition = config('rbac.permissions')[$code];
+            DB::table('rbac_permissions')->insertOrIgnore(['code' => $code, 'label' => $definition['label'], 'group_name' => $definition['group'], 'sort_order' => $definition['sort'], 'active' => true]);
+            $permissionIds[$code] = DB::table('rbac_permissions')->where('code', $code)->value('id');
+            if ($code !== 'payroll.offices.all') {
+                DB::table('rbac_access_rules')->insert(['permission_id' => $permissionIds[$code], 'subject_type' => 'employee', 'subject_value' => 'E1', 'allowed' => true]);
+            }
+        }
+        $session = ['id_user' => 'user-E1', 'id_pegawai' => 'E1', 'hak_akses' => 'user'];
+        $request = function () use ($session) {
+            $request = Request::create('/payroll');
+            $store = new Store('scope-test', new ArraySessionHandler(120));
+            $store->put($session);
+            $request->setLaravelSession($store);
+
+            return $request;
+        };
+        $controllers = [FilesController::class, PayrollController::class, PayrollMasterController::class, PayrollPublicationController::class];
+        foreach ($controllers as $controller) {
+            $scope = (new \ReflectionMethod($controller, 'officeScope'))->invoke(app($controller), $request());
+            $this->assertTrue($scope['restricted']);
+            $this->assertSame(['000000'], $scope['codes']);
+        }
+        $this->withSession($session)->getJson('/payroll/publications/1/audience')->assertForbidden();
+        DB::table('rbac_access_rules')->insert(['permission_id' => $permissionIds['payroll.offices.all'], 'subject_type' => 'employee', 'subject_value' => 'E1', 'allowed' => true]);
+        foreach ($controllers as $controller) {
+            $scope = (new \ReflectionMethod($controller, 'officeScope'))->invoke(app($controller), $request());
+            $this->assertFalse($scope['restricted']);
+        }
+        $this->withSession($session)->getJson('/payroll/publications/1/audience')->assertOk()->assertJsonCount(2, 'offices');
+        $actor = app(PayrollEmailService::class)->actorRequest('user-E1');
+        $this->assertNotNull($actor);
+        $this->assertFalse(app(PayrollEmailService::class)->scope($actor)['restricted']);
+        $this->assertTrue(app(PayrollPublicationAudience::class)->actorAllowed('user-E1', PayrollImport::find(1)));
+        DB::table('rbac_access_rules')->where('permission_id', $permissionIds['payroll.offices.all'])->where('subject_type', 'employee')->update(['allowed' => false]);
+        foreach ($controllers as $controller) {
+            $scope = (new \ReflectionMethod($controller, 'officeScope'))->invoke(app($controller), $request());
+            $this->assertTrue($scope['restricted']);
+        }
+        $this->assertTrue(app(PayrollEmailService::class)->scope(app(PayrollEmailService::class)->actorRequest('user-E1'))['restricted']);
+        $this->assertFalse(app(PayrollPublicationAudience::class)->actorAllowed('user-E1', PayrollImport::find(1)));
+        $this->assertFalse($rbac->can($request(), 'payroll.approval.bypass'));
+        Mail::assertNothingSent();
+    }
+
+    public function test_all_offices_permission_alone_does_not_grant_payroll_menu_access(): void
+    {
+        config(['rbac.default_role_permissions.user' => ['payroll.offices.all']]);
+        $this->withSession(['id_user' => 'user-E1', 'id_pegawai' => 'E1', 'hak_akses' => 'user'])
+            ->get('/payroll')->assertForbidden();
     }
 
     public function test_per_office_publication_releases_only_selected_slips_including_unlinked_accounts(): void
