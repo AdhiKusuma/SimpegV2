@@ -133,6 +133,8 @@ class PayrollEmailController extends Controller
             'template.header_background' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
             'template.header_text_color' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
             'template.button_color' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+            'template.body_background' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+            'template.body_text_color' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
             'template.button_enabled' => ['sometimes', 'boolean'],
             'template.body' => ['required', 'string', 'max:30000'], 'template.button_label' => ['nullable', 'string', 'max:100'],
             'template.signature' => ['nullable', 'string', 'max:2000'],

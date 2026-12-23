@@ -19,6 +19,8 @@ class PayrollEmailTemplateService
             'header_background' => '#17345b',
             'header_text_color' => '#ffffff',
             'button_color' => '#105de5',
+            'body_background' => '#ffffff',
+            'body_text_color' => '#1e293b',
             'subject' => 'Slip Gaji {{bulan}} {{tahun}} — {{nama_pegawai}}',
             'body' => '<p>Yth. Bapak/Ibu <strong>{{nama_pegawai}}</strong>,</p><p>Terlampir slip gaji Anda untuk periode <strong>{{bulan}} {{tahun}}</strong>.</p><p>ID Pegawai: {{id_pegawai}}<br>Kantor: {{kantor}}</p><p>Silakan periksa rincian pada lampiran PDF. Slip juga dapat dilihat melalui menu Files di SIMPEG.</p><p>Jika terdapat pertanyaan, silakan menghubungi pengelola payroll.</p>',
             'button_enabled' => false,
@@ -50,7 +52,7 @@ class PayrollEmailTemplateService
                 throw ValidationException::withMessages(['template.'.$key => 'Teks header tidak valid atau terlalu panjang.']);
             }
         }
-        foreach (['header_background', 'header_text_color', 'button_color'] as $key) {
+        foreach (['header_background', 'header_text_color', 'button_color', 'body_background', 'body_text_color'] as $key) {
             $color = $template[$key] ?? $defaults[$key];
             if (! is_string($color) || ! preg_match('/^#[0-9a-fA-F]{6}$/D', $color)) {
                 throw ValidationException::withMessages(['template.'.$key => 'Warna harus berupa kode HEX, contoh #17345b.']);

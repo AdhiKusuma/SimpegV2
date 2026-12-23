@@ -19,7 +19,6 @@ function FormatButton({ icon: Icon, label, active, disabled, onClick }) {
 export default function PayrollEmailEditor({ template, tokens, defaultTemplate, onApply, onClose }) {
     const dialog = useRef(null);
     const [draft, setDraft] = useState({ ...defaultTemplate, ...template, button_enabled: Boolean(template.button_enabled) });
-    const [tone, setTone] = useState('paper');
     const [font, setFont] = useState('serif');
     const [linkOpen, setLinkOpen] = useState(false);
     const [link, setLink] = useState('');
@@ -60,7 +59,7 @@ export default function PayrollEmailEditor({ template, tokens, defaultTemplate, 
             </header>
             <div className="mail-composer-layout">
                 <main className="mail-composer-workspace">
-                    <div className={`mail-composer-paper tone-${tone} font-${font}`}>
+                    <div className={`mail-composer-paper font-${font}`} style={{ backgroundColor: draft.body_background, color: draft.body_text_color }}>
                         <div className="mail-composer-email-header" style={{ backgroundColor: draft.header_background, color: draft.header_text_color }}><strong>{draft.header_title}</strong>{draft.header_subtitle && <span>{draft.header_subtitle}</span>}</div>
                         <label className="mail-composer-subject"><span>Subjek email</span><textarea rows={2} autoFocus value={draft.subject} maxLength={250} onChange={(event) => field('subject', event.target.value)} placeholder="Tulis subjek email..." /></label>
                         <EditorContent editor={editor} className="mail-composer-content" />
@@ -70,15 +69,16 @@ export default function PayrollEmailEditor({ template, tokens, defaultTemplate, 
                     <div className="mail-composer-document-meta"><span>{wordCount} kata</span><span>Perubahan diterapkan setelah menekan “Gunakan template”.</span></div>
                 </main>
                 <aside className="mail-composer-settings" aria-label="Pengaturan editor email">
-                    <section className="mail-composer-brand"><h3>Header & warna email</h3><p className="mail-composer-hint">Pengaturan ini tampil pada email yang diterima.</p>
+                    <section className="mail-composer-brand"><h3>Tampilan email</h3><p className="mail-composer-hint">Pengaturan ini tampil pada email yang diterima.</p>
                         <label className="mail-composer-button-label">Judul header<input value={draft.header_title ?? ''} maxLength={120} onChange={(event) => field('header_title', event.target.value)} /></label>
                         <label className="mail-composer-button-label">Subjudul header<input value={draft.header_subtitle ?? ''} maxLength={180} onChange={(event) => field('header_subtitle', event.target.value)} /></label>
                         {[
                             ['header_background', 'Latar header'], ['header_text_color', 'Teks header'], ['button_color', 'Warna tombol'],
+                            ['body_background', 'Latar badan email'], ['body_text_color', 'Teks isi email'],
                         ].map(([key, label]) => <label className="mail-composer-color" key={key}><span>{label}</span><input type="color" aria-label={label} value={draft[key]} onChange={(event) => field(key, event.target.value)} /><code>{draft[key]}</code></label>)}
                     </section>
-                    <section><h3>Tampilan editor</h3><div className="mail-composer-tones">{tones.map((item) => <button key={item.id} type="button" style={{ '--paper-tone': item.color }} className={tone === item.id ? 'is-selected' : ''} aria-label={item.label} aria-pressed={tone === item.id} onClick={() => setTone(item.id)}><span>Aa</span>{tone === item.id && <Check size={11} />}</button>)}</div><p className="mail-composer-hint">Warna kertas dan font hanya untuk kenyamanan menulis.</p></section>
-                    <section><h3>Format teks</h3><div className="mail-composer-font"><Type size={25} aria-hidden="true" /><SelectCombobox id="email-editor-font" label="Font editor" value={font} onChange={setFont} options={[{ value: 'serif', label: 'Serif · Editorial' }, { value: 'sans', label: 'Sans · Modern' }]} required /></div>
+                    <section><h3>Warna latar cepat</h3><div className="mail-composer-tones">{tones.map((item) => <button key={item.id} type="button" style={{ '--paper-tone': item.color }} className={draft.body_background === item.color ? 'is-selected' : ''} aria-label={item.label} aria-pressed={draft.body_background === item.color} onClick={() => field('body_background', item.color)}><span>Aa</span>{draft.body_background === item.color && <Check size={11} />}</button>)}</div><p className="mail-composer-hint">Warna ini diterapkan pada badan email yang diterima.</p></section>
+                    <section><h3>Format teks</h3><p className="mail-composer-hint">Pilihan font hanya untuk kenyamanan menulis di editor.</p><div className="mail-composer-font"><Type size={25} aria-hidden="true" /><SelectCombobox id="email-editor-font" label="Font editor" value={font} onChange={setFont} options={[{ value: 'serif', label: 'Serif · Editorial' }, { value: 'sans', label: 'Sans · Modern' }]} required /></div>
                         <div className="mail-composer-tools"><FormatButton icon={Bold} label="Tebal" active={formats?.bold} onClick={() => editor?.chain().focus().toggleBold().run()} /><FormatButton icon={Italic} label="Miring" active={formats?.italic} onClick={() => editor?.chain().focus().toggleItalic().run()} /><FormatButton icon={Underline} label="Garis bawah" active={formats?.underline} onClick={() => editor?.chain().focus().toggleUnderline().run()} /></div>
                     </section>
                     <section><h3>Sisipkan</h3><div className="mail-composer-tools"><FormatButton icon={Link2} label="Tautan" active={formats?.link} onClick={() => { setLink(editor?.getAttributes('link').href || ''); setLinkOpen(!linkOpen); setLinkError(''); }} /><FormatButton icon={List} label="Poin" active={formats?.bullet} onClick={() => editor?.chain().focus().toggleBulletList().run()} /><FormatButton icon={ListOrdered} label="Nomor" active={formats?.ordered} onClick={() => editor?.chain().focus().toggleOrderedList().run()} /></div>
