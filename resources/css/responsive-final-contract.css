@@ -50,9 +50,8 @@
 
     /* One neutral light-mode surface for all shared search and form controls. */
     html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main :is(
-        .simpeg-search-control,
         .simpeg-input,
-        input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']),
+        input:not(.simpeg-search-input):not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']),
         select,
         textarea,
         button[role='combobox']
@@ -64,22 +63,19 @@
     }
 
     html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main :is(
-        .simpeg-search-control,
         .simpeg-input,
-        input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']),
+        input:not(.simpeg-search-input):not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']),
         select,
         textarea,
         button[role='combobox']
     ):focus,
     html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main :is(
-        .simpeg-search-control,
         .simpeg-input,
-        input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']),
+        input:not(.simpeg-search-input):not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']),
         select,
         textarea,
         button[role='combobox']
-    ):focus-visible,
-    html:not(.dark) body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control:focus-within {
+    ):focus-visible {
         border-color: #2563eb !important;
         outline: none !important;
         box-shadow: 0 0 0 3px rgb(37 99 235 / 0.18) !important;

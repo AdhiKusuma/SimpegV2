@@ -1,4 +1,4 @@
-/* A composite search field has one surface and one focus indicator. */
+/* A composite search field keeps a single, restrained neutral focus border. */
 @layer utilities {
     html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control {
         display: flex !important;
@@ -21,9 +21,9 @@
         letter-spacing: normal !important;
     }
     html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control:focus-within {
-        border-color: #7ba6e1 !important;
-        outline: 2px solid #7ba6e1 !important;
-        outline-offset: 2px !important;
+        border-color: #94a3b8 !important;
+        outline: none !important;
+        box-shadow: none !important;
     }
     html body .simpeg-app-canvas .simpeg-shell-content main .simpeg-search-control > svg {
         position: static !important;
