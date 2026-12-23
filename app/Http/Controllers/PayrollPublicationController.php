@@ -7,12 +7,16 @@ use App\Models\Legacy\TbKantor;
 use App\Models\PayrollImport;
 use App\Models\PayrollPublication;
 use App\Services\NotificationService;
+use App\Services\PayrollPublicationAudience;
 use App\Services\PayrollPublicationService;
 use App\Services\RbacService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -84,6 +88,7 @@ class PayrollPublicationController extends Controller
             'publications' => $rows,
             'scopeLabel' => $scope['label'],
             'canManage' => $rbac->can($request, 'payroll.import'),
+            'audienceAvailable' => app(PayrollPublicationAudience::class)->available(),
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
@@ -98,7 +103,8 @@ class PayrollPublicationController extends Controller
         $item = PayrollPublication::query()->with('payrollImport.officeSummaries')->findOrFail($publication);
         $this->authorizeScope($request, $item);
         $scheduledAt = $this->parseJakartaDate((string) $validated['scheduled_at']);
-        $publications->schedule($item, $scheduledAt->toDateTimeString(), (string) $request->session()->get('id_user'));
+        $audience = $this->audienceInput($request, $item, true);
+        $publications->schedule($item, $scheduledAt->toDateTimeString(), (string) $request->session()->get('id_user'), $audience);
 
         return to_route('payroll.publications.index')->with('success', 'Pengiriman slip gaji berhasil dijadwalkan.');
     }
@@ -108,7 +114,8 @@ class PayrollPublicationController extends Controller
         $this->authorizeManage($request, $rbac);
         $item = PayrollPublication::query()->with('payrollImport.officeSummaries')->findOrFail($publication);
         $this->authorizeScope($request, $item);
-        $publications->send($item);
+        $audience = $this->audienceInput($request, $item, true);
+        $publications->send($item, $audience, false, (string) $request->session()->get('id_user'));
 
         return to_route('payroll.publications.index')->with('success', 'Slip gaji berhasil dikirim ke akun pegawai terkait.');
     }
@@ -149,6 +156,66 @@ class PayrollPublicationController extends Controller
         return to_route('payroll.publications.index')->with('success', 'Riwayat publikasi dan slip gaji terkait berhasil dihapus.');
     }
 
+    public function audience(Request $request, int $publication, RbacService $rbac)
+    {
+        $item = $this->audiencePublication($request, $publication, $rbac);
+
+        return response()->json(app(PayrollPublicationAudience::class)->options($item->payrollImport))->header('Cache-Control', 'no-store');
+    }
+
+    public function previewAudience(Request $request, int $publication, RbacService $rbac, NotificationService $notifications)
+    {
+        $item = $this->audiencePublication($request, $publication, $rbac);
+        $audience = $this->audienceInput($request, $item, false);
+        $status = $notifications->payrollRecipientStatus($item->payrollImport, true, $audience['target_employee_ids']);
+
+        return response()->json([
+            'total' => $status['payroll_count'], 'accounts' => $status['account_count'],
+            'notified' => $status['notified_count'], 'missing' => $status['missing_count'],
+            'recipients' => DB::table('payroll_entries as e')->leftJoin('tb_pegawai as p', 'p.id_peg', '=', 'e.employee_id')->leftJoin('tb_kantor as k', 'k.kode_kantor_detail', '=', 'e.office_code')
+                ->where('e.payroll_import_id', $item->payroll_import_id)->whereIn('e.employee_id', $audience['target_employee_ids'])->orderBy('p.nama')->limit(30)->get(['e.employee_id', 'p.nama as employee_name', 'k.nama_kantor as office_name']),
+            'token' => app(PayrollPublicationAudience::class)->token($audience, $publication, (string) $request->session()->get('id_user')),
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    private function audiencePublication(Request $request, int $publication, RbacService $rbac): PayrollPublication
+    {
+        $this->authorizeManage($request, $rbac);
+        abort_unless(app(PayrollPublicationAudience::class)->available(), 503, 'Jalankan migrasi penerima publikasi terlebih dahulu.');
+        $item = PayrollPublication::query()->with('payrollImport.officeSummaries')->findOrFail($publication);
+        $this->authorizeScope($request, $item);
+        abort_if(in_array($item->status, ['deleted', 'processing'], true), 409, 'Publikasi tidak dapat diubah pada status ini.');
+        abort_if($item->status === 'sent' && $item->target_employee_ids === null, 409, 'Batch ini sudah dipublikasikan untuk seluruh pegawai.');
+
+        return $item;
+    }
+
+    private function audienceInput(Request $request, PayrollPublication $publication, bool $confirm): ?array
+    {
+        if (! $request->has('target')) {
+            if (! $confirm) {
+                throw ValidationException::withMessages(['target' => 'Pilih tujuan publikasi.']);
+            }
+
+            return null; // Existing send/schedule buttons keep their stored audience.
+        }
+        abort_unless(app(PayrollPublicationAudience::class)->available(), 503, 'Jalankan migrasi penerima publikasi terlebih dahulu.');
+        $input = $request->validate([
+            'target' => ['required', Rule::in(['all', 'offices', 'employees', 'positions'])],
+            'values' => ['present', 'array', 'max:10000'], 'values.*' => ['string', 'max:255'],
+        ]);
+        $service = app(PayrollPublicationAudience::class);
+        $audience = $service->resolve($publication->payrollImport, $input['target'], $input['values']);
+        if ($confirm) {
+            $request->validate(['confirmed' => ['accepted'], 'preview_token' => ['required', 'string']]);
+            if (! hash_equals($service->token($audience, $publication->id, (string) $request->session()->get('id_user')), $request->string('preview_token')->toString())) {
+                throw ValidationException::withMessages(['target' => 'Penerima berubah. Periksa ulang penerima sebelum mempublikasikan.']);
+            }
+        }
+
+        return $audience;
+    }
+
     private function present(PayrollPublication $publication, NotificationService $notifications): array
     {
         $formatDate = static fn ($value): ?string => $value
@@ -164,10 +231,16 @@ class PayrollPublicationController extends Controller
         $recipientStatus = $notifications->payrollRecipientStatus(
             $publication->payrollImport,
             in_array($publication->status, ['sent', 'failed'], true),
+            $publication->target_employee_ids,
         );
 
         return [
             'id' => (int) $publication->id,
+            'target_mode' => $publication->target_mode ?: 'all',
+            'target_values' => $publication->target_values ?? [],
+            'can_add_recipients' => $publication->status === 'sent' && $publication->target_employee_ids !== null,
+            'published_count' => app(PayrollPublicationAudience::class)->available() && $publication->target_employee_ids !== null
+                ? DB::table('payroll_publication_recipients')->where('publication_id', $publication->id)->count() : null,
             'period' => sprintf('%02d-%04d', $publication->payrollImport->bulan, $publication->payrollImport->tahun),
             'source_filename' => (string) ($publication->payrollImport->source_filename ?: 'Batch payroll'),
             'status' => (string) $publication->status,

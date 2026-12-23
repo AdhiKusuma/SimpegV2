@@ -323,6 +323,26 @@ function PositionTenureSummary({ history }) {
     );
 }
 
+function EmployeeIdentity({ employee }) {
+    return <section className="simpeg-employee-identity-card" aria-labelledby="profile-identity-title">
+                    <div className="simpeg-employee-identity-photo">
+                        <ProfileAvatar gender={employee.jk} photoUrl={employee.foto_url} alt={`Foto ${employee.nama}`} />
+                    </div>
+                    <div className="simpeg-employee-identity-copy">
+                        <div className="simpeg-employee-identity-heading">
+                            <h2 id="profile-identity-title">{employee.nama}</h2>
+                            <span className="simpeg-employee-identity-id">{employee.id_peg}</span>
+                        </div>
+                        <p>{employee.jabatan_aktif || 'Jabatan belum tercatat'}</p>
+                        <p>{employee.kantor_aktif || 'Kantor belum tercatat'} — {valueOrDash(employee.status_kepeg)}</p>
+                        <div className="simpeg-employee-identity-footer">
+                            <span className="simpeg-employee-identity-jp" title="Total jam pelajaran belum tersedia pada data pelatihan">Total JP: —</span>
+                            <span className={`simpeg-employee-identity-state ${employee.status_aktif === 1 ? 'is-active' : 'is-inactive'}`}>{employee.status_aktif === 1 ? 'Aktif' : 'Nonaktif'}</span>
+                        </div>
+                    </div>
+                </section>;
+}
+
 function EmployeeOverview({ employee, family, history, creditFacilities }) {
     const positions = orderedPositionHistory(history);
     const training = [...(history.training || [])].sort((a, b) => Number(b.tahun || 0) - Number(a.tahun || 0));
@@ -338,32 +358,43 @@ function EmployeeOverview({ employee, family, history, creditFacilities }) {
         ttl: [item.tmp_lhr, item.tgl_lhr].filter(Boolean).join(', '),
     }));
     return <div className="simpeg-employee-overview" aria-label="Ringkasan lengkap pegawai">
-        <BioTab employee={employee} compact />
-        <section className="simpeg-profile-panel p-4 sm:p-6" aria-labelledby="overview-training-title">
-            <OverviewHeading id="overview-training-title" icon={GraduationCap} title="Pelatihan terakhir" count={training.length} />
-            {training.length ? <ul className="simpeg-employee-record-list">{training.slice(0, 4).map((item, index) => <li key={item.id_diklat || index}><strong className="simpeg-text font-medium">{item.diklat || '-'}</strong><p className="simpeg-muted mt-1 text-xs">{[item.penyelenggara, item.tahun, item.tempat].filter(Boolean).join(' · ')}</p></li>)}</ul> : <p className="simpeg-muted mt-4 text-sm">Belum ada catatan pelatihan.</p>}
-            {training.length > 4 && <EmployeeHistoryDialog title="Seluruh pelatihan" trigger={<>Lihat seluruh pelatihan ({training.length})</>}><DataTable title="Seluruh pelatihan" items={training} columns={[["Diklat", 'diklat'], ['Penyelenggara', 'penyelenggara'], ['Tempat', 'tempat'], ['Tahun', 'tahun']]} /></EmployeeHistoryDialog>}
-        </section>
-        <section className="simpeg-profile-panel p-4 sm:p-6" aria-labelledby="overview-certification-title">
-            <OverviewHeading id="overview-certification-title" icon={BadgeCheck} title="Sertifikasi profesi" count={certifications.length} />
-            {certifications.length ? <ul className="simpeg-employee-record-list">{certifications.slice(0, 3).map((item, index) => <li key={item.id_sertif || index}><strong className="simpeg-text font-medium">{item.sertifikasi || '-'}</strong><p className="simpeg-muted mt-1 text-xs">{[item.penyelenggara, item.tgl_sertifikat && `Terbit ${item.tgl_sertifikat}`, item.tgl_expired && `Berlaku sampai ${item.tgl_expired}`].filter(Boolean).join(' · ')}</p></li>)}</ul> : <p className="simpeg-muted mt-4 text-sm">Belum ada catatan sertifikasi.</p>}
-            {certifications.length > 3 && <EmployeeHistoryDialog title="Seluruh sertifikasi" trigger={<>Lihat seluruh sertifikasi ({certifications.length})</>}><DataTable title="Seluruh sertifikasi" items={certifications} columns={[["Sertifikasi", 'sertifikasi'], ['Penyelenggara', 'penyelenggara'], ['Tanggal', 'tgl_sertifikat'], ['Berlaku sampai', 'tgl_expired']]} /></EmployeeHistoryDialog>}
-        </section>
-        <section className="simpeg-profile-panel p-4 sm:p-6" aria-labelledby="overview-position-title">
-            <OverviewHeading id="overview-position-title" icon={BriefcaseBusiness} title="Jabatan & pengangkatan" count={positions.length} />
-            {positions.length ? <ul className="simpeg-employee-record-list">{positions.slice(0, 2).map((item, index) => <li key={item.id_jab || index}><strong className="simpeg-text font-medium">{item.jabatan || '-'} · {item.status_jab || '-'}</strong><p className="simpeg-muted mt-1 text-xs">TMT {item.tmt_jabatan || '-'} · {item.lama_menjabat}</p><p className="simpeg-muted mt-1 text-xs">SK {item.no_sk || 'belum tercatat'} · Unit {item.unit_kerja || '-'}</p></li>)}</ul> : <p className="simpeg-muted mt-4 text-sm">Belum ada riwayat jabatan.</p>}
-            <EmployeeHistoryDialog title="Histori jabatan & pengangkatan" trigger={<>Lihat riwayat lengkap</>}><DataTable title="Riwayat jabatan lengkap" items={positions} columns={[["Jabatan", 'jabatan'], ['Unit kerja', 'unit_kerja'], ['TMT', 'tmt_jabatan'], ['Selesai', 'sampai_tgl'], ['Lama menjabat', 'lama_menjabat'], ['Nomor SK', 'no_sk'], ['Status', 'status_jab']]} /><DataTable title="Riwayat pengangkatan" items={history.appointment || []} columns={[["Jenis", 'jns_mutasi'], ['Tanggal', 'tgl_mutasi'], ['Nomor SK', 'no_mutasi'], ['TMT mulai', 'tmt'], ['TMT selesai', 'tmt_selesai']]} /></EmployeeHistoryDialog>
-        </section>
-        <section className="simpeg-profile-panel p-4 sm:p-6" aria-labelledby="overview-discipline-title">
-            <OverviewHeading id="overview-discipline-title" icon={ShieldCheck} title="Pelanggaran & disiplin" count={discipline.length} />
-            {discipline.length ? <ul className="simpeg-employee-record-list">{discipline.slice(0, 3).map((item, index) => <li key={item.id_hukuman || index}>
-                <strong className="simpeg-text font-medium">{item.hukuman || 'Catatan pelanggaran'}</strong>
-                <p className="simpeg-muted mt-1 text-xs">Tanggal SK: {item.tgl_sk || '—'} · Nomor SK: {item.no_sk || '—'}</p>
-                {item.keterangan && <p className="simpeg-muted mt-1 text-xs">{item.keterangan}</p>}
-            </li>)}</ul> : <p className="simpeg-muted mt-3 text-sm">Tidak ada catatan pelanggaran pada database.</p>}
-            {discipline.length > 3 && <EmployeeHistoryDialog title="Catatan pelanggaran" trigger={<>Lihat seluruh catatan pelanggaran ({discipline.length})</>}><DataTable title="Catatan pelanggaran" items={discipline} columns={[["Pelanggaran", 'hukuman'], ['Tanggal SK', 'tgl_sk'], ['Nomor SK', 'no_sk'], ['Keterangan', 'keterangan']]} /></EmployeeHistoryDialog>}
-        </section>
-        <EmployeeCreditFacilities data={creditFacilities} />
+        <div className="simpeg-employee-overview-top">
+            <div className="simpeg-employee-overview-column simpeg-employee-overview-primary">
+                <EmployeeIdentity employee={employee} />
+                <BioTab employee={employee} compact />
+            </div>
+            <section className="simpeg-profile-panel simpeg-employee-training-panel p-4 sm:p-6" aria-labelledby="overview-training-title">
+                <OverviewHeading id="overview-training-title" icon={GraduationCap} title="Pelatihan terakhir" count={training.length} />
+                {training.length ? <ul className="simpeg-employee-record-list">{training.slice(0, 5).map((item, index) => <li key={item.id_diklat || index}><strong className="simpeg-text font-medium">{item.diklat || '-'}</strong><p className="simpeg-muted mt-1 text-xs">{[item.penyelenggara, item.tahun, item.tempat].filter(Boolean).join(' · ')}</p></li>)}</ul> : <p className="simpeg-muted mt-4 text-sm">Belum ada catatan pelatihan.</p>}
+                {training.length > 5 && <EmployeeHistoryDialog title="Seluruh pelatihan" trigger={<>Lihat seluruh pelatihan ({training.length})</>}><DataTable title="Seluruh pelatihan" items={training} columns={[["Diklat", 'diklat'], ['Penyelenggara', 'penyelenggara'], ['Tempat', 'tempat'], ['Tahun', 'tahun']]} /></EmployeeHistoryDialog>}
+            </section>
+        </div>
+        <div className="simpeg-employee-overview-secondary">
+            <div className="simpeg-employee-overview-column">
+                <section className="simpeg-profile-panel p-4 sm:p-6" aria-labelledby="overview-certification-title">
+                    <OverviewHeading id="overview-certification-title" icon={BadgeCheck} title="Sertifikasi profesi" count={certifications.length} />
+                    {certifications.length ? <ul className="simpeg-employee-record-list">{certifications.slice(0, 3).map((item, index) => <li key={item.id_sertif || index}><strong className="simpeg-text font-medium">{item.sertifikasi || '-'}</strong><p className="simpeg-muted mt-1 text-xs">{[item.penyelenggara, item.tgl_sertifikat && `Terbit ${item.tgl_sertifikat}`, item.tgl_expired && `Berlaku sampai ${item.tgl_expired}`].filter(Boolean).join(' · ')}</p></li>)}</ul> : <p className="simpeg-muted mt-4 text-sm">Belum ada catatan sertifikasi.</p>}
+                    {certifications.length > 3 && <EmployeeHistoryDialog title="Seluruh sertifikasi" trigger={<>Lihat seluruh sertifikasi ({certifications.length})</>}><DataTable title="Seluruh sertifikasi" items={certifications} columns={[["Sertifikasi", 'sertifikasi'], ['Penyelenggara', 'penyelenggara'], ['Tanggal', 'tgl_sertifikat'], ['Berlaku sampai', 'tgl_expired']]} /></EmployeeHistoryDialog>}
+                </section>
+                <section className="simpeg-profile-panel p-4 sm:p-6" aria-labelledby="overview-discipline-title">
+                    <OverviewHeading id="overview-discipline-title" icon={ShieldCheck} title="Pelanggaran & disiplin" count={discipline.length} />
+                    {discipline.length ? <ul className="simpeg-employee-record-list">{discipline.slice(0, 3).map((item, index) => <li key={item.id_hukuman || index}>
+                        <strong className="simpeg-text font-medium">{item.hukuman || 'Catatan pelanggaran'}</strong>
+                        <p className="simpeg-muted mt-1 text-xs">Tanggal SK: {item.tgl_sk || '—'} · Nomor SK: {item.no_sk || '—'}</p>
+                        {item.keterangan && <p className="simpeg-muted mt-1 text-xs">{item.keterangan}</p>}
+                    </li>)}</ul> : <p className="simpeg-muted mt-3 text-sm">Tidak ada catatan pelanggaran pada database.</p>}
+                    {discipline.length > 3 && <EmployeeHistoryDialog title="Catatan pelanggaran" trigger={<>Lihat seluruh catatan pelanggaran ({discipline.length})</>}><DataTable title="Catatan pelanggaran" items={discipline} columns={[["Pelanggaran", 'hukuman'], ['Tanggal SK', 'tgl_sk'], ['Nomor SK', 'no_sk'], ['Keterangan', 'keterangan']]} /></EmployeeHistoryDialog>}
+                </section>
+            </div>
+            <div className="simpeg-employee-overview-column">
+                <section className="simpeg-profile-panel p-4 sm:p-6" aria-labelledby="overview-position-title">
+                    <OverviewHeading id="overview-position-title" icon={BriefcaseBusiness} title="Jabatan & pengangkatan" count={positions.length} />
+                    {positions.length ? <ul className="simpeg-employee-record-list">{positions.slice(0, 2).map((item, index) => <li key={item.id_jab || index}><strong className="simpeg-text font-medium">{item.jabatan || '-'} · {item.status_jab || '-'}</strong><p className="simpeg-muted mt-1 text-xs">TMT {item.tmt_jabatan || '-'} · {item.lama_menjabat}</p><p className="simpeg-muted mt-1 text-xs">SK {item.no_sk || 'belum tercatat'} · Unit {item.unit_kerja || '-'}</p></li>)}</ul> : <p className="simpeg-muted mt-4 text-sm">Belum ada riwayat jabatan.</p>}
+                    <EmployeeHistoryDialog title="Histori jabatan & pengangkatan" trigger={<>Lihat riwayat lengkap</>}><DataTable title="Riwayat jabatan lengkap" items={positions} columns={[["Jabatan", 'jabatan'], ['Unit kerja', 'unit_kerja'], ['TMT', 'tmt_jabatan'], ['Selesai', 'sampai_tgl'], ['Lama menjabat', 'lama_menjabat'], ['Nomor SK', 'no_sk'], ['Status', 'status_jab']]} /><DataTable title="Riwayat pengangkatan" items={history.appointment || []} columns={[["Jenis", 'jns_mutasi'], ['Tanggal', 'tgl_mutasi'], ['Nomor SK', 'no_mutasi'], ['TMT mulai', 'tmt'], ['TMT selesai', 'tmt_selesai']]} /></EmployeeHistoryDialog>
+                </section>
+                <EmployeeCreditFacilities data={creditFacilities} />
+            </div>
+        </div>
         <div className="simpeg-employee-overview-education">
             <DataTable title="Riwayat pendidikan" items={history.education || []} columns={[["Jenjang", 'jenjang'], ['Sekolah', 'nama_sekolah'], ['Jurusan', 'jurusan'], ['Tanggal ijazah', 'tgl_ijazah'], ['Tahun lulus', 'th_lulus']]} />
         </div>
@@ -437,23 +468,7 @@ export default function Profile({ employee, family, familyRequests = [], canRequ
             {flash.success && <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm font-medium text-emerald-800" role="status">{flash.success}</div>}
 
             {!employee ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm font-medium text-amber-800" role="alert">Data pegawai untuk akun ini belum ditemukan.</div> : <div className={`simpeg-profile-page ${readOnly ? 'simpeg-employee-detail-page' : ''}`}>
-                {readOnly ? <section className="simpeg-employee-identity-card" aria-labelledby="profile-identity-title">
-                    <div className="simpeg-employee-identity-photo">
-                        <ProfileAvatar gender={employee.jk} photoUrl={employee.foto_url} alt={`Foto ${employee.nama}`} />
-                    </div>
-                    <div className="simpeg-employee-identity-copy">
-                        <div className="simpeg-employee-identity-heading">
-                            <h2 id="profile-identity-title">{employee.nama}</h2>
-                            <span className="simpeg-employee-identity-id">{employee.id_peg}</span>
-                        </div>
-                        <p>{employee.jabatan_aktif || 'Jabatan belum tercatat'}</p>
-                        <p>{employee.kantor_aktif || 'Kantor belum tercatat'} — {valueOrDash(employee.status_kepeg)}</p>
-                        <div className="simpeg-employee-identity-footer">
-                            <span className="simpeg-employee-identity-jp" title="Total jam pelajaran belum tersedia pada data pelatihan">Total JP: —</span>
-                            <span className={`simpeg-employee-identity-state ${employee.status_aktif === 1 ? 'is-active' : 'is-inactive'}`}>{employee.status_aktif === 1 ? 'Aktif' : 'Nonaktif'}</span>
-                        </div>
-                    </div>
-                </section> : <section className="simpeg-profile-hero" aria-labelledby="profile-identity-title">
+                {!readOnly && <section className="simpeg-profile-hero" aria-labelledby="profile-identity-title">
                     <div className="simpeg-profile-identity">
                         <div className="simpeg-profile-avatar">
                             <ProfileAvatar gender={employee.jk} photoUrl={employee.foto_url} alt={`Foto ${employee.nama}`} />

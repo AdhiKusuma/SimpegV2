@@ -380,8 +380,8 @@ class FilesController extends Controller
             ->leftJoin('tb_kantor as k', 'k.kode_kantor_detail', '=', 'e.office_code')
             ->leftJoin('tb_kantor as unit', 'unit.kode_kantor_detail', '=', 'j.unit_kerja');
         if ($this->publicationTableAvailable()) {
-            $query->leftJoin('payroll_publications as publication', 'publication.payroll_import_id', '=', 'i.id')
-                ->where(fn ($builder) => $builder->whereNull('publication.id')->orWhere('publication.status', 'sent'));
+            $query->leftJoin('payroll_publications as publication', 'publication.payroll_import_id', '=', 'i.id');
+            app(\App\Services\PayrollPublicationAudience::class)->visible($query);
         }
 
         return $query
@@ -417,8 +417,8 @@ class FilesController extends Controller
             })
             ->leftJoin('tb_pegawai as p', 'p.id_peg', '=', 'e.employee_id');
         if ($this->publicationTableAvailable()) {
-            $query->leftJoin('payroll_publications as publication', 'publication.payroll_import_id', '=', 'i.id')
-                ->where(fn ($builder) => $builder->whereNull('publication.id')->orWhere('publication.status', 'sent'));
+            $query->leftJoin('payroll_publications as publication', 'publication.payroll_import_id', '=', 'i.id');
+            app(\App\Services\PayrollPublicationAudience::class)->visible($query);
         }
 
         return $query

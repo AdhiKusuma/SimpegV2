@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PayrollPublication extends Model
 {
     protected $fillable = [
+        'target_mode', 'target_values', 'target_employee_ids',
         'payroll_import_id',
         'mode',
         'status',
@@ -24,6 +25,8 @@ class PayrollPublication extends Model
     ];
 
     protected $casts = [
+        'target_values' => 'array',
+        'target_employee_ids' => 'array',
         'payroll_import_id' => 'integer',
         'scheduled_at' => 'datetime',
         'sent_at' => 'datetime',

@@ -250,7 +250,7 @@ class NotificationService
      * The current import is the publication boundary: pending approvals never
      * create payroll_entries and therefore cannot notify this method.
      */
-    public function payrollRecipients(PayrollImport $payrollImport): array
+    public function payrollRecipients(PayrollImport $payrollImport, ?array $selectedEmployees = null): array
     {
         if (! $payrollImport->is_current || ! Schema::hasTable('tb_notifikasi')) {
             return [];
@@ -258,6 +258,7 @@ class NotificationService
 
         $employeeIds = DB::table('payroll_entries')
             ->where('payroll_import_id', $payrollImport->id)
+            ->when($selectedEmployees !== null, fn ($q) => $q->whereIn('employee_id', $selectedEmployees))
             ->pluck('employee_id')
             ->map(fn ($id): string => (string) $id)
             ->unique()
@@ -281,7 +282,7 @@ class NotificationService
      * Compare payroll employees with local accounts and, for published batches,
      * with the actual payroll notification log.
      */
-    public function payrollRecipientStatus(PayrollImport $payrollImport, bool $checkDelivery = true): array
+    public function payrollRecipientStatus(PayrollImport $payrollImport, bool $checkDelivery = true, ?array $selectedEmployees = null): array
     {
         if (! Schema::hasTable('payroll_entries')) {
             return [
@@ -297,6 +298,7 @@ class NotificationService
             ->leftJoin('tb_pegawai as p', 'p.id_peg', '=', 'e.employee_id')
             ->leftJoin('tb_user as u', 'u.id_pegawai', '=', 'e.employee_id')
             ->where('e.payroll_import_id', $payrollImport->id)
+            ->when($selectedEmployees !== null, fn ($q) => $q->whereIn('e.employee_id', $selectedEmployees))
             ->select([
                 'e.employee_id',
                 DB::raw('MAX(p.nama) as employee_name'),
@@ -352,13 +354,13 @@ class NotificationService
         ];
     }
 
-    public function notifyPublishedPayroll(PayrollImport $payrollImport): int
+    public function notifyPublishedPayroll(PayrollImport $payrollImport, ?array $selectedEmployees = null): int
     {
         if (! $payrollImport->is_current || ! Schema::hasTable('tb_notifikasi')) {
             return 0;
         }
 
-        $recipients = collect($this->payrollRecipients($payrollImport));
+        $recipients = collect($this->payrollRecipients($payrollImport, $selectedEmployees));
         if ($recipients->isEmpty()) {
             return 0;
         }

@@ -45,10 +45,7 @@ class PayrollEmailService
     /** Same active-position rule used by the Files payslip: latest active row per employee. */
     public function activePositions()
     {
-        $latest = DB::table('tb_jabatan')->where('status_jab', 'Aktif')
-            ->select('id_peg')->selectRaw('MAX(id_jab) as latest_id')->groupBy('id_peg');
-
-        return DB::table('tb_jabatan as position')->joinSub($latest, 'latest', fn ($join) => $join->on('position.id_jab', '=', 'latest.latest_id'));
+        return app(PayrollPublicationAudience::class)->activePositions();
     }
 
     public function candidates(array $input, array $scope): array
@@ -63,8 +60,8 @@ class PayrollEmailService
             ->when($input['target'] === 'positions', fn ($q) => $q->whereIn('e.employee_id', $this->activePositions()
                 ->whereIn(DB::raw('LOWER(TRIM(position.jabatan))'), $input['positions'] ?? [])->select('position.id_peg')));
         if (Schema::hasTable('payroll_publications')) {
-            $query->leftJoin('payroll_publications as pub', 'pub.payroll_import_id', '=', 'i.id')
-                ->where(fn ($q) => $q->whereNull('pub.id')->orWhere('pub.status', 'sent'));
+            $query->leftJoin('payroll_publications as pub', 'pub.payroll_import_id', '=', 'i.id');
+            app(PayrollPublicationAudience::class)->visible($query, 'pub');
         }
         $rows = $query->orderBy('p.nama')->get(['e.id as entry_id', 'e.employee_id', 'p.nama as employee_name', 'p.email', 'e.office_code', 'k.nama_kantor as office_name']);
         $accounts = DB::table('tb_user')->whereIn('id_pegawai', $rows->pluck('employee_id'))

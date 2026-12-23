@@ -73,63 +73,90 @@ class PayrollPublicationService
             ->toDateTimeString();
     }
 
-    public function schedule(PayrollPublication $publication, string $scheduledAt, string $actorId): PayrollPublication
+    public function schedule(PayrollPublication $publication, string $scheduledAt, string $actorId, ?array $audience = null): PayrollPublication
     {
-        abort_if($publication->status === 'sent', 409, 'Slip gaji pada batch ini sudah dikirim.');
+        return DB::transaction(function () use ($publication, $scheduledAt, $actorId, $audience) {
+            $locked = PayrollPublication::query()->whereKey($publication->id)->lockForUpdate()->firstOrFail();
+            $this->guardChanges($locked, $audience);
+            $locked->forceFill([
+                ...($audience ?? []), 'mode' => 'scheduled', 'status' => 'scheduled',
+                'scheduled_at' => $scheduledAt, 'sent_at' => null, 'updated_by' => $actorId, 'last_error' => null,
+            ])->save();
+
+            return $locked->fresh('payrollImport');
+        });
+    }
+
+    private function guardChanges(PayrollPublication $publication, ?array $audience): void
+    {
         abort_if($publication->status === 'deleted', 409, 'Riwayat publikasi slip gaji ini sudah dihapus.');
-
-        $publication->forceFill([
-            'mode' => 'scheduled',
-            'status' => 'scheduled',
-            'scheduled_at' => $scheduledAt,
-            'sent_at' => null,
-            'updated_by' => $actorId,
-            'last_error' => null,
-        ])->save();
-
-        return $publication->fresh('payrollImport');
+        abort_if($publication->status === 'processing', 409, 'Publikasi sedang diproses. Tunggu sampai selesai.');
+        abort_if($publication->status === 'sent' && ($publication->target_employee_ids === null || $audience === null), 409, 'Slip gaji pada batch ini sudah dikirim.');
+        abort_if($audience !== null && ! app(PayrollPublicationAudience::class)->available(), 503, 'Jalankan migrasi penerima publikasi terlebih dahulu.');
     }
 
     public function cancel(PayrollPublication $publication, string $actorId): void
     {
-        abort_if($publication->status === 'sent', 409, 'Slip gaji pada batch ini sudah dikirim.');
-        abort_if($publication->status === 'deleted', 409, 'Riwayat publikasi slip gaji ini sudah dihapus.');
-        $publication->forceFill([
-            'status' => 'cancelled',
-            'updated_by' => $actorId,
-        ])->save();
+        DB::transaction(function () use ($publication, $actorId): void {
+            $locked = PayrollPublication::query()->whereKey($publication->id)->lockForUpdate()->firstOrFail();
+            abort_if(in_array($locked->status, ['sent', 'deleted', 'processing'], true), 409, 'Publikasi tidak dapat dibatalkan pada status ini.');
+            $locked->forceFill(['status' => 'cancelled', 'updated_by' => $actorId])->save();
+        });
     }
 
-    public function send(PayrollPublication $publication): PayrollPublication
+    public function send(PayrollPublication $publication, ?array $audience = null, bool $fromQueue = false, ?string $actorId = null): PayrollPublication
     {
-        $publication->loadMissing('payrollImport');
-        if (in_array($publication->status, ['sent', 'deleted'], true)) {
-            return $publication;
-        }
-
-        $publication->forceFill(['status' => 'processing', 'last_error' => null])->save();
-
         try {
-            $recipients = $this->notifications->payrollRecipients($publication->payrollImport);
-            $sentCount = $this->notifications->notifyPublishedPayroll($publication->payrollImport);
-            $publication->forceFill([
-                'status' => 'sent',
-                'sent_at' => now(),
-                'total_recipients' => count($recipients),
-                'sent_count' => $sentCount,
-                'failed_count' => 0,
-                'last_error' => null,
-            ])->save();
+            return DB::transaction(function () use ($publication, $audience, $fromQueue, $actorId) {
+                $locked = PayrollPublication::query()->whereKey($publication->id)->lockForUpdate()->firstOrFail();
+                if ($fromQueue && ! in_array($locked->status, ['processing', 'failed'], true)) {
+                    return $locked;
+                }
+                if ($audience === null && in_array($locked->status, ['sent', 'deleted'], true)) {
+                    return $locked;
+                }
+                if ($audience !== null) {
+                    $this->guardChanges($locked, $audience);
+                    $locked->forceFill($audience);
+                    $locked->updated_by = $actorId;
+                }
+                $import = PayrollImport::query()->whereKey($locked->payroll_import_id)->lockForUpdate()->firstOrFail();
+                abort_unless($import->is_current, 409, 'Batch payroll telah digantikan revisi lain.');
+                $ids = $locked->target_employee_ids;
+                if ($ids !== null) {
+                    abort_unless(app(PayrollPublicationAudience::class)->actorAllowed((string) ($locked->updated_by ?: $locked->created_by), $import), 403, 'Izin pengelola publikasi berubah. Periksa akses sebelum melanjutkan.');
+                }
+                $locked->forceFill(['status' => 'processing', 'last_error' => null])->save();
+                $recipients = $this->notifications->payrollRecipients($import, $ids);
+                $notificationIds = $ids;
+                if ($ids !== null) {
+                    $released = DB::table('payroll_publication_recipients')->where('publication_id', $locked->id)->pluck('employee_id')->all();
+                    $notificationIds = array_values(array_diff($ids, $released));
+                }
+                $sentCount = $this->notifications->notifyPublishedPayroll($import, $notificationIds);
+                if ($ids !== null) {
+                    // Independent of notifications/accounts: a selected employee can log in later.
+                    $validIds = DB::table('payroll_entries')->where('payroll_import_id', $import->id)->whereIn('employee_id', $ids)->distinct()->pluck('employee_id');
+                    foreach ($validIds->chunk(500) as $chunk) {
+                        DB::table('payroll_publication_recipients')->insertOrIgnore($chunk->map(fn ($id) => [
+                            'publication_id' => $locked->id, 'employee_id' => $id, 'published_at' => now(),
+                        ])->all());
+                    }
+                }
+                $locked->forceFill([
+                    'status' => 'sent', 'sent_at' => now(), 'total_recipients' => count($recipients),
+                    'sent_count' => $sentCount, 'failed_count' => 0, 'last_error' => null,
+                ])->save();
+
+                return $locked->fresh('payrollImport');
+            });
         } catch (\Throwable $exception) {
-            $publication->forceFill([
-                'status' => 'failed',
-                'failed_count' => 1,
-                'last_error' => mb_substr($exception->getMessage(), 0, 2000),
-            ])->save();
+            // Do not revive a deleted/cancelled publication after a stale queue job.
+            PayrollPublication::query()->whereKey($publication->id)->where('status', 'processing')->update([
+                'status' => 'failed', 'failed_count' => 1, 'last_error' => 'Pemrosesan publikasi gagal. Periksa akses dan data payroll.',
+            ]);
             throw $exception;
         }
-
-        return $publication->fresh('payrollImport');
     }
 
     public function delete(PayrollPublication $publication, string $actorId, string $reason): void

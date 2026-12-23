@@ -26,7 +26,7 @@ class SendPayrollPublication implements ShouldQueue
     {
         $publication = PayrollPublication::query()->find($this->publicationId);
         if ($publication !== null) {
-            $publications->send($publication);
+            $publications->send($publication, null, true);
         }
     }
 }

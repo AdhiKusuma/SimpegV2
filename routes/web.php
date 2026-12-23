@@ -104,6 +104,8 @@ Route::middleware('legacy.auth')->group(function () use ($familyTypePattern): vo
     Route::get('/payroll/publications/email/{batch}', [PayrollEmailController::class, 'details'])->whereNumber('batch')->name('payroll.email.details');
     Route::post('/payroll/publications/email/{batch}/action', [PayrollEmailController::class, 'action'])->whereNumber('batch')->name('payroll.email.action');
     Route::get('/payroll/publications', [PayrollPublicationController::class, 'index'])->name('payroll.publications.index');
+    Route::get('/payroll/publications/{publication}/audience', [PayrollPublicationController::class, 'audience'])->whereNumber('publication')->name('payroll.publications.audience');
+    Route::post('/payroll/publications/{publication}/audience/preview', [PayrollPublicationController::class, 'previewAudience'])->whereNumber('publication')->name('payroll.publications.audience-preview');
     Route::post('/payroll/publications/{publication}/schedule', [PayrollPublicationController::class, 'schedule'])->whereNumber('publication')->name('payroll.publications.schedule');
     Route::post('/payroll/publications/{publication}/send', [PayrollPublicationController::class, 'send'])->whereNumber('publication')->name('payroll.publications.send');
     Route::post('/payroll/publications/{publication}/cancel', [PayrollPublicationController::class, 'cancel'])->whereNumber('publication')->name('payroll.publications.cancel');

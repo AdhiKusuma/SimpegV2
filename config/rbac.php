@@ -370,6 +370,8 @@ return [
         'payroll.import.store' => 'payroll.import',
         'payroll.history.clear' => 'payroll.history.clear',
         'payroll.publications.index' => 'payroll.view',
+        'payroll.publications.audience' => 'payroll.import',
+        'payroll.publications.audience-preview' => 'payroll.import',
         'payroll.publications.schedule' => 'payroll.import',
         'payroll.publications.send' => 'payroll.import',
         'payroll.publications.cancel' => 'payroll.import',
