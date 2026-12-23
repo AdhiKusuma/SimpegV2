@@ -383,6 +383,50 @@ class PayrollEmailTest extends TestCase
         $this->assertStringStartsWith('[UJI TEMPLATE]', $testMail->subject);
     }
 
+    public function test_header_colors_and_titles_persist_render_and_remain_frozen_per_batch(): void
+    {
+        $templates = app(PayrollEmailTemplateService::class);
+        $template = [...$templates->defaults(), 'header_title' => 'SDM & Payroll', 'header_subtitle' => 'Slip {{bulan}} {{tahun}}',
+            'header_background' => '#123456', 'header_text_color' => '#fedcba', 'button_color' => '#654321', 'button_enabled' => true];
+        $this->withSession($this->admin)->put('/payroll/publications/email/template', ['template' => $template])->assertSessionHasNoErrors();
+        $this->assertSame('#123456', $templates->saved()['header_background']);
+        $html = $this->withSession($this->admin)->postJson('/payroll/publications/email/preview', $this->payload(['template' => $template]))->assertOk()->json('html');
+        foreach (['SDM &amp; Payroll', 'Slip November 2026', 'background:#123456', 'color:#fedcba', 'background:#654321'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        $id = $this->enqueue(['template' => $template]);
+        $template['header_background'] = '#000000';
+        $this->withSession($this->admin)->put('/payroll/publications/email/template', ['template' => $template])->assertSessionHasNoErrors();
+        $snapshot = json_decode(DB::table('payroll_email_batches')->find($id)->template, true);
+        $this->assertSame('#123456', $snapshot['header_background']);
+        $rendered = $templates->render($snapshot, ['employee_name' => 'Uji', 'employee_id' => 'E1', 'office_name' => 'Pusat'], 2026, 11);
+        $this->assertStringContainsString('background:#123456', (new PayrollSlipMail($rendered))->render());
+        $legacy = $templates->defaults();
+        foreach (['header_title', 'header_subtitle', 'header_background', 'header_text_color', 'button_color'] as $key) {
+            unset($legacy[$key]);
+        }
+        $this->assertSame('#17345b', $templates->clean($legacy)['header_background']);
+        $template['header_subtitle'] = '';
+        $this->withSession($this->admin)->put('/payroll/publications/email/template', ['template' => $template])->assertSessionHasNoErrors();
+        $this->assertSame('', $templates->saved()['header_subtitle']);
+        Mail::assertNothingSent();
+    }
+
+    public function test_template_rejects_css_injection_and_invalid_header_input(): void
+    {
+        foreach (['header_background', 'header_text_color', 'button_color'] as $key) {
+            $template = [...$this->payload()['template'], $key => '#fff; background:url(https://example.test)'];
+            $this->withSession($this->admin)->putJson('/payroll/publications/email/template', ['template' => $template])
+                ->assertUnprocessable()->assertJsonValidationErrors('template.'.$key);
+        }
+        $template = [...$this->payload()['template'], 'header_title' => ''];
+        $this->withSession($this->admin)->putJson('/payroll/publications/email/template', ['template' => $template])
+            ->assertUnprocessable()->assertJsonValidationErrors('template.header_title');
+        $template['header_title'] = '{{unknown_header}}';
+        $this->withSession($this->admin)->putJson('/payroll/publications/email/template', ['template' => $template])
+            ->assertUnprocessable()->assertJsonValidationErrors('template');
+    }
+
     public function test_email_link_toggle_defaults_off_and_controls_preview_and_delivered_template(): void
     {
         $templates = app(PayrollEmailTemplateService::class);

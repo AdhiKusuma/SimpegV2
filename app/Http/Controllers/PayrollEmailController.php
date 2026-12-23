@@ -128,6 +128,11 @@ class PayrollEmailController extends Controller
     {
         $validated = $request->validate([
             'template' => ['required', 'array'], 'template.subject' => ['required', 'string', 'max:250'],
+            'template.header_title' => ['sometimes', 'required', 'string', 'max:120'],
+            'template.header_subtitle' => ['sometimes', 'nullable', 'string', 'max:180'],
+            'template.header_background' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+            'template.header_text_color' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+            'template.button_color' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
             'template.button_enabled' => ['sometimes', 'boolean'],
             'template.body' => ['required', 'string', 'max:30000'], 'template.button_label' => ['nullable', 'string', 'max:100'],
             'template.signature' => ['nullable', 'string', 'max:2000'],

@@ -284,3 +284,13 @@
 }
 
 @layer components { .payroll-mail-status.is-bounced { background: #fee2e2; color: #991b1b; } }
+
+@layer utilities {
+    .mail-composer-email-header { display: grid; gap: .4rem; padding: 1.25rem; margin-bottom: 1.5rem; border-radius: .65rem; font: 14px/1.5 Arial, sans-serif; overflow-wrap: anywhere; }
+    .mail-composer-email-header strong { font-size: 1.25rem; }
+    .mail-composer-brand > .mail-composer-button-label { margin-top: .85rem; }
+    .mail-composer-color { display: flex; align-items: center; gap: .5rem; margin-top: .85rem; font-size: .7rem; }
+    .mail-composer-color > span { flex: 1; }
+    .mail-composer-color input[type='color'] { width: 2rem; height: 2rem; padding: .15rem; border: 1px solid #d6d9df; border-radius: .4rem; cursor: pointer; background: #fff; }
+    .mail-composer-color code { font-size: .65rem; }
+}

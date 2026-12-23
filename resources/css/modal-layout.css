@@ -1,0 +1,52 @@
+/* Keep modal size limits stronger than legacy flex/card width rules.
+ * Non-modal notification popovers and dropdowns are intentionally excluded. */
+@layer utilities {
+    html body :is(dialog, [role='dialog'][aria-modal='true']),
+    html body .simpeg-app-canvas .simpeg-shell-content main [role='dialog'][aria-modal='true'] {
+        box-sizing: border-box;
+        min-width: 0 !important;
+        max-width: min(var(--simpeg-dialog-width, 48rem), calc(100vw - 2rem)) !important;
+        max-height: calc(100dvh - 3rem) !important;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-radius: 1rem;
+    }
+    body :is(dialog, [role='dialog'][aria-modal='true']).max-w-sm { --simpeg-dialog-width: 24rem; }
+    body :is(dialog, [role='dialog'][aria-modal='true']).max-w-md { --simpeg-dialog-width: 28rem; }
+    body :is(dialog, [role='dialog'][aria-modal='true']).max-w-lg { --simpeg-dialog-width: 32rem; }
+    body :is(dialog, [role='dialog'][aria-modal='true']).max-w-xl { --simpeg-dialog-width: 36rem; }
+    body :is(dialog, [role='dialog'][aria-modal='true']).max-w-2xl { --simpeg-dialog-width: 42rem; }
+    body :is(dialog, [role='dialog'][aria-modal='true']).max-w-3xl { --simpeg-dialog-width: 48rem; }
+    body :is(dialog, [role='dialog'][aria-modal='true']).max-w-4xl { --simpeg-dialog-width: 56rem; }
+    body :is(dialog, [role='dialog'][aria-modal='true']):is(.max-w-5xl, .max-w-6xl, .max-w-7xl) { --simpeg-dialog-width: 64rem; }
+    body .payroll-mail-modal { --simpeg-dialog-width: 32rem; }
+    body .payroll-mail-modal--picker { --simpeg-dialog-width: 38rem; }
+    body .payroll-mail-modal--preview { --simpeg-dialog-width: 48rem; }
+    body :is(.payroll-mail-modal--table, .simpeg-employee-history-dialog, .simpeg-report-dialog) { --simpeg-dialog-width: 60rem; }
+    body :is(.mail-composer, .simpeg-chart-preview-dialog, .simpeg-tenure-dialog) { --simpeg-dialog-width: 64rem; }
+    body dialog::backdrop { background: rgb(15 23 42 / .5); }
+    body :is(dialog, [role='dialog'][aria-modal='true']) > header { flex-shrink: 0; }
+    body :is(dialog, [role='dialog'][aria-modal='true']) :is(h2, h3) { overflow-wrap: break-word; }
+    body dialog.payroll-mail-modal--recipients { --simpeg-dialog-width: 38rem; width: min(38rem, calc(100vw - 2rem)); overflow: hidden; }
+    body dialog.payroll-mail-modal--recipients[open] { display: flex; flex-direction: column; }
+    .simpeg-missing-recipients { padding: 1rem 1.25rem; min-height: 0; overflow-y: auto; font-size: .875rem; }
+    .simpeg-missing-recipients-summary { display: grid; gap: .4rem; margin-bottom: 1rem; }
+    .simpeg-missing-recipients-summary p { color: var(--simpeg-muted); font-size: .8rem; line-height: 1.6; }
+    .simpeg-missing-recipients-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--simpeg-border); border-radius: .65rem; overflow: hidden; }
+    .simpeg-missing-recipients-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, .65fr); align-items: center; gap: .75rem; padding: .8rem; }
+    .simpeg-missing-recipients-list li + li { border-top: 1px solid var(--simpeg-border); }
+    .simpeg-missing-recipients-list strong { display: block; font-size: .8rem; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+    .simpeg-missing-recipients-list small { color: var(--simpeg-muted); font-size: .75rem; }
+    .simpeg-missing-recipients-list li > p { color: var(--simpeg-muted); font-size: .75rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .simpeg-missing-recipients-footer { display: flex; justify-content: flex-end; padding: .85rem 1.25rem; border-top: 1px solid var(--simpeg-border); }
+    @media (max-width: 600px) {
+        html body :is(dialog, [role='dialog'][aria-modal='true']),
+        html body .simpeg-app-canvas .simpeg-shell-content main [role='dialog'][aria-modal='true'] {
+            max-width: calc(100vw - 1.25rem) !important;
+            max-height: calc(100dvh - 1.5rem) !important;
+            border-radius: .85rem;
+        }
+        .simpeg-missing-recipients { padding: .9rem; }
+        .simpeg-missing-recipients-list li { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+    }
+}

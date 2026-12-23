@@ -14,6 +14,11 @@ class PayrollEmailTemplateService
     public function defaults(): array
     {
         return [
+            'header_title' => 'BKK Jateng · SIMPEG',
+            'header_subtitle' => 'Informasi Penggajian Pegawai',
+            'header_background' => '#17345b',
+            'header_text_color' => '#ffffff',
+            'button_color' => '#105de5',
             'subject' => 'Slip Gaji {{bulan}} {{tahun}} — {{nama_pegawai}}',
             'body' => '<p>Yth. Bapak/Ibu <strong>{{nama_pegawai}}</strong>,</p><p>Terlampir slip gaji Anda untuk periode <strong>{{bulan}} {{tahun}}</strong>.</p><p>ID Pegawai: {{id_pegawai}}<br>Kantor: {{kantor}}</p><p>Silakan periksa rincian pada lampiran PDF. Slip juga dapat dilihat melalui menu Files di SIMPEG.</p><p>Jika terdapat pertanyaan, silakan menghubungi pengelola payroll.</p>',
             'button_enabled' => false,
@@ -38,6 +43,20 @@ class PayrollEmailTemplateService
             'button_label' => trim(strip_tags($template['button_label'] ?? '')),
             'signature' => trim(strip_tags($template['signature'] ?? '')),
         ];
+        $defaults = $this->defaults();
+        foreach (['header_title' => 120, 'header_subtitle' => 180] as $key => $limit) {
+            $result[$key] = trim(preg_replace('/[\r\n]+/u', ' ', strip_tags((string) (array_key_exists($key, $template) ? $template[$key] : $defaults[$key]))));
+            if (($key === 'header_title' && $result[$key] === '') || mb_strlen($result[$key]) > $limit) {
+                throw ValidationException::withMessages(['template.'.$key => 'Teks header tidak valid atau terlalu panjang.']);
+            }
+        }
+        foreach (['header_background', 'header_text_color', 'button_color'] as $key) {
+            $color = $template[$key] ?? $defaults[$key];
+            if (! is_string($color) || ! preg_match('/^#[0-9a-fA-F]{6}$/D', $color)) {
+                throw ValidationException::withMessages(['template.'.$key => 'Warna harus berupa kode HEX, contoh #17345b.']);
+            }
+            $result[$key] = strtolower($color);
+        }
         if ($result['subject'] === '' || trim(strip_tags($result['body'])) === '') {
             throw ValidationException::withMessages(['template' => 'Subjek dan isi email wajib diisi.']);
         }
