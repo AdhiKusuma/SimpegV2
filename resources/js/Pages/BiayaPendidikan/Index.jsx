@@ -20,6 +20,7 @@ const quarterOptions = [
 
 const activityViewOptions = [
     { value: 'rencana', label: 'Rencana' },
+    { value: 'on_progress', label: 'On Progress' },
     { value: 'terealisasi', label: 'Sudah terealisasi' },
 ];
 
@@ -62,7 +63,7 @@ function ActivityTable({ title, description, view, items, canManage, onView, onD
                                 <td className="px-5 py-4"><span className="block font-bold text-slate-800">{item.pengembangan_sdm}</span><span className="mt-1 block text-xs text-slate-500">{item.kategori}</span></td>
                                 <td className="px-5 py-4 text-sm text-slate-600"><span className="block">{item.pihak_pelaksana}</span><span className="mt-1 block text-xs text-slate-400">{item.jenis_pihak}</span></td>
                                 <td className="px-5 py-4 text-sm text-slate-600"><span className="block">{item.tanggal}</span><span className="mt-1 block text-xs text-slate-400">Durasi: {item.waktu_pelaksanaan}</span></td>
-                                <td className="px-5 py-4"><span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${item.status_key === 'terealisasi' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{item.status}</span></td>
+                                <td className="px-5 py-4"><span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${item.status_key === 'terealisasi' ? 'bg-emerald-100 text-emerald-700' : item.status_key === 'on_progress' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>{item.status}</span></td>
                                 <td className="px-5 py-4 text-right text-sm text-slate-600">
                                     {Number(item.total_biaya || 0) > 0 ? <span className="block font-bold text-emerald-700">Anggaran: {formatRupiah(item.total_biaya)}</span> : <span className="block font-bold text-emerald-700">Realisasi: {formatRupiah(item.realisasi_biaya)}</span>}
                                     {Number(item.jumlah_sdm || 0) > 0 ? <span className="mt-1 block text-xs text-slate-400">Target: {item.jumlah_sdm} orang (terdaftar: {item.peserta_terdaftar || 0})</span> : <span className="mt-1 block text-xs text-slate-400">Peserta terealisasi: {item.peserta_terdaftar || 0} orang</span>}
@@ -84,7 +85,7 @@ function ActivityTable({ title, description, view, items, canManage, onView, onD
     );
 }
 
-export default function BiayaPendidikanIndex({ items, plannedItems = items, realizedItems, years, categories = [], parties = [], filters, canManage, summaryCards = [] }) {
+export default function BiayaPendidikanIndex({ items, plannedItems = items, progressItems, realizedItems, years, categories = [], parties = [], filters, canManage, summaryCards = [] }) {
     const { flash, errors } = usePage().props;
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [detail, setDetail] = useState(null);
@@ -92,11 +93,13 @@ export default function BiayaPendidikanIndex({ items, plannedItems = items, real
     const [detailError, setDetailError] = useState('');
     const [activityView, setActivityView] = useState('rencana');
     const deleteForm = useForm({ reason: '' });
-    const selectedItems = activityView === 'terealisasi' ? realizedItems : plannedItems;
-    const selectedTitle = activityView === 'terealisasi' ? 'Sudah terealisasi' : 'Rencana';
-    const selectedDescription = activityView === 'terealisasi'
-        ? 'Kegiatan yang sudah memiliki data peserta pada riwayat diklat, termasuk data historis yang belum terhubung ke master.'
-        : 'Kegiatan yang sudah direncanakan tetapi belum memiliki peserta terealisasi.';
+    const selectedItems = { rencana: plannedItems, on_progress: progressItems, terealisasi: realizedItems }[activityView];
+    const selectedTitle = { rencana: 'Rencana', on_progress: 'On Progress', terealisasi: 'Sudah Terealisasi' }[activityView];
+    const selectedDescription = {
+        rencana: 'Kegiatan yang belum memiliki peserta, termasuk yang tanggal rencananya sudah lewat.',
+        on_progress: 'Kegiatan yang sudah memiliki peserta dan tanggal pelatihannya belum lewat.',
+        terealisasi: 'Kegiatan yang sudah memiliki peserta dan tanggal pelatihannya sudah lewat.',
+    }[activityView];
     const withFilters = (url) => {
         const params = new URLSearchParams();
         Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value); });

@@ -90,7 +90,7 @@ class BiayaPendidikanController extends Controller
             ->orderByDesc('b.created_at')
             ->get()
             ->reject(fn (TbBiayaPendidikan $item): bool => $realizedMasterIds->has((int) $item->biaya_id))
-            ->map(fn (TbBiayaPendidikan $item): array => $this->presentRecord($item, 'Rencana'))
+            ->map(fn (TbBiayaPendidikan $item): array => $this->presentRecord($item))
             ->values();
 
         $realizedRows = $this->filterRealizedRows($realizedRows, $year, $quarter, $category, $party, $search)
@@ -98,18 +98,26 @@ class BiayaPendidikanController extends Controller
             ->values()
             ->map(fn (array $item): array => $this->presentActivityRecord($item))
             ->values();
+        $activityRows = $plannedRows->concat($realizedRows)
+            ->sortByDesc(fn (array $item): string => (string) ($item['tanggal_raw'] ?? ''))->values();
+        $plannedRows = $activityRows->where('status_key', 'rencana')->values();
+        $progressRows = $activityRows->where('status_key', 'on_progress')->values();
+        $realizedRows = $activityRows->where('status_key', 'terealisasi')->values();
         $perPage = min(max($request->integer('per_page', 10), 1), 50);
         $plannedItems = $this->paginateCollection($plannedRows, $perPage, $request, 'rencana_page');
+        $progressItems = $this->paginateCollection($progressRows, $perPage, $request, 'progress_page');
         $realizedItems = $this->paginateCollection($realizedRows, $perPage, $request, 'realisasi_page');
 
         return Inertia::render('BiayaPendidikan/Index', [
             'summaryCards' => [
                 ['label' => 'Kegiatan direncanakan', 'value' => $plannedRows->count(), 'unit' => 'kegiatan'],
+                ['label' => 'Kegiatan on progress', 'value' => $progressRows->count(), 'unit' => 'kegiatan'],
                 ['label' => 'Kegiatan terealisasi', 'value' => $realizedRows->count(), 'unit' => 'kegiatan'],
                 ['label' => 'Realisasi biaya', 'value' => $realizedRows->sum('realisasi_biaya'), 'format' => 'currency'],
             ],
             'items' => $plannedItems,
             'plannedItems' => $plannedItems,
+            'progressItems' => $progressItems,
             'realizedItems' => $realizedItems,
             'years' => $this->years(),
             ...$this->referenceData(),
@@ -840,8 +848,6 @@ class BiayaPendidikanController extends Controller
                     'total_biaya' => (int) ($master?->total_biaya ?? 0),
                     'peserta_terdaftar' => 0,
                     'realisasi_biaya' => 0,
-                    'status' => 'Terealisasi',
-                    'status_key' => 'terealisasi',
                     'is_legacy' => ! $master || $usesLegacyActivity,
                     'legacy_title' => (! $master || $usesLegacyActivity) ? $title : null,
                     'legacy_party' => (! $master || $usesLegacyActivity) ? $party : null,
@@ -931,6 +937,18 @@ class BiayaPendidikanController extends Controller
         return $paginator->appends($request->except(['page', 'rencana_page', 'realisasi_page']));
     }
 
+    private function activityStatus(?string $date, int $participants): array
+    {
+        // Training dates are calendar dates; complete them only after that day in WIB.
+        if ($participants > 0 && $date && $date < Carbon::now('Asia/Jakarta')->toDateString()) {
+            return ['status' => 'Sudah Terealisasi', 'status_key' => 'terealisasi'];
+        }
+
+        return $participants > 0
+            ? ['status' => 'On Progress', 'status_key' => 'on_progress']
+            : ['status' => 'Rencana', 'status_key' => 'rencana'];
+    }
+
     private function presentActivityRecord(array $item): array
     {
         $date = $item['tanggal_raw'] ?? null;
@@ -948,8 +966,7 @@ class BiayaPendidikanController extends Controller
             'total_biaya' => (int) ($item['total_biaya'] ?? 0),
             'peserta_terdaftar' => (int) ($item['peserta_terdaftar'] ?? 0),
             'realisasi_biaya' => (int) ($item['realisasi_biaya'] ?? 0),
-            'status' => $item['status'] ?? 'Terealisasi',
-            'status_key' => $item['status_key'] ?? 'terealisasi',
+            ...$this->activityStatus($date, (int) ($item['peserta_terdaftar'] ?? 0)),
             'is_legacy' => (bool) ($item['is_legacy'] ?? false),
             'legacy_title' => $item['legacy_title'] ?? null,
             'legacy_party' => $item['legacy_party'] ?? null,
@@ -957,7 +974,7 @@ class BiayaPendidikanController extends Controller
         ];
     }
 
-    private function presentRecord(TbBiayaPendidikan $item, string $status = 'Rencana'): array
+    private function presentRecord(TbBiayaPendidikan $item): array
     {
         $date = $item->tgl_pengembangan_sdm;
 
@@ -974,8 +991,7 @@ class BiayaPendidikanController extends Controller
             'total_biaya' => (int) ($item->total_biaya ?? 0),
             'peserta_terdaftar' => (int) ($item->peserta_terdaftar ?? 0),
             'realisasi_biaya' => (int) ($item->realisasi_biaya ?? 0),
-            'status' => $status,
-            'status_key' => strtolower($status),
+            ...$this->activityStatus($date?->format('Y-m-d'), (int) ($item->peserta_terdaftar ?? 0)),
             'is_legacy' => false,
             'legacy_title' => null,
             'legacy_party' => null,
