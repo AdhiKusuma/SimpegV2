@@ -20,10 +20,8 @@ export default function EmployeesIndex({ employees, offices, divisions, position
     const [divisionOptions, setDivisionOptions] = useState(divisions || []);
     const [positionOptions, setPositionOptions] = useState(positions || []);
     const [loadingOptions, setLoadingOptions] = useState(false);
-    const [positionSearch, setPositionSearch] = useState('');
     const showTable = Boolean(filters.jabatan || filters.view === 'list');
     const overviewTotal = overviewCards[0]?.value || 0;
-    const visiblePositionCards = positionCards.filter((card) => card.label.toLocaleLowerCase('id-ID').includes(positionSearch.trim().toLocaleLowerCase('id-ID')));
     function positionUrl(position = '') {
         const params = new URLSearchParams();
         Object.entries(filters).forEach(([key, value]) => { if (value && !['jabatan', 'view', 'page'].includes(key)) params.set(key, value); });
@@ -120,6 +118,7 @@ export default function EmployeesIndex({ employees, offices, divisions, position
                     <p className="mt-2 text-slate-500">Kelola data pegawai, jabatan, status aktif, dan histori purna.</p>
                 </div>
                 <div className="employees-index-export-box" aria-label="Aksi data pegawai">
+                    <Link href="/pegawai?view=advanced" className="simpeg-utility inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold">Pencarian kombinasi</Link>
                     <ExportDropdown items={[
                         { href: withFilters('/pegawai/export/import'), label: 'Export pegawai (format import)' },
                         { href: withFilters('/pegawai/export'), label: 'Export XLSX' },
@@ -139,7 +138,7 @@ export default function EmployeesIndex({ employees, offices, divisions, position
             <div className="simpeg-filter-shell">
                     <form id="employees-filter-form" onSubmit={submit} className="relative z-20 simpeg-filter-toolbar simpeg-filter-toolbar--mobile-panel simpeg-table-filter-form">
                         <MobileFilterGroup id="employees-mobile-filters" activeCount={Number(Boolean(filters.search)) + Number(Boolean(officeValue)) + Number(Boolean(divisionValue)) + Number(Boolean(positionValue)) + Number(Boolean(filters.year)) + Number(Boolean(filters.status_kepeg))}>
-                            <SearchField id="search" name="search" defaultValue={filters.search} placeholder="Cari nama atau ID pegawai" label="Cari nama / ID pegawai" />
+                            <SearchField id="search" name="search" defaultValue={filters.search} placeholder="Cari nama, ID pegawai, atau jabatan" label="Cari nama, ID pegawai, atau jabatan" />
                             <div className="employees-index-filter-content">
                                 <div className="employees-index-filter-grid">
                                     <SearchableCombobox id="kantor" name="kantor" label="Kantor / Area" value={officeValue} onChange={changeOffice} options={offices} optionValue={(office) => office.kode_kantor_detail} optionLabel={(office) => office.nama_kantor || office.kode_kantor_detail} optionDescription={(office) => office.level || (/wilayah/i.test(office.nama_kantor || '') ? 'KANWIL' : '')} placeholder="Cari kantor atau area" maxOptions={offices.length} />
@@ -161,17 +160,16 @@ export default function EmployeesIndex({ employees, offices, divisions, position
             {!showTable && <section aria-labelledby="employee-positions-title" className="mb-6">
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                     <div><h2 id="employee-positions-title" className="simpeg-text text-lg font-semibold">Daftar jabatan pegawai</h2><p className="simpeg-muted mt-1 text-sm">{positionCards.length} jabatan sesuai filter dan cakupan akses. Pilih jabatan untuk melihat pegawai.</p></div>
-                    <SearchField id="employee-position-card-search" label="Cari jabatan" value={positionSearch} onChange={(event) => setPositionSearch(event.target.value)} placeholder="Nama jabatan" className="w-full sm:max-w-xs" />
                 </div>
                 <div className="employees-position-card-grid">
-                    {visiblePositionCards.map((card) => <Link key={card.label} href={positionUrl(card.label)} className="employees-position-card simpeg-card rounded-xl border p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                    {positionCards.map((card) => <Link key={card.label} href={positionUrl(card.label)} className="employees-position-card simpeg-card rounded-xl border p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
                         <div className="employees-position-card-heading"><h3 className="simpeg-text text-sm font-semibold">{card.label}</h3>{card.tag && <span className="employees-position-tag">{card.tag}</span>}</div>
                         <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2"><strong className="simpeg-text text-2xl tabular-nums">{Number(card.total).toLocaleString('id-ID')}</strong><span className="simpeg-muted text-xs">{overviewTotal ? (card.total / overviewTotal * 100).toLocaleString('id-ID', { maximumFractionDigits: 2 }) : 0}% pegawai</span></div>
                         <div className="mt-3 space-y-1"><p className="simpeg-muted text-xs">{card.scope_status}</p><p className="simpeg-muted text-xs">{card.office_summary}</p></div>
                         <p className="simpeg-muted mt-3 text-xs">Lihat daftar pegawai →</p>
                     </Link>)}
                 </div>
-                {!visiblePositionCards.length && <p className="simpeg-card simpeg-muted rounded-xl border p-6 text-center text-sm">Tidak ada jabatan yang sesuai pencarian dan filter.</p>}
+                {!positionCards.length && <p className="simpeg-card simpeg-muted rounded-xl border p-6 text-center text-sm">Tidak ada jabatan yang sesuai pencarian dan filter.</p>}
             </section>}
             {showTable && <>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

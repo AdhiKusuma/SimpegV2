@@ -52,9 +52,12 @@ class EmployeeController extends Controller
         private readonly EmployeeImportTemplateService $employeeImportTemplate,
     ) {}
 
-    public function index(Request $request): Response|RedirectResponse
+    public function index(Request $request): Response|RedirectResponse|\Symfony\Component\HttpFoundation\Response
     {
         $this->ensureStaffAccess($request);
+        if ($request->string('view')->value() === 'advanced') {
+            return app(EmployeeMultiSearchController::class)->index($request);
+        }
 
         $role = strtolower((string) $request->session()->get('hak_akses'));
         $tab = $request->string('tab')->trim()->value() ?: 'active';

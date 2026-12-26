@@ -14,6 +14,7 @@ use App\Http\Controllers\DataImportExportController;
 use App\Http\Controllers\DiklatController;
 use App\Http\Controllers\Dp3Controller;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EmployeeMultiSearchController;
 use App\Http\Controllers\EselonController;
 use App\Http\Controllers\FamilyController;
 use App\Http\Controllers\FilesController;
@@ -149,6 +150,9 @@ Route::middleware('legacy.auth')->group(function () use ($familyTypePattern): vo
     Route::get('/pegawai/export/detail', [DataImportExportController::class, 'exportEmployeesDetail'])->name('employees.export.detail');
     Route::get('/pegawai/export/import', [DataImportExportController::class, 'exportEmployeesImport'])->name('employees.export.import');
     Route::get('/pegawai/export/pdf', [DataImportExportController::class, 'exportEmployeesPdf'])->name('employees.export.pdf');
+    Route::get('/pegawai/pencarian/export', [EmployeeMultiSearchController::class, 'export'])->name('employees.search.export');
+    Route::get('/pegawai/pencarian/{id}/preview', [EmployeeMultiSearchController::class, 'preview'])->name('employees.search.preview');
+    Route::get('/pegawai/pencarian/{id}/credit', [EmployeeMultiSearchController::class, 'credit'])->name('employees.search.credit');
     Route::get('/pegawai/filter-options', [EmployeeController::class, 'filterOptions'])->name('employees.filter-options');
     Route::get('/pegawai/create', [EmployeeController::class, 'create'])->name('employees.create');
     Route::post('/pegawai', [EmployeeController::class, 'store'])->name('employees.store');
